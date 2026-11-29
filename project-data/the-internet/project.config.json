@@ -1,0 +1,23 @@
+{
+  "projectId": "the-internet",
+  "name": "The Internet",
+  "baseUrl": "https://the-internet.herokuapp.com",
+  "environment": "demo",
+  "allowedDomains": ["the-internet.herokuapp.com"],
+  "testDirectory": "tests/approved",
+  "artifactDirectory": "artifacts",
+  "documents": [
+    { "documentId": "the-internet-requirements", "sourcePath": "docs/requirements.md", "format": "markdown" }
+  ],
+  "roles": [
+    {
+      "roleId": "standard",
+      "name": "Standard User",
+      "credentials": {
+        "username": "THE_INTERNET_USERNAME",
+        "password": "THE_INTERNET_PASSWORD"
+      }
+    }
+  ],
+  "exploration": { "mode": "interactive" }
+}

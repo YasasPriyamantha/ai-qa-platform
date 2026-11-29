@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-11-28T20:06:15.511Z",
+  "requirements": {
+    "INT-001": {
+      "projectId": "the-internet",
+      "requirementId": "INT-001",
+      "title": "Display the login form",
+      "description": "The site provides a login page where a user can enter a username and password.",
+      "expectedResult": "The page at `/login` shows the heading `Login Page`, a field labelled `Username`, a field labelled `Password`, and a button labelled `Login`.",
+      "negativeCases": [],
+      "priority": "high",
+      "status": "active",
+      "sourceReference": {
+        "documentId": "the-internet-requirements",
+        "contentHash": "32d5a4ea9b9be3f5ff894e779598b8b0059a8518297080b3a2c37c97b45e6e76",
+        "section": "INT-001: Display the login form",
+        "lineRange": {
+          "start": 3,
+          "end": 16
+        }
+      },
+      "createdAt": "2026-11-28T20:06:15.511Z",
+      "updatedAt": "2026-11-28T20:06:15.511Z"
+    },
+    "INT-002": {
+      "projectId": "the-internet",
+      "requirementId": "INT-002",
+      "title": "Log in",
+      "description": "A user can reach the secure area by submitting the account's valid credentials.",
+      "expectedResult": "After signing in with the account's username and password on `/login`, the application navigates to `/secure` and shows the heading `Secure Area` and the message `You logged into a secure area!`.",
+      "negativeCases": [
+        {
+          "condition": "Wrong password",
+          "expectedOutcome": "signing in with the account's username and the password `wrong-password` is prevented, the page remains at `/login`, and the message `Your password is invalid!` is shown."
+        },
+        {
+          "condition": "Unknown username",
+          "expectedOutcome": "signing in with the username `unknown-user` and the password `wrong-password` is prevented, the page remains at `/login`, and the message `Your username is invalid!` is shown."
+        }
+      ],
+      "priority": "critical",
+      "status": "active",
+      "sourceReference": {
+        "documentId": "the-internet-requirements",
+        "contentHash": "32d5a4ea9b9be3f5ff894e779598b8b0059a8518297080b3a2c37c97b45e6e76",
+        "section": "INT-002: Log in",
+        "lineRange": {
+          "start": 17,
+          "end": 36
+        }
+      },
+      "role": "standard",
+      "createdAt": "2026-11-28T20:06:15.511Z",
+      "updatedAt": "2026-11-28T20:06:15.511Z"
+    },
+    "INT-003": {
+      "projectId": "the-internet",
+      "requirementId": "INT-003",
+      "title": "Log out",
+      "description": "A signed-in user can leave the secure area.",
+      "expectedResult": "After signing in, when the user clicks `Logout` on `/secure`, the application navigates to `/login` and shows the message `You logged out of the secure area!`.",
+      "negativeCases": [],
+      "priority": "high",
+      "status": "active",
+      "sourceReference": {
+        "documentId": "the-internet-requirements",
+        "contentHash": "32d5a4ea9b9be3f5ff894e779598b8b0059a8518297080b3a2c37c97b45e6e76",
+        "section": "INT-003: Log out",
+        "lineRange": {
+          "start": 37,
+          "end": 50
+        }
+      },
+      "role": "standard",
+      "createdAt": "2026-11-28T20:06:15.511Z",
+      "updatedAt": "2026-11-28T20:06:15.511Z"
+    }
+  }
+}

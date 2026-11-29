@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-11-28T20:06:15.501Z",
+  "documents": {
+    "the-internet-requirements": {
+      "documentId": "the-internet-requirements",
+      "name": "the-internet-requirements",
+      "createdAt": "2026-11-28T20:06:15.501Z",
+      "updatedAt": "2026-11-28T20:06:15.501Z",
+      "versions": [
+        {
+          "contentHash": "32d5a4ea9b9be3f5ff894e779598b8b0059a8518297080b3a2c37c97b45e6e76",
+          "snapshotPath": "sources/32d5a4ea9b9be3f5ff894e779598b8b0059a8518297080b3a2c37c97b45e6e76.md",
+          "contentSize": 1468,
+          "ingestedAt": "2026-11-28T20:06:15.501Z",
+          "sourcePath": "docs/requirements.md",
+          "format": "markdown"
+        }
+      ]
+    }
+  }
+}
