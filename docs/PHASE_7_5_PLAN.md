@@ -1,6 +1,6 @@
 # Phase 7.5 Plan: Stabilisation, Part A (demo-ready)
 
-**Status:** In progress (S0–S5 done, 2026-12-02).
+**Status:** In progress (S0–S5 and S5b done, 2026-12-02).
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task. One task at a time, one correction round at most. Every task prompt starts by having the agent read the repository before changing anything. Design decisions are recorded as **DEC-044** (task S0).
 **Baseline:** commit `905b18c` ("4 audit files"). Audits: `docs/audit/A-security.md`, `B-correctness.md`, `C-dead-code.md`, `D-generality.md`.
 
@@ -39,6 +39,7 @@
 | S3 | Generated tests stay on allowed hosts | `goto` values are resolved before the domain check (A2) | ~15 |
 | S4 | CI uploads no typed values | CI uploads only `results.json` and logs (A4) | ~10 (workflow) |
 | S5 | Text checks and negative cases for real sites | Partial text matching (D1); negative cases without login (D3) | ~50 |
+| S5b | Case-sensitive text checks | A text check of 4+ characters is an escaped, case-sensitive pattern, so "Saved" no longer matches "Not saved" | ~15 |
 | S6 | Honest failures in import and plan | A failed import leaves the registries unchanged (B1); `plan` with no kept scenario exits 1 (B12) | ~40 |
 | S7 | Target down during validation means blocked | Reachability is re-checked after each execution (B8) | ~30 |
 | S8 | Rehearsal 1: The Internet, live | The full pipeline with live AI; notes | user run, no code |
@@ -229,6 +230,27 @@ lines plus tests. Verify: typecheck, build, npm run test:unit. Report the criter
 Also (allowed edits, after the criteria are met): in docs/IMPLEMENTATION_PLAN.md §11a, record this task as done and set
 "Next" to the following task; add any LATER limitation you found as one line under "Known limitations (S<n>)". Update
 docs/PHASE_7_5_PLAN.md line 3 to list the tasks done.
+```
+
+---
+
+## S5b — Case-sensitive text checks (follow-up to S5)
+
+S5 renders text checks as Playwright's substring match, which ignores case, so "Saved" also matches "Not saved" and "Error" matches "No error": a false pass.
+
+**Acceptance criteria**
+1. A text check whose value has 4 or more characters (S5's length rule) renders as `await expect(page.getByText(new RegExp('<pattern>'))).toBeVisible();`, where `<pattern>` is the trimmed value split on whitespace, each part regex-escaped, joined with `\s+` (case-sensitive, tolerant of extra spaces and line breaks). The pattern string goes through the existing `str()`. Values under 4 characters keep the exact match unchanged.
+2. **Unit tests:** (a) the rendered line for a value containing `. $ ( ) [ ] + ? * ^ { } |` and `\`; (b) in Node, the rendered pattern matches the value, the value with extra spaces and line breaks, and the value followed by " ×"; it does not match the value in different case, "Not saved" for "Saved", or "No error" for "Error". The existing S5 tests are updated to this specification.
+3. No rendered code contains a FORBIDDEN pattern for these values (test with a value containing "$(").
+4. No file under `project-data/` changes (`git diff --quiet -- project-data`). Existing candidate files with text checks already differ from the renderer since S5; that is expected, because approved, rejected and retired scenarios are never re-rendered. They are not regenerated or edited.
+5. Allowed doc edits: this task and its §3 row; in `IMPLEMENTATION_PLAN.md` §11a, S5b recorded as done, the first "Known limitations (S5)" line replaced, and the status line updated.
+
+**Prompt**
+```text
+First, read and understand the repository before changing anything: AGENTS.md, docs/PHASE_7_5_PLAN.md (Tasks S5 and S5b),
+docs/audit/D-generality.md (recommendation 1), src/planning/generator.ts (text assertion, str, normalise, FORBIDDEN) and
+tests/unit/planning/generate-command.test.ts. Task S5b. Implement exactly acceptance criteria 1–5. Size budget ~15 source
+lines plus tests. Verify: typecheck, build, npm run test:unit. Report the criterion table, raw Vitest lines and git status --short.
 ```
 
 ---

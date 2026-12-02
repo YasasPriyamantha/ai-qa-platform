@@ -10,6 +10,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { executeGenerateCommand } from '../../../src/cli/generate-command.js';
+import { renderScenario } from '../../../src/planning/generator.js';
+import { SCENARIO_SET } from '../../../src/planning/scenario.js';
+import { loadPhase2ProjectConfig } from '../../../src/projects/index.js';
 
 type Target = { role: string; name: string } | null;
 const step = (action: string, target: Target, value: string | null = null, assertion: string | null = null, locatorSource: string | null = target ? 'evidence' : null) =>
@@ -71,9 +74,18 @@ test('SCN-0001: Every action', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page).toHaveURL('https://www.example.com/inventory.html');
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
-  await expect(page.getByText('Epic sadface: it\\'s no match')).toBeVisible();
+  await expect(page.getByText(new RegExp('Epic\\\\s+sadface:\\\\s+it\\'s\\\\s+no\\\\s+match'))).toBeVisible();
 });
 `;
+
+/** A scenario whose only check is a text check for `value`, quoted in its expected result. */
+const textCheck = (n: number, value: string) => scenario(n, {
+  steps: [step('goto', null, '/'), step('expect', null, value, 'text')],
+  expectedResults: [{ requirementId: 'REQ-001', quote: `The page shows \`${value}\`.` }],
+});
+
+/** A text value with every regular-expression special character: . $ ( ) [ ] + ? * ^ { } | \ */
+const SPECIAL = String.raw`Total: $5.00 (a) [b] +c? *d ^e {f} g|h \i`;
 
 let root: string;
 let workspace: string;
@@ -145,17 +157,48 @@ describe('generate', { timeout: 30_000 }, () => {
     expect(readPlan()).toMatchObject({ status: 'generated', scenarios: [{ scenarioId: 'SCN-0001', candidateFile: 'tests/candidates/SCN-0001.spec.ts' }] });
   });
 
-  it('renders a text check as a substring match, but keeps an exact match for a value under 4 characters (S5)', () => {
-    const textCheck = (n: number, value: string) => scenario(n, {
-      steps: [step('goto', null, '/'), step('expect', null, value, 'text')],
-      expectedResults: [{ requirementId: 'REQ-001', quote: `The cart badge shows \`${value}\`.` }],
-    });
-    writePlan([textCheck(1, '1'), textCheck(2, 'Yes'), textCheck(3, 'Done')]);
+  it('renders a text check of 4+ characters as an escaped pattern, but keeps an exact match under 4 characters (S5, S5b)', () => {
+    writePlan([textCheck(1, '1'), textCheck(2, 'Yes'), textCheck(3, 'Done'), textCheck(4, SPECIAL)]);
     expect(generate()).toBe(0);
     const line = (n: number) => readFileSync(join(candidates(), `SCN-000${n}.spec.ts`), 'utf-8').split('\n').at(-3);
     expect(line(1)).toBe("  await expect(page.getByText('1', { exact: true })).toBeVisible();");
     expect(line(2)).toBe("  await expect(page.getByText('Yes', { exact: true })).toBeVisible();");
-    expect(line(3)).toBe("  await expect(page.getByText('Done')).toBeVisible();");
+    expect(line(3)).toBe("  await expect(page.getByText(new RegExp('Done'))).toBeVisible();");
+    expect(line(4)).toBe(String.raw`  await expect(page.getByText(new RegExp('Total:\\s+\\$5\\.00\\s+\\(a\\)\\s+\\[b\\]\\s+\\+c\\?\\s+\\*d\\s+\\^e\\s+\\{f\\}\\s+g\\|h\\s+\\\\i'))).toBeVisible();`);
+  });
+
+  it('renders a pattern that is case-sensitive and allows extra whitespace, checked in Node (S5b)', () => {
+    const values = ['Saved', 'Error', SPECIAL];
+    writePlan(values.map((v, i) => textCheck(i + 1, v)));
+    expect(generate()).toBe(0);
+    /** The RegExp the generated test passes to getByText, from evaluating the rendered expression. */
+    const pattern = (n: number): RegExp => {
+      const line = readFileSync(join(candidates(), `SCN-000${n}.spec.ts`), 'utf-8').split('\n').at(-3) ?? '';
+      const expr = /^ {2}await expect\(page\.getByText\((new RegExp\('.*'\))\)\)\.toBeVisible\(\);$/.exec(line)?.[1];
+      if (!expr) throw new Error(`not a pattern check: ${line}`);
+      return new Function(`return ${expr};`)() as RegExp;
+    };
+    values.forEach((v, i) => {
+      const re = pattern(i + 1);
+      expect(re.test(v)).toBe(true);
+      expect(re.test(`\n    ${v.replace(/ /g, '  \n   ')}\n  `)).toBe(true);
+      expect(re.test(`${v} ×`)).toBe(true);
+      expect(re.test(v.toUpperCase())).toBe(false);
+      expect(re.test(v.toLowerCase())).toBe(false);
+    });
+    expect(pattern(1).test('Not saved')).toBe(false);
+    expect(pattern(2).test('No error')).toBe(false);
+  });
+
+  it('renders no forbidden pattern in the code for a text value containing "$(" (S5b)', () => {
+    writePlan([textCheck(1, 'Pay $(5) now')]);
+    const set = SCENARIO_SET.parse(readPlan());
+    const rendered = renderScenario(set.scenarios[0], set, { config: loadPhase2ProjectConfig(configPath), requirements: {}, credentialValues: new Map() });
+    if (!('code' in rendered)) throw new Error(rendered.reasons.join('; '));
+    const code = rendered.code.split('\n').filter((l) => !l.trimStart().startsWith('//'));
+    expect(code.at(-3)).toBe(String.raw`  await expect(page.getByText(new RegExp('Pay\\s+\\$\\(5\\)\\s+now'))).toBeVisible();`);
+    // FORBIDDEN's selector pattern in generator.ts; "(" is always escaped, so "nth(" and ".locator(" cannot occur either.
+    for (const l of code) expect(l).not.toMatch(/\.locator\(|\$\$?\(|nth\(/);
   });
 
   it('rejects each forbidden pattern and writes nothing for those scenarios', () => {
