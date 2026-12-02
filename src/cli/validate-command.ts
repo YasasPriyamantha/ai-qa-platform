@@ -103,6 +103,9 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
       executions.push({ runId: `execution-${n}-not-started`, runStatus: 'infrastructure_error', message: (err as Error).message, tests: [] });
       console.log(`  Execution ${n}/${VALIDATION_RUNS}: could not start: ${(err as Error).message}`);
     }
+    // A target that went down during this execution makes it untrustworthy (blocked), not a test failure (B8).
+    const down = await checkTargetReachable(config.baseUrl);
+    if (down) executions[executions.length - 1] = { ...executions[executions.length - 1], runStatus: 'infrastructure_error', message: down };
   }
   // Credential values, in any escaped or encoded form, never reach the record or the console, even inside an error message.
   const forms = credentialForms(Object.values(credentials));

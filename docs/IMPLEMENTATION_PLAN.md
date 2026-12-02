@@ -941,7 +941,7 @@ Tasks:
 
 **Task breakdown:** `docs/PHASE_7_5_PLAN.md` (Part A: Tasks S0–S10, of which S8–S10 are run by the user; design decisions DEC-044). Part B is planned in its own document once Part A is done (plan §6).
 
-**Status: Phase 7.5 Part A in progress.** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). S2 done (commit `61ebf18`). S3 done (commit `cbfddca`). S4 done (2026-12-02; the CI artifacts are checked on the next CI run). S5 done (2026-12-02). S5b done (2026-12-02; case-sensitive text checks). S6 done (2026-12-02). Next: S7.
+**Status: Phase 7.5 Part A in progress.** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). S2 done (commit `61ebf18`). S3 done (commit `cbfddca`). S4 done (2026-12-02; the CI artifacts are checked on the next CI run). S5 done (2026-12-02). S5b done (2026-12-02; case-sensitive text checks). S6 done (2026-12-02). S7 done (2026-12-02; target down during `validate` gives `blocked`). Next: S8 (user run).
 
 **Known limitations (S2):**
 - `validate` prints an unredacted error when Playwright cannot start (`src/cli/validate-command.ts:104`); fix in Part B.
@@ -961,6 +961,9 @@ Tasks:
 
 **Known limitations (S6):**
 - A failed import rewrites `documents.json` in the platform's JSON format, so a hand-edited or CRLF copy (for example from a Git checkout) gets the same content but not the same bytes; accepted.
+
+**Known limitations (S7):**
+- An execution recorded as `infrastructure_error` because the target went down still prints `Execution n/3: failed` and keeps `failed` in its run folder (only the plan record and the verdict line give the reason), and a target that is back up when the check runs is not detected; accepted.
 
 ## 12. Phase 8 — Local UI, CI/CD, and expansion hooks
 
