@@ -71,7 +71,7 @@ test('SCN-0001: Every action', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page).toHaveURL('https://www.example.com/inventory.html');
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
-  await expect(page.getByText('Epic sadface: it\\'s no match', { exact: true })).toBeVisible();
+  await expect(page.getByText('Epic sadface: it\\'s no match')).toBeVisible();
 });
 `;
 
@@ -143,6 +143,19 @@ describe('generate', { timeout: 30_000 }, () => {
     expect(generate(true)).toBe(0);
     expect(readFileSync(file, 'utf-8')).toBe(EXPECTED_FILE);
     expect(readPlan()).toMatchObject({ status: 'generated', scenarios: [{ scenarioId: 'SCN-0001', candidateFile: 'tests/candidates/SCN-0001.spec.ts' }] });
+  });
+
+  it('renders a text check as a substring match, but keeps an exact match for a value under 4 characters (S5)', () => {
+    const textCheck = (n: number, value: string) => scenario(n, {
+      steps: [step('goto', null, '/'), step('expect', null, value, 'text')],
+      expectedResults: [{ requirementId: 'REQ-001', quote: `The cart badge shows \`${value}\`.` }],
+    });
+    writePlan([textCheck(1, '1'), textCheck(2, 'Yes'), textCheck(3, 'Done')]);
+    expect(generate()).toBe(0);
+    const line = (n: number) => readFileSync(join(candidates(), `SCN-000${n}.spec.ts`), 'utf-8').split('\n').at(-3);
+    expect(line(1)).toBe("  await expect(page.getByText('1', { exact: true })).toBeVisible();");
+    expect(line(2)).toBe("  await expect(page.getByText('Yes', { exact: true })).toBeVisible();");
+    expect(line(3)).toBe("  await expect(page.getByText('Done')).toBeVisible();");
   });
 
   it('rejects each forbidden pattern and writes nothing for those scenarios', () => {

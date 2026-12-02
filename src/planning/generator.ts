@@ -105,7 +105,10 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     }
     if (action === 'expect' && assertion === 'text' && !target && value) {
       trace(n, [value]);
-      return `await expect(page.getByText(${str(value)}, { exact: true })).toBeVisible();`;
+      // Playwright's substring match (ignores case, collapses whitespace), so a message that shares its element with a
+      // close "×" or an icon still matches (S5, D1). Under 4 characters it stays exact, so "1" does not match "10".
+      // Several matching elements fail in strict mode, as intended.
+      return `await expect(page.getByText(${str(value)}${normalise(value).length < 4 ? ', { exact: true }' : ''})).toBeVisible();`;
     }
     if (action === 'expect' && assertion === 'url' && !target && value) {
       const error = urlError(value.startsWith('/') ? new URL(value, baseUrl).href : value, allowedDomains);

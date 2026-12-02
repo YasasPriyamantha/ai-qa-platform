@@ -259,8 +259,38 @@ describe('plan', () => {
       { title: 'No sign-in', reasons: ['requirement REQ-001 has role standard_user, but the scenario never signs in'] },
       { title: 'Listitem', reasons: ['role listitem has no reliable accessible name; use a text assertion'] },
     ]);
-    expect(requestBodies[0]).toContain('the scenario first signs in through the observed login form');
+    expect(requestBodies[0]).toContain('a scenario that checks its expected result first signs in through the observed login form with that role\'s credential placeholders');
+    expect(requestBodies[0]).toContain('A scenario that checks only negative cases may skip signing in');
     expect(requestBodies[0]).toContain('use a \\"text\\" assertion, not a \\"visible\\" target');
     expect(requestBodies[0]).toContain('use a goto step to that exact path instead of navigating by clicking');
+  });
+
+  it('requires a sign-in with the requirement\'s own role only for a scenario that quotes its expected result (S5)', async () => {
+    writeFileSync(configPath, readFileSync(configPath, 'utf-8').replace('"roles":[', '"roles":[{"roleId":"admin","name":"Admin","credentials":{"username":"ADMIN_USER","password":"ADMIN_PASSWORD"}},'));
+    writeRegistry({ 'REQ-001': requirement('REQ-001', {
+      role: 'admin', expectedResult: 'The message `Welcome, administrator` is shown.',
+      negativeCases: [{ condition: 'Unknown username', expectedOutcome: 'signing in as `unknown-user` shows the message `Your username is invalid!`.' }],
+    }) });
+    const fill = (name: string, value: string) => ({ action: 'fill', target: { role: 'textbox', name }, value, assertion: null });
+    const login = { action: 'click', target: { role: 'button', name: 'Login' }, value: null, assertion: null };
+    const signInAs = (role: string) => [fill('Username', `{{credential:${role}.username}}`), fill('Password', `{{credential:${role}.password}}`), login];
+    const check = (title: string, steps: object[], value: string) => scenario({
+      title, expectedResults: [{ requirementId: 'REQ-001', quote: value }],
+      steps: [{ action: 'goto', target: null, value: '/', assertion: null }, ...steps, { action: 'expect', target: null, value, assertion: 'text' }],
+    });
+    const { set } = await plan(output([
+      check('As admin', signInAs('admin'), 'Welcome, administrator'),
+      check('Unknown user', [fill('Username', 'unknown-user'), login], 'Your username is invalid!'),
+      check('No sign-in', [], 'Welcome, administrator'),
+      check('As customer', signInAs('standard_user'), 'Welcome, administrator'),
+    ]));
+
+    expect(set.scenarios.map((s: { title: string }) => s.title)).toEqual(['As admin', 'Unknown user']);
+    expect(set.rejected).toEqual([
+      { title: 'No sign-in', reasons: ['requirement REQ-001 has role admin, but the scenario never signs in'] },
+      { title: 'As customer', reasons: ['requirement REQ-001 has role admin, but the scenario signs in only with another role\'s credential placeholders'] },
+    ]);
+    expect(set.notCovered).toEqual([]);
+    expect(requestBodies[0]).toContain('{{credential:admin.password}}');
   });
 });

@@ -105,7 +105,7 @@ const INSTRUCTIONS = [
   'Every expect value (the text of a "text" assertion, the URL of a "url" assertion, and the accessible name of a "visible" target) must be text copied exactly from one of that scenario\'s expected-result quotes; if the page shows the expected result differently, still assert the quoted text and add a question.',
   'A target is a role and accessible name exactly as observed. Never use CSS or XPath selectors, positions or element references such as ref=e12.',
   'For credentials, use the listed placeholders exactly as written, never real values.',
-  'If a requirement has a role, the scenario first signs in through the observed login form with the credential placeholders, then continues.',
+  'If a requirement has a role, a scenario that checks its expected result first signs in through the observed login form with that role\'s credential placeholders, then continues. A scenario that checks only negative cases may skip signing in, for example when the case uses its own test data.',
   `A target uses only one of these roles: ${[...RELIABLE_ROLES].join(', ')}. To check text shown on the page, use a "text" assertion, not a "visible" target.`,
   'If a requirement says the user opens a URL path, use a goto step to that exact path instead of navigating by clicking.',
   'Report conflicts between requirements and open questions; never resolve them by guessing.',
@@ -165,9 +165,14 @@ function checkScenario(
     if (!r || !s.requirementIds.includes(e.requirementId)) reasons.push(`expected result cites ${e.requirementId}, which is not a requirement of this scenario`);
     else if (quote === '' || !casesOf(r).some((c) => c.text.includes(quote))) reasons.push(`expected result "${e.quote}" is not quoted from ${e.requirementId}`);
   }
+  // A role's sign-in is required only to check the expected result; a negative case may use its own test data (S5, D3).
   for (const id of s.requirementIds) {
-    const role = planned.get(id)?.role;
-    if (role && !s.steps.some((st) => st.action === 'fill' && st.value?.startsWith('{{credential:'))) reasons.push(`requirement ${id} has role ${role}, but the scenario never signs in`);
+    const r = planned.get(id);
+    const expected = normalise(r?.expectedResult ?? '');
+    if (!r?.role || !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && expected.includes(normalise(e.quote)))) continue;
+    const signIns = s.steps.flatMap((st) => (st.action === 'fill' && st.value?.startsWith('{{credential:') ? [st.value] : []));
+    if (signIns.length === 0) reasons.push(`requirement ${id} has role ${r.role}, but the scenario never signs in`);
+    else if (!signIns.some((v) => v.startsWith(`{{credential:${r.role}.`))) reasons.push(`requirement ${id} has role ${r.role}, but the scenario signs in only with another role's credential placeholders`);
   }
   for (const role of new Set(s.steps.flatMap((st) => (st.target ? [st.target.role] : [])))) {
     if (!RELIABLE_ROLES.has(role)) reasons.push(`role ${role} has no reliable accessible name; use a text assertion`);
