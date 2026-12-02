@@ -89,7 +89,8 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     if (step.locatorSource === 'needs-observation') reasons.push(`step ${n}: locator ${target?.role} "${target?.name}" needs observation`);
     const loc = target ? `page.getByRole(${str(target.role)}, { name: ${str(target.name)}, exact: true })` : '';
     if (action === 'goto' && value !== null && !target) {
-      const error = value.startsWith('/') ? null : urlError(value, allowedDomains);
+      // Resolved as Playwright resolves it, so `//host` and `/\host` are checked as the hosts they name (A2).
+      const error = urlError(URL.canParse(value, baseUrl) ? new URL(value, baseUrl).href : value, allowedDomains);
       if (error) reasons.push(`step ${n}: goto ${value}: ${error}`);
       return `await page.goto(${str(value)});`;
     }

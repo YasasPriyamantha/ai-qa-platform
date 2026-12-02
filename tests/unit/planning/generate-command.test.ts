@@ -166,6 +166,17 @@ describe('generate', { timeout: 30_000 }, () => {
     expect(readPlan().status).toBe('draft');
   });
 
+  it('resolves every goto value against baseUrl before the domain check, and renders allowed values as given (A2)', () => {
+    const allowed = ['https://www.example.com/inventory.html', '/inventory.html', '/inventory.html?sort=az#top'];
+    const gotoScenario = (n: number, value: string) => scenario(n, { steps: [step('goto', null, value), step('expect', null, 'Saved', 'text')] });
+    writePlan([gotoScenario(1, '//evil.example/x'), gotoScenario(2, '/\\evil.example/x'), ...allowed.map((v, i) => gotoScenario(i + 3, v))]);
+    expect(generate()).toBe(0);
+    expect(skipLine('SCN-0001')).toContain("step 1: goto //evil.example/x: URL hostname 'evil.example' is not in allowedDomains");
+    expect(skipLine('SCN-0002')).toContain("step 1: goto /\\evil.example/x: URL hostname 'evil.example' is not in allowedDomains");
+    expect(readdirSync(candidates())).toEqual(['SCN-0003.spec.ts', 'SCN-0004.spec.ts', 'SCN-0005.spec.ts']);
+    allowed.forEach((v, i) => expect(readFileSync(join(candidates(), `SCN-000${i + 3}.spec.ts`), 'utf-8')).toContain(`\n  await page.goto('${v}');\n`));
+  });
+
   it('skips scenarios that are not observed, not traced to quotes or requirements, or fail the TypeScript check', () => {
     const steps = (...extra: object[]) => [step('goto', null, '/'), ...extra, step('expect', null, 'Saved', 'text')];
     writePlan([
