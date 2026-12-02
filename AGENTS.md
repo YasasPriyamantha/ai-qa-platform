@@ -16,7 +16,7 @@ This is the AI-Powered QA Automation Platform, a TypeScript/Node.js project that
    - `IMPLEMENTATION_PLAN.md` — Phased task breakdown and acceptance criteria
    - `DECISIONS.md` — Architecture and implementation decision record
 
-2. Review the current task definition and its acceptance criteria in `docs/PHASE_7_PLAN.md` (current phase) or `IMPLEMENTATION_PLAN.md`.
+2. Review the current task definition and its acceptance criteria in `docs/PHASE_7_5_PLAN.md` (current phase) or `IMPLEMENTATION_PLAN.md`.
 
 3. Files in `docs/archive/` are historical records. Do not treat them as instructions.
 
@@ -106,6 +106,7 @@ Vitest is configured to discover only `tests/unit/**/*.test.ts` and `tests/integ
 - **Phase 5 (complete, 2026-11-27):** requirement import, interactive exploration, requirement-traced planning and template-based candidate generation (DEC-041, `docs/PHASE_5_PLAN.md`). The AI plans; the platform writes test code. Phase 5 code never wrote to `tests/approved/` (the current rule is in the Phase 6 line).
 - **Phase 6 (complete, 2026-11-28):** role credentials in runs, three-run candidate validation, human approval into `tests/approved/`, and CI running approved AI-planned tests (DEC-042, `docs/PHASE_6_PLAN.md`). `storageState` is deferred. Only `approve` writes to `tests/approved/`; never edit candidate or approved files by hand.
 - **Phase 7 (complete, 2026-11-28):** release records, deterministic requirement comparison, review of affected tests (keep or retire into `tests/retired/`), release runs and regression reports, and demo app V2 (DEC-043, `docs/PHASE_7_PLAN.md`). Only `approve` and `release review` change `tests/approved/`; never edit candidate, approved or retired test files by hand.
+- **Phase 7.5 (current):** stabilisation before Phase 8. Part A (demo-ready) is in progress; see `docs/PHASE_7_5_PLAN.md`.
 
 Phase 6 added candidate validation and approval. Phase 7 adds release comparison; Phase 8 adds a local UI.
 

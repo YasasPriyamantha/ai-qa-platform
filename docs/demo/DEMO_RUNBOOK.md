@@ -1,0 +1,84 @@
+# Demo runbook (outline)
+
+**Status:** outline written in Phase 7.5 Task S1. Complete it after the two rehearsals (S8 and S9 in `docs/PHASE_7_5_PLAN.md`): add timings, token use and every point where a step needed guessing. For the user, not the startup.
+
+**Inputs:** the startup's requirements document (ideally written from `docs/demo/REQUIREMENTS_TEMPLATE.md`), their answers to `docs/demo/SITE_CHECKLIST.md`, and their test account details (received separately).
+
+## Ground rules
+
+- **Run locally, never push the client folder.** The repository is public. The startup's project never goes into Git, CI, GitHub secrets or a pull request.
+- **Never edit candidate or approved test files by hand.** A bad candidate is fixed by re-planning. An unsupported site feature is shown as a limitation, not worked around.
+- **Fallback demo:** if the inputs arrive late or the site doesn't fit, demo `project-data/the-internet/` (rehearsed in S8).
+
+## Windows note
+
+In Windows PowerShell, `npm run qa -- …` loses the `--`, and npm swallows the flags ("Unknown cli config"). Use either form:
+
+```powershell
+npm.cmd run qa -- <command> …
+node dist/cli/index.js <command> …
+```
+
+The commands below use `npm.cmd` and `$C` for the config path:
+
+```powershell
+$C = "project-data/<startup-id>/project.config.json"
+```
+
+## 1. One-time setup
+
+1. `npm install`, then `npm run build` (the CLI runs from `dist/`; rebuild after every pull).
+2. MCP browser for exploration (keeps the runner's Chromium build):
+   ```powershell
+   node node_modules/@playwright/mcp/cli.js install-browser --no-remove chromium
+   ```
+3. AI: in the root `.env`, set `AI_ENABLED=true` and `OPENAI_API_KEY`; `config/ai-budget.json` must exist. Check with `npm.cmd run qa -- ai-check`, then `npm.cmd run qa -- ai-check --live`.
+
+## 2. Create the project by hand
+
+There is no project-creation command. Copy the shape of `project-data/the-internet/project.config.json`.
+
+1. **Keep it out of Git first.** Add the line `project-data/<startup-id>/` to `.git/info/exclude` (local only, never committed). Check that `git status --short` doesn't list the folder.
+2. Create `project-data/<startup-id>/` (the folder name must equal `projectId`), with:
+   - `project.config.json`:
+     - `baseUrl`: the HTTPS address from checklist question 1;
+     - `environment`: `staging` or `demo`, and only if question 2 confirms it is not production;
+     - `allowedDomains`: every host from questions 1 and 5, exact names, no wildcards, no ports;
+     - `documents`: one entry pointing to `docs/requirements.md`;
+     - `roles`: one role per kind of user from question 4; each `roleId` must equal the document's `Role:` value exactly, in lowercase, because the planner shows the model that value next to the `{{credential:<roleId>.…}}` placeholders (a `roleId` can't contain spaces or dots);
+     - `exploration.mode`: `interactive`.
+   - `docs/requirements.md`: the startup's document.
+   - `tests/approved/`: an empty folder. The config is refused if it doesn't exist.
+3. `npm.cmd run qa -- mcp-check --config $C` (checks the config and the MCP server; starts no browser).
+
+## 3. Credentials
+
+- Values go only in the root `.env` (Git-ignored). `explore` reads only `.env`, never the shell environment; `run` and `validate` read `.env` first.
+- Name the variables with the project's own prefix, such as `<PREFIX>_<ROLE>_USERNAME` and `<PREFIX>_<ROLE>_PASSWORD`. `project.config.json` holds only these names.
+- Quote a value that contains ` #`: `KEY="value # not a comment"`.
+- Never put values in the config, the requirements document or CI secrets.
+
+## 4. Pipeline
+
+1. **Import:** `npm.cmd run qa -- requirements import --config $C --document <documentId>`, then `requirements list --config $C`. Unresolved requirements are excluded from planning.
+   - Free-form document instead: `requirements propose --config $C --document <documentId>`, then `requirements review --config $C --proposal <id> --accept <IDs>` (rehearsed in S9).
+2. **Explore:** `npm.cmd run qa -- explore --config $C --requirement <IDs>`. Note the exploration ID (`exp-…`, the folder under `observations/`).
+3. **Plan:** `npm.cmd run qa -- plan --config $C --requirements <IDs> --observations <exp-…>`. Read the rejected, not-covered and question lines. Note the plan ID.
+4. **Generate:** `npm.cmd run qa -- generate --config $C --plan <plan-id>` (no AI; writes `tests/candidates/`).
+5. **Validate:** `npm.cmd run qa -- validate --config $C --plan <plan-id>` (three executions; each scenario is `validated`, `needs-revision` or `blocked`).
+6. **Review:** read each validated file in `tests/candidates/` against the requirement, then
+   `approve --config $C --scenario <SCN-…> --reviewer "<name>"` or `reject … --reason "<text>"`.
+7. **Run:** `npm.cmd run qa -- run --config $C` (runs `tests/approved/`).
+
+## 5. During and after the demo
+
+- Don't open the HTML report (`artifacts/<run-id>/html-report/`) or traces on a shared screen: they show typed values, including passwords.
+- Never add the project to CI.
+- If the startup asks, delete the project's `artifacts/` and `observations/` after the demo, and ask them to switch off the test accounts.
+
+## To complete after S8 and S9
+
+- Elapsed time and tokens per step.
+- Points where a step needed guessing, and the fix for each.
+- Whether to insist on the template, or rely on `requirements propose` (S9 result).
+- The talking points for each expected limitation.

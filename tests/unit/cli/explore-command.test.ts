@@ -7,9 +7,10 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { executeExploreCommand } from '../../../src/cli/explore-command.js';
+import { McpConnection } from '../../../src/mcp/playwright-mcp.js';
 import { globalAdapterRegistry, type ProviderAdapter } from '../../../src/model-providers/index.js';
 
 describe('executeExploreCommand refusals', () => {
@@ -84,5 +85,34 @@ describe('executeExploreCommand refusals', () => {
     expect(await explore('http://www.example.com/')).toBe(1);
     expect(errors).toMatch(/HTTP is only allowed for localhost/);
     expectNothingStarted();
+  });
+
+  it('keeps the MCP output folder outside the project and removes it, also from its signal handler (Task S2)', async () => {
+    writeFileSync(join(root, '.env'), 'AI_ENABLED=true\nOPENAI_API_KEY=sk-test-explore\n');
+    const before = { SIGINT: process.listeners('SIGINT'), SIGTERM: process.listeners('SIGTERM') };
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+    const seen = { outputDir: '', existed: false, sameHandler: false, removedBySignal: false };
+    // No server is started: the fake connect simulates Ctrl+C, then fails the start.
+    vi.spyOn(McpConnection, 'connect').mockImplementation(async (launch) => {
+      seen.outputDir = launch.cwd;
+      seen.existed = existsSync(launch.cwd);
+      const handler = process.listeners('SIGINT').find((l) => !before.SIGINT.includes(l));
+      seen.sameHandler = handler !== undefined && process.listeners('SIGTERM').some((l) => l === handler && !before.SIGTERM.includes(l));
+      handler?.('SIGINT');
+      seen.removedBySignal = !existsSync(launch.cwd);
+      throw new Error('MCP not started in this test');
+    });
+
+    expect(await explore()).toBe(1);
+    expect(errors).toMatch(/Exploration failed.*MCP not started in this test/s);
+    const fromProject = relative(join(root, 'project'), seen.outputDir);
+    expect(fromProject.startsWith('..') || isAbsolute(fromProject)).toBe(true);
+    expect(seen.outputDir.startsWith(tmpdir())).toBe(true);
+    expect(seen).toMatchObject({ existed: true, sameHandler: true, removedBySignal: true });
+    expect(exit).toHaveBeenCalledWith(130);
+    expect(existsSync(seen.outputDir)).toBe(false);
+    expect(existsSync(join(root, 'project', 'observations'))).toBe(false);
+    expect(process.listeners('SIGINT')).toEqual(before.SIGINT);
+    expect(process.listeners('SIGTERM')).toEqual(before.SIGTERM);
   });
 });

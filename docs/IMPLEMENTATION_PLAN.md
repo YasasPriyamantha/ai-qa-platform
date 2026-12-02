@@ -941,7 +941,7 @@ Tasks:
 
 **Task breakdown:** `docs/PHASE_7_5_PLAN.md` (Part A: Tasks S0–S10, of which S8–S10 are run by the user; design decisions DEC-044). Part B is planned in its own document once Part A is done (plan §6).
 
-**Status: Phase 7.5 Part A in progress.**
+**Status: Phase 7.5 Part A in progress.** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). Next: S2.
 
 ## 12. Phase 8 — Local UI, CI/CD, and expansion hooks
 

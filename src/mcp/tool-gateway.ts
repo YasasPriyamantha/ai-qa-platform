@@ -15,6 +15,7 @@
 import type { CallToolResult, Tool } from '@modelcontextprotocol/client';
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv';
 import { validateBaseUrl } from '../projects/loader.js';
+import { credentialForms } from '../provider-secrets/credential-forms.js';
 import { toolResultMessage, type ToolCall, type ToolResultMessage } from '../model-providers/messages.js';
 import type { ToolDefinition } from '../model-providers/request.js';
 import type { ExplorationMode } from '../projects/index.js';
@@ -103,7 +104,7 @@ export class ToolGateway {
   private callCount = 0;
   private evidenceCount = 0;
   private stopped?: GatewayStopReason;
-  /** Credential values, longest first so a value containing another is fully redacted. */
+  /** Every form of each credential value (raw, escaped, quoted, URL-encoded), longest first. */
   private readonly secrets: readonly string[];
 
   private constructor(
@@ -113,13 +114,10 @@ export class ToolGateway {
     readonly tools: readonly ToolDefinition[],
     private readonly checks: ReadonlyMap<string, ArgumentCheck>
   ) {
-    this.secrets = Object.values(options.credentials ?? {})
-      .flatMap((values) => Object.values(values))
-      .filter((value) => value !== '')
-      .sort((a, b) => b.length - a.length);
+    this.secrets = credentialForms(Object.values(options.credentials ?? {}).flatMap((values) => Object.values(values)));
   }
 
-  /** Replace every credential value in `text` with [REDACTED] (DEC-041 §7). */
+  /** Replace every form of every credential value in `text` with [REDACTED] (DEC-041 §7). */
   private scrub(text: string): string {
     return this.secrets.reduce((out, secret) => out.split(secret).join(REDACTED), text);
   }

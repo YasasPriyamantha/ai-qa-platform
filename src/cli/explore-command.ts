@@ -6,13 +6,14 @@
  * exploration.mode decides whether it is read-only or interactive, and
  * --requirement guides it to the pages those requirements describe (Q2). Refuses
  * before starting MCP unless AI is enabled, the API key is present and a
- * valid budget exists. The MCP server's output directory is inside the
- * exploration's own git-ignored folder and is deleted when the exploration
- * ends, because the server writes it without credential scrubbing (Q3 fix).
+ * valid budget exists. The MCP server's output directory is a temporary folder
+ * outside the project, deleted when the exploration ends or is interrupted,
+ * because the server writes it without credential scrubbing (Q3 fix, S2).
  */
 
 import { join, resolve } from 'node:path';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { constants, tmpdir } from 'node:os';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { validateBaseUrl } from '../projects/loader.js';
 import { getEnvSecret } from '../provider-secrets/index.js';
@@ -21,7 +22,7 @@ import { createOpenAIAdapter, type ProviderAdapter } from '../model-providers/in
 import { buildPlaywrightMcpLaunch, McpConnection } from '../mcp/playwright-mcp.js';
 import { ToolGateway } from '../mcp/tool-gateway.js';
 import { runExploration } from '../exploration/loop.js';
-import { explorationDirectory, newExplorationId, saveExplorationRecord, type ExplorationContext } from '../exploration/record.js';
+import { newExplorationId, saveExplorationRecord, type ExplorationContext } from '../exploration/record.js';
 import { loadAiSetup } from './ai-setup.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
@@ -120,8 +121,16 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
       },
     },
   };
-  const mcpOutputDir = join(explorationDirectory(config.projectWorkspace, context.explorationId), 'mcp-output');
-  mkdirSync(mcpOutputDir, { recursive: true });
+  // The server's own output (page text, console logs, off-domain pages) is never scrubbed, so it is kept outside
+  // the project and none of it is kept: removed in `finally`, or on Ctrl+C or a kill before exiting (DEC-041 §7, A9).
+  const mcpOutputDir = mkdtempSync(join(tmpdir(), 'qa-mcp-output-'));
+  const removeMcpOutput = () => rmSync(mcpOutputDir, { recursive: true, force: true });
+  const onSignal = (signal: NodeJS.Signals) => {
+    removeMcpOutput();
+    process.exit(128 + constants.signals[signal]);
+  };
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
 
   console.log('');
   console.log(`  Exploring ${startUrl} (${config.projectId}, ${mode}, ${provider.providerId} ${provider.defaultModelId})...`);
@@ -161,8 +170,9 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
     displayError('Exploration failed', (err as Error).message);
     return EXIT_FAILURE;
   } finally {
-    // The server's own output (page text, console logs, off-domain pages) is never scrubbed, so none of it is kept (DEC-041 §7).
-    rmSync(mcpOutputDir, { recursive: true, force: true });
+    process.off('SIGINT', onSignal);
+    process.off('SIGTERM', onSignal);
+    removeMcpOutput();
   }
 
   let saved;

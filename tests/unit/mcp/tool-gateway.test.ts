@@ -4,7 +4,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import type { CallToolResult, Tool } from '@modelcontextprotocol/client';
-import { ToolGateway } from '../../../src/mcp/tool-gateway.js';
+import { ToolGateway, pageUrls } from '../../../src/mcp/tool-gateway.js';
 
 const schema = (properties: Record<string, unknown>, required: string[] = []): Tool['inputSchema'] => ({
   type: 'object',
@@ -266,5 +266,29 @@ describe('ToolGateway interactive mode and credentials (Task Q2)', () => {
     }
     expect(textOf(toolError)).toBe('Tool error: Error: cannot type [REDACTED]');
     expect(textOf(thrown)).toBe('Tool error: connection lost while typing [REDACTED]');
+  });
+
+  it('redacts the escaped, quoted and URL-encoded forms of a credential value (Task S2)', async () => {
+    const value = 'O\'Br\\en: "x" #1'; // O'Br\en: "x" #1 — has ', \, ", ": ", # and a space
+    // The forms as Playwright MCP prints them, written out by hand.
+    const codeEcho = String.raw`O\'Br\\en: "x" #1`; // .fill('…'): Playwright's escapeWithQuotes
+    const quoted = String.raw`O'Br\\en: \"x\" #1`; // snapshot value in YAML double quotes
+    const formEncoded = 'O%27Br%5Cen%3A+%22x%22+%231'; // GET form submit
+    const uriComponent = "O'Br%5Cen%3A%20%22x%22%20%231"; // encodeURIComponent
+    const client = interactiveClient(async () => ok([
+      `### Ran Playwright code\nawait page.getByRole('textbox', { name: 'Password' }).fill('${codeEcho}');`,
+      page(`https://www.saucedemo.com/search?q=${formEncoded}&r=${uriComponent}`,
+        `### Snapshot\n- textbox "Password" [ref=e5]: "${quoted}"\n- text: ${value}`),
+    ].join('\n')));
+    const gateway = await ToolGateway.create(client, { ...interactive, credentials: { standard_user: { password: value } } });
+    const outcome = await gateway.call(call('browser_type', { target: 'e5', text: '{{credential:standard_user.password}}' }));
+
+    const text = textOf(outcome);
+    expect(outcome.result.isError).toBeUndefined();
+    for (const form of [value, codeEcho, quoted, formEncoded, uriComponent]) expect(text).not.toContain(form);
+    expect(text).toContain(".fill('[REDACTED]');");
+    expect(text).toContain('[ref=e5]: "[REDACTED]"');
+    expect(text).toContain('- text: [REDACTED]');
+    expect(pageUrls(text)).toEqual(['https://www.saucedemo.com/search?q=[REDACTED]&r=[REDACTED]']);
   });
 });

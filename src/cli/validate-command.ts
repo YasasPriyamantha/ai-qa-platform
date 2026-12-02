@@ -12,6 +12,7 @@ import { join, resolve } from 'node:path';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { loadRequirementRegistry } from '../requirements/index.js';
+import { credentialForms } from '../provider-secrets/credential-forms.js';
 import { runPlaywrightTests, checkTargetReachable } from '../test-execution/index.js';
 import { reconcileRunResult } from '../reporting/index.js';
 import { SCENARIO_SET, type ScenarioSet, type ScenarioValidation } from '../planning/scenario.js';
@@ -103,8 +104,9 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
       console.log(`  Execution ${n}/${VALIDATION_RUNS}: could not start: ${(err as Error).message}`);
     }
   }
-  // Credential values never reach the record or the console, even inside an error message.
-  const redact = (text: string | null) => Object.values(credentials).reduce((t, v) => (t === null ? t : t.split(v).join('***')), text);
+  // Credential values, in any escaped or encoded form, never reach the record or the console, even inside an error message.
+  const forms = credentialForms(Object.values(credentials));
+  const redact = (text: string | null) => (text === null ? text : forms.reduce((t, form) => t.split(form).join('***'), text));
   for (const [scenarioId, { file, sha256 }] of runnable) {
     const verdict = decideVerdict(file, executions);
     results.set(scenarioId, { validatedAt: now, ...verdict, reason: redact(verdict.reason), candidateSha256: sha256 });

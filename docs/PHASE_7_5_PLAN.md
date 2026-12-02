@@ -1,6 +1,6 @@
 # Phase 7.5 Plan: Stabilisation, Part A (demo-ready)
 
-**Status:** Proposed (2026-11-29). Not started.
+**Status:** In progress (S0 and S1 done, 2026-12-02).
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task. One task at a time, one correction round at most. Every task prompt starts by having the agent read the repository before changing anything. Design decisions are recorded as **DEC-044** (task S0).
 **Baseline:** commit `905b18c` ("4 audit files"). Audits: `docs/audit/A-security.md`, `B-correctness.md`, `C-dead-code.md`, `D-generality.md`.
 
@@ -38,7 +38,7 @@
 | S2 | Credential redaction for private accounts | Escaped and encoded credential forms are redacted; MCP output is never left in the project | ~120 source lines |
 | S3 | Generated tests stay on allowed hosts | `goto` values are resolved before the domain check (A2) | ~15 |
 | S4 | CI uploads no typed values | CI uploads only `results.json` and logs (A4) | ~10 (workflow) |
-| S5 | Text checks and negative cases for real sites | Partial text matching (D1); negative cases without login (D3) | ~40 |
+| S5 | Text checks and negative cases for real sites | Partial text matching (D1); negative cases without login (D3) | ~50 |
 | S6 | Honest failures in import and plan | A failed import leaves the registries unchanged (B1); `plan` with no kept scenario exits 1 (B12) | ~40 |
 | S7 | Target down during validation means blocked | Reachability is re-checked after each execution (B8) | ~30 |
 | S8 | Rehearsal 1: The Internet, live | The full pipeline with live AI; notes | user run, no code |
@@ -212,6 +212,7 @@ diff and git status --short.
 
    The existing generator test that expects `exact: true` for text is updated to the new specification. This is a changed requirement, not a weakened test.
 5. Approved tests are not changed. No candidate is currently `validated` and unapproved, so nothing waits for regeneration (checked 2026-11-29).
+6. **The right account:** for a requirement with a role, at least one credential fill uses that role's placeholder (`{{credential:<role>.<key>}}` where <role> equals the requirement's Role value); a scenario that signs in only with another role's placeholder is rejected with a reason. Unit test: a two-role project where an admin requirement's scenario fills only customer placeholders is rejected.
 
 **Out of scope:** new actions, roles or locator types; URL matching; the domain policy (D17); iframes.
 
@@ -219,7 +220,7 @@ diff and git status --short.
 ```text
 First, read and understand the repository before changing anything: AGENTS.md, docs/PHASE_7_5_PLAN.md Task S5,
 docs/audit/D-generality.md (assumptions 1 and 4, recommendations 1 and 3), src/planning/generator.ts (text assertion) and
-src/planning/planner.ts (INSTRUCTIONS, checkScenario). Task S5. Implement exactly acceptance criteria 1–5. Size budget ~40 source
+src/planning/planner.ts (INSTRUCTIONS, checkScenario). Task S5. Implement exactly acceptance criteria 1–6. Size budget ~50 source
 lines plus tests. Verify: typecheck, build, npm run test:unit. Report the criterion table, raw Vitest lines and git status --short.
 ```
 
