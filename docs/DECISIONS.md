@@ -1152,6 +1152,8 @@ Diagnostics never contain:
 
 **Status:** Accepted
 
+**Corrected in part by DEC-044:** §3.2: the HTML report of every run, not only the traces of failed tests, contains typed credential values, so CI uploads only `results.json` and logs, and HTML reports and traces stay local (audit A finding 4).
+
 **Date:** 2026-11-27
 
 **Context:** Phase 5 produced type-checked, requirement-traced candidate tests for SauceDemo and the Release Demo, but none have been run, and nothing may enter `tests/approved/`. Phase 6 must run them, judge their stability, let a person approve the good ones, and have CI run the approved tests, without adding infrastructure that no current test needs (DEC-039). These decisions are fixed for the phase (`docs/PHASE_6_PLAN.md` §3).

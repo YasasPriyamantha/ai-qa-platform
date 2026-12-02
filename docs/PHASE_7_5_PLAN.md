@@ -1,6 +1,6 @@
 # Phase 7.5 Plan: Stabilisation, Part A (demo-ready)
 
-**Status:** In progress (S0–S2 done, 2026-12-02).
+**Status:** In progress (S0–S4 done, 2026-12-02).
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task. One task at a time, one correction round at most. Every task prompt starts by having the agent read the repository before changing anything. Design decisions are recorded as **DEC-044** (task S0).
 **Baseline:** commit `905b18c` ("4 audit files"). Audits: `docs/audit/A-security.md`, `B-correctness.md`, `C-dead-code.md`, `D-generality.md`.
 
@@ -195,6 +195,10 @@ Task S4. Implement exactly acceptance criteria 1–3. Change only the two upload
 ci.yml, and add the one-line note to DEC-042. Do not change triggers, jobs, secrets or test steps. You cannot run CI
 locally: show the final upload steps in your report and say that the result is checked on the next CI run. Report the
 diff and git status --short.
+Also (allowed edits, after the criteria are met): in docs/IMPLEMENTATION_PLAN.md §11a, record S3 done (commit cbfddca)
+and S4 done, set "Next: S5", and add "Known limitations (S3): generated tests have no runtime domain guard; a click on an
+observed link can still lead to another host, where later steps run; fix in Part B with the browser-boundary track."
+Set docs/PHASE_7_5_PLAN.md line 3 to "**Status:** In progress (S0–S4 done, <date>)."
 ```
 
 ---
@@ -222,6 +226,9 @@ First, read and understand the repository before changing anything: AGENTS.md, d
 docs/audit/D-generality.md (assumptions 1 and 4, recommendations 1 and 3), src/planning/generator.ts (text assertion) and
 src/planning/planner.ts (INSTRUCTIONS, checkScenario). Task S5. Implement exactly acceptance criteria 1–6. Size budget ~50 source
 lines plus tests. Verify: typecheck, build, npm run test:unit. Report the criterion table, raw Vitest lines and git status --short.
+Also (allowed edits, after the criteria are met): in docs/IMPLEMENTATION_PLAN.md §11a, record this task as done and set
+"Next" to the following task; add any LATER limitation you found as one line under "Known limitations (S<n>)". Update
+docs/PHASE_7_5_PLAN.md line 3 to list the tasks done.
 ```
 
 ---
@@ -246,6 +253,9 @@ tests/unit/planning/plan-command.test.ts (how a fake adapter is injected). Brief
 Task S6. Implement exactly acceptance criteria 1–4. Restore the document registry with the existing atomic write helper;
 create no second registry writer. Size budget ~40 source lines plus tests. Verify: typecheck, build, npm run test:unit.
 Report the criterion table (criterion → file:line → test name), raw Vitest lines and git status --short.
+Also (allowed edits, after the criteria are met): in docs/IMPLEMENTATION_PLAN.md §11a, record this task as done and set
+"Next" to the following task; add any LATER limitation you found as one line under "Known limitations (S<n>)". Update
+docs/PHASE_7_5_PLAN.md line 3 to list the tasks done.
 ```
 
 ---
@@ -270,6 +280,9 @@ reuse before you start.
 Task S7. Implement exactly acceptance criteria 1–4. Reuse checkTargetReachable; do not change its timeout or the
 pre-flight check. Size budget ~30 source lines plus tests. Verify: typecheck, build, npm run test:unit. Report the
 criterion table, raw Vitest lines and git status --short.
+Also (allowed edits, after the criteria are met): in docs/IMPLEMENTATION_PLAN.md §11a, record this task as done and set
+"Next" to the following task; add any LATER limitation you found as one line under "Known limitations (S<n>)". Update
+docs/PHASE_7_5_PLAN.md line 3 to list the tasks done.
 ```
 
 ---

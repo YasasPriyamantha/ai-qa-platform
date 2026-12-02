@@ -941,12 +941,15 @@ Tasks:
 
 **Task breakdown:** `docs/PHASE_7_5_PLAN.md` (Part A: Tasks S0–S10, of which S8–S10 are run by the user; design decisions DEC-044). Part B is planned in its own document once Part A is done (plan §6).
 
-**Status: Phase 7.5 Part A in progress.** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). S2 done (commit `61ebf18`). Next: S3.
+**Status: Phase 7.5 Part A in progress.** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). S2 done (commit `61ebf18`). S3 done (commit `cbfddca`). S4 done (2026-12-02; the CI artifacts are checked on the next CI run). Next: S5.
 
 **Known limitations (S2):**
 - `validate` prints an unredacted error when Playwright cannot start (`src/cli/validate-command.ts:104`); fix in Part B.
 - Control-character escapes (`\xNN`) and YAML single-quoted strings (`''`) are not among the redacted forms; fix in Part B.
 - A hard kill or crash leaves the MCP output folder in the OS temp folder (outside the project); accepted.
+
+**Known limitations (S3):**
+- Generated tests have no runtime domain guard; a click on an observed link can still lead to another host, where later steps run; fix in Part B with the browser-boundary track.
 
 ## 12. Phase 8 — Local UI, CI/CD, and expansion hooks
 

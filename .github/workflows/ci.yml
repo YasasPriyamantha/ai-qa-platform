@@ -46,15 +46,19 @@ jobs:
           SAUCEDEMO_STANDARD_USER_PASSWORD: ${{ secrets.SAUCEDEMO_STANDARD_USER_PASSWORD }}
           SAUCEDEMO_LOCKED_OUT_USERNAME: ${{ secrets.SAUCEDEMO_LOCKED_OUT_USERNAME }}
           SAUCEDEMO_LOCKED_OUT_PASSWORD: ${{ secrets.SAUCEDEMO_LOCKED_OUT_PASSWORD }}
-      # Trace gate (DEC-042 §3.2): Playwright traces and HTML reports of a failed test can contain typed
-      # credential values. They are uploaded only because both current apps use public demo credentials.
-      # Before a project with non-public credentials runs in CI, stop uploading traces and HTML reports.
+      # Trace gate (DEC-042 §3.2, corrected by DEC-044): the HTML report of every run, passing or failing,
+      # contains typed credential values, and so can the traces and test-output files of failed tests.
+      # The HTML report and traces are therefore kept local: CI uploads only results.json and logs.
       - name: Upload run reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: saucedemo-run-artifacts
-          path: project-data/saucedemo/artifacts/
+          path: |
+            project-data/saucedemo/artifacts/**/results.json
+            project-data/saucedemo/artifacts/**/logs/**
+            !project-data/saucedemo/artifacts/**/html-report/**
+            !project-data/saucedemo/artifacts/**/test-output/**
           if-no-files-found: ignore
           retention-days: 14
       - name: Start Release Demo V2
@@ -70,14 +74,18 @@ jobs:
         env:
           RELEASE_DEMO_USERNAME: ${{ secrets.RELEASE_DEMO_USERNAME }}
           RELEASE_DEMO_PASSWORD: ${{ secrets.RELEASE_DEMO_PASSWORD }}
-      # Trace gate (DEC-042 §3.2): Playwright traces and HTML reports of a failed test can contain typed
-      # credential values. They are uploaded only because both current apps use public demo credentials.
-      # Before a project with non-public credentials runs in CI, stop uploading traces and HTML reports.
+      # Trace gate (DEC-042 §3.2, corrected by DEC-044): the HTML report of every run, passing or failing,
+      # contains typed credential values, and so can the traces and test-output files of failed tests.
+      # The HTML report and traces are therefore kept local: CI uploads only results.json and logs.
       - name: Upload Release Demo run reports
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: release-demo-run-artifacts
-          path: project-data/release-demo/artifacts/
+          path: |
+            project-data/release-demo/artifacts/**/results.json
+            project-data/release-demo/artifacts/**/logs/**
+            !project-data/release-demo/artifacts/**/html-report/**
+            !project-data/release-demo/artifacts/**/test-output/**
           if-no-files-found: ignore
           retention-days: 14
