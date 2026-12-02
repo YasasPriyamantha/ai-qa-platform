@@ -14,7 +14,7 @@ What is the address of the site to test?
 
 Is that address a test or staging copy of the site, separate from the live site your customers use?
 
-*Why we ask:* the tool refuses to run against a live site, on purpose. Tests type into forms and click buttons, and they must never change real customers' data.
+*Why we ask:* the tool can't tell a live site from a test copy; it refuses only one we mark as live. Tests type into forms and click buttons, so we rely on your answer to keep them away from real customers' data.
 
 **Answer:**
 

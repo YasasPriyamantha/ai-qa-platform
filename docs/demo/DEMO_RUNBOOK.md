@@ -55,7 +55,11 @@ There is no project-creation command. Copy the shape of `project-data/the-intern
 
 - Values go only in the root `.env` (Git-ignored). `explore` reads only `.env`, never the shell environment; `run` and `validate` read `.env` first.
 - Name the variables with the project's own prefix, such as `<PREFIX>_<ROLE>_USERNAME` and `<PREFIX>_<ROLE>_PASSWORD`. `project.config.json` holds only these names.
-- Quote a value that contains ` #`: `KEY="value # not a comment"`.
+- `.env` is read with Node's `util.parseEnv`: an unquoted value ends at the first `#` (`Pass#123` becomes `Pass`), and a backslash does not escape a quote. So:
+  - a value containing `#`: wrap it in double quotes, `KEY="Pass#123"`;
+  - a value that also contains `"`: use single quotes, `KEY='Pa"ss#1'`;
+  - a value that contains both `"` and `'`: use backticks, `` KEY=`Pa"s's#1` ``.
+- Check a value without printing it (prints its length, or `missing`; compare with the length you were sent): `node -e "const v = require('node:util').parseEnv(require('node:fs').readFileSync('.env', 'utf8'))['<PREFIX>_<ROLE>_PASSWORD']; console.log(v === undefined ? 'missing' : v.length)"`
 - Never put values in the config, the requirements document or CI secrets.
 
 ## 4. Pipeline
