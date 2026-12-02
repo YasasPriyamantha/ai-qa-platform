@@ -1,6 +1,6 @@
 # Implementation Plan — AI-Powered QA Automation Platform
 
-**Document status:** Phase 7 complete (2026-11-28); Phase 8 scope to be decided
+**Document status:** Phase 7 complete (2026-11-28); Phase 7.5 (stabilisation before Phase 8) in progress
 **Planning style:** Small, verifiable increments
 **Estimated focused effort:** Approximately 113–196 hours, including the separate hosted-provider/MCP feasibility spike; re-estimate after each phase
 **Actual Phase 1 effort:** To be filled in by the user
@@ -935,6 +935,14 @@ Tasks:
 
 **Exit criteria:** A V2 run keeps valid V1 coverage, adds approved tests for new behavior, flags changed/retired requirements for review, and compares results with the V1 baseline.
 
+## 11a. Phase 7.5 — Stabilisation before Phase 8
+
+**Goal:** Fix what the four audits (`docs/audit/`) found before Phase 8. Part A fixes only what a live demo on a startup's web app needs; Part B does the rest of the stabilisation after the demo.
+
+**Task breakdown:** `docs/PHASE_7_5_PLAN.md` (Part A: Tasks S0–S10, of which S8–S10 are run by the user; design decisions DEC-044). Part B is planned in its own document once Part A is done (plan §6).
+
+**Status: Phase 7.5 Part A in progress.**
+
 ## 12. Phase 8 — Local UI, CI/CD, and expansion hooks
 
 **Goal:** Make the prototype easier to use and prepare it for repeatable release operation.
@@ -968,7 +976,8 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: decide the scope of Phase 8 (local UI and release triggers) before writing its plan.
+1. Phase 7.5 Part A: follow `docs/PHASE_7_5_PLAN.md`. After S0 (DEC-044), do S1 (demo kit) and send the template and checklist to the startup the same day; then S2–S7, then rehearsals S8 and S9.
+2. After the demo: plan Phase 7.5 Part B in its own document (plan §6). Phase 8 (local UI and release triggers) follows Part B.
 
 ## References
 

@@ -45,6 +45,8 @@
 | S9 | Rehearsal 2: free-form document | `requirements propose` on a prose document, then plan; notes | user run, no code |
 | S10 | The demo | The startup's project, run locally and kept out of Git | user run, no code |
 
+**Prompts:** S0–S7 each have a prompt for the coding agent. S8–S10 have none: you run them yourself with the CLI, following their steps.
+
 **Order and timing (rough):**
 - **Day 1:** S0, then S1. Send the template and the checklist to the startup the same day; their document isn't written yet, so this is when it has the most effect.
 - **Days 2–4:** S2 → S3 → S4 → S5 → S6 → S7.
@@ -66,6 +68,18 @@ The inputs may arrive late, so S8 and S9 are what make the demo safe, not S10.
 
 **Draft DEC-044 (edit before committing):**
 > **DEC-044 — Pre-Phase 8 stabilisation decisions.** Status: Accepted, 2026-11-29. Context: four audits (`docs/audit/`) found security and correctness defects, about 4,000 lines of unreachable code and narrow website support; a startup demo is due in about two weeks. Decision: (1) a demo-ready Part A, then a Part B before Phase 8 (`docs/PHASE_7_5_PLAN.md`); (2) JSON files remain the storage, superseding DEC-029's SQLite step; SQLite only for a named need; (3) the frozen usage ledger may be deleted (DEC-038 persistence, locking and reservations; DEC-039 §4), and its design stays the reference; (4) multi-provider support (DEC-034) stays the product requirement: Part B makes provider choice config-driven, an Anthropic adapter follows, and the D3 helpers are kept until then; (5) example projects stay in `project-data/` and `demo-apps/`, labelled as examples; (6) until real users exist, a stored-format change may require re-import instead of a migration; (7) client project data is never committed to this public repository.
+
+**Prompt**
+```text
+First, read and understand the repository before changing anything: AGENTS.md (Scope discipline, and the rule about which
+documents you may edit), docs/PHASE_7_5_PLAN.md (§2 and Task S0), docs/DECISIONS.md (DEC-029, DEC-034, DEC-038, DEC-039 and
+the format of the latest entry, DEC-043), docs/IMPLEMENTATION_PLAN.md (the Phase 7 section and "Immediate next actions"),
+README.md and AGENTS.md (their one-line status). This task explicitly allows editing these four documents.
+
+Task S0. Implement exactly acceptance criteria 1–3. For DEC-044, use the draft in the plan and the same structure as DEC-043;
+do not change the meaning of the draft. Add a short "Superseded in part by DEC-044" note to DEC-029, DEC-038 and DEC-039,
+without rewriting them. No code changes. Report every changed file and section, and git status --short.
+```
 
 ---
 
@@ -91,7 +105,21 @@ The inputs may arrive late, so S8 and S9 are what make the demo safe, not S10.
 
 **Out of scope:** code changes; a project-creation command (there is none; the config is written by hand, as for The Internet).
 
-**User step after S1:** send the template and the checklist to the startup.
+**User step after S1:** read the three files, then send the template and the checklist to the startup.
+
+**Prompt**
+```text
+First, read and understand the repository before changing anything: AGENTS.md, docs/PHASE_7_5_PLAN.md (§2 and Task S1),
+docs/REQUIREMENTS_AUTHORING_CONVENTION.md, project-data/release-demo/docs/requirements.md (a real example that the parser
+accepts), docs/audit/D-generality.md (the assumptions cited in S1) and README.md (the commands).
+
+Task S1. Write exactly the three documents in acceptance criteria 1–3, under docs/demo/. The template and the checklist are
+read by a startup that has never seen this project: plain language, no internal terms such as DEC numbers, audit IDs or
+file paths, and at most about one page each. The template's example must be accepted by the parser: verify this by
+importing it in a temporary copy of a project (do not change any tracked project). The runbook is an outline for the user;
+it may cite commands and paths. No code changes. Report the three files, the parser check you ran with its raw output,
+and git status --short.
+```
 
 ---
 
@@ -158,6 +186,17 @@ npm run test:unit. Report the criterion table, raw Vitest lines and git status -
 
 **User check:** after pushing, the artifacts of the next CI run contain only `results.json` and logs.
 
+**Prompt**
+```text
+First, read and understand the repository before changing anything: AGENTS.md, docs/PHASE_7_5_PLAN.md Task S4,
+docs/audit/A-security.md finding 4, .github/workflows/ci.yml and docs/DECISIONS.md DEC-042 §3.2.
+
+Task S4. Implement exactly acceptance criteria 1–3. Change only the two upload steps and the two trace-gate comments in
+ci.yml, and add the one-line note to DEC-042. Do not change triggers, jobs, secrets or test steps. You cannot run CI
+locally: show the final upload steps in your report and say that the result is checked on the next CI run. Report the
+diff and git status --short.
+```
+
 ---
 
 ## S5 — Text checks and negative cases for real sites (D recommendations 1 and 3)
@@ -196,6 +235,18 @@ lines plus tests. Verify: typecheck, build, npm run test:unit. Report the criter
 
 **Out of scope:** the same issue in `requirements propose` (audit B, finding 1, "same root cause"). It only matters at `release create`, so it is fixed with the release workflow in Part B.
 
+**Prompt**
+```text
+First, read and understand the repository before changing anything: AGENTS.md, docs/PHASE_7_5_PLAN.md Task S6,
+docs/audit/B-correctness.md findings 1 and 12, src/cli/requirements-command.ts (importDocument), src/documents/service.ts
+(ingestDocument and the document registry), src/documents/atomic-fs.ts, src/cli/plan-command.ts and
+tests/unit/planning/plan-command.test.ts (how a fake adapter is injected). Briefly list what you will reuse before you start.
+
+Task S6. Implement exactly acceptance criteria 1–4. Restore the document registry with the existing atomic write helper;
+create no second registry writer. Size budget ~40 source lines plus tests. Verify: typecheck, build, npm run test:unit.
+Report the criterion table (criterion → file:line → test name), raw Vitest lines and git status --short.
+```
+
 ---
 
 ## S7 — Target down during validation means blocked (B8)
@@ -207,6 +258,18 @@ lines plus tests. Verify: typecheck, build, npm run test:unit. Report the criter
 4. Existing validation tests pass without edits.
 
 **Out of scope:** the same check for `run --release` (Part B, release workflow).
+
+**Prompt**
+```text
+First, read and understand the repository before changing anything: AGENTS.md, docs/PHASE_7_5_PLAN.md Task S7,
+docs/audit/B-correctness.md finding 8, src/cli/validate-command.ts (the execution loop),
+src/planning/validator.ts (decideVerdict), src/test-execution/reachability.ts and the existing validate tests. Briefly list what you will
+reuse before you start.
+
+Task S7. Implement exactly acceptance criteria 1–4. Reuse checkTargetReachable; do not change its timeout or the
+pre-flight check. Size budget ~30 source lines plus tests. Verify: typecheck, build, npm run test:unit. Report the
+criterion table, raw Vitest lines and git status --short.
+```
 
 ---
 

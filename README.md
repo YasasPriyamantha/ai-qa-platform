@@ -4,7 +4,7 @@ An AI-powered QA automation platform for browser-based web applications. Combine
 
 ## Current Status
 
-**Phase 7, Release Comparison and Regression Memory**: complete (2026-11-28): release records, deterministic requirement comparison, human review that keeps or retires affected tests, release runs and regression reports. The planted V2 regression was caught and fixed, and CI runs the active suite against demo app V2. **Next:** decide the scope of Phase 8 (local UI and release triggers) before writing its plan. See [`docs/PHASE_7_PLAN.md`](docs/PHASE_7_PLAN.md).
+**Phase 7, Release Comparison and Regression Memory**: complete (2026-11-28): release records, deterministic requirement comparison, human review that keeps or retires affected tests, release runs and regression reports. The planted V2 regression was caught and fixed, and CI runs the active suite against demo app V2. **Next:** Phase 7.5 (in progress), stabilisation before Phase 8, starting with a demo-ready Part A. See [`docs/PHASE_7_5_PLAN.md`](docs/PHASE_7_5_PLAN.md).
 
 - Works today: running a project's approved Playwright tests through the CLI, with trustworthy pass/fail reporting.
 - Phase 7 is complete (see [`docs/PHASE_7_PLAN.md`](docs/PHASE_7_PLAN.md)). Phase 8 (local UI and release triggers) is not planned yet.

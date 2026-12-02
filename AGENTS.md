@@ -4,7 +4,7 @@
 
 This is the AI-Powered QA Automation Platform, a TypeScript/Node.js project that provides AI-assisted browser test automation using Playwright Test.
 
-**Current status:** Phase 7 complete (2026-11-28; Phases 3–7 complete, MVP-first per DEC-039): release records, deterministic requirement comparison, review of affected tests and regression reports; CI runs the Release Demo's active suite against demo app V2 (`docs/PHASE_7_PLAN.md`, DEC-043). Next: decide the scope of Phase 8 (local UI and release triggers) before writing its plan. Progress is recorded only in `docs/IMPLEMENTATION_PLAN.md`.
+**Current status:** Phase 7 complete (2026-11-28; Phases 3–7 complete, MVP-first per DEC-039): release records, deterministic requirement comparison, review of affected tests and regression reports; CI runs the Release Demo's active suite against demo app V2 (`docs/PHASE_7_PLAN.md`, DEC-043). Phase 7.5 in progress: stabilisation before Phase 8, starting with a demo-ready Part A. The current task list is in `docs/PHASE_7_5_PLAN.md` (DEC-044). Progress is recorded only in `docs/IMPLEMENTATION_PLAN.md`.
 **Module system:** ES Modules (ESM)
 **Working directory:** D:\ai-qa-platform
 

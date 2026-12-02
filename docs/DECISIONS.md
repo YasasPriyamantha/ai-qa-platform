@@ -369,6 +369,8 @@ Cleanup failures must be surfaced. Cross-platform logic should be isolated behin
 
 **Status:** Accepted
 
+**Superseded in part by DEC-044:** the Phase 6 SQLite step is dropped. JSON files remain the storage, and SQLite is added only for a named need.
+
 **Decision:** Project, document, requirement, and proposal records use file-based JSON persistence through Phase 5. Phase 6 introduces SQLite for structured operational metadata alongside file-based storage for durable documents, specs, tests, and artifacts.
 
 **Reason:** File-based storage is simpler to inspect, debug, and version-control during early development. SQLite adds value when querying structured metadata becomes important (run history, test mappings, release comparisons). Deferring SQLite avoids premature complexity.
@@ -900,6 +902,8 @@ Plain JSON Schema objects without this wrapper are rejected. This prevents impli
 
 **Status:** Accepted
 
+**Superseded in part by DEC-044:** the usage ledger's persistence, locking and per-attempt reservations, frozen by DEC-039 §4, may now be deleted. This design stays the reference.
+
 **Decision:** Implement a shared request lifecycle service that enforces budget controls, bounded retry, and safe diagnostics before any external provider request.
 
 ### Budget Configuration and Default-Deny Behaviour
@@ -1065,6 +1069,8 @@ Diagnostics never contain:
 
 **Status:** Accepted
 
+**Superseded in part by DEC-044:** §4: the frozen ledger code may now be deleted instead of being kept.
+
 **Date:** 2026-11-24
 
 **Context:** By the end of Task 3.3a the provider infrastructure (`src/model-providers`, `src/provider-secrets`) had grown to about 10,000 source lines, about 40% of the platform, while no provider adapter, MCP integration or AI workflow existed. An audit of the repository found that the command-line tool reaches only about 29% of the source code, that the usage ledger built in Task 3.3a is not called by the request lifecycle, and that Task 3.3a needed six correction rounds. The product goal is a QA tool whose approved tests can run in a CI/CD pipeline. That goal was being delayed by infrastructure for future scenarios.
@@ -1205,3 +1211,31 @@ Diagnostics never contain:
 - A new release keeps unaffected approved tests without re-approval, and every retirement or kept test has a recorded reason.
 - Regressions are separated from expected failures caused by requirement changes.
 - Comparison is limited to a release and its previous release; trends and UI come later. Requirements rewritten under new IDs appear as retired plus new, and the review step catches that.
+
+## DEC-044 — Pre-Phase 8 Stabilisation Decisions (Phase 7.5)
+
+**Status:** Accepted
+
+**Date:** 2026-11-29
+
+**Context:** Four audits (`docs/audit/`) found security and correctness defects, about 4,000 lines of unreachable code and narrow website support. A startup demo is due in about two weeks. These decisions were agreed for Phase 7.5 (`docs/PHASE_7_5_PLAN.md` §2).
+
+**Decision:**
+
+1. **Two parts.** A demo-ready Part A, then a Part B before Phase 8 (`docs/PHASE_7_5_PLAN.md`).
+2. **JSON files remain the storage,** superseding DEC-029's SQLite step. SQLite is added only for a named need.
+3. **The frozen usage ledger may be deleted** (audit C, group D1: DEC-038 persistence, locking and reservations; DEC-039 §4). Its design stays the reference.
+4. **Multi-provider support (DEC-034) stays the product requirement.** Part B makes provider choice config-driven (no hard-coded OpenAI adapter, no global adapter registry), and an Anthropic adapter follows right after Phase 7.5. The multi-provider helpers (audit C, group D3) are kept until then; whatever that adapter doesn't use is then deleted.
+5. **Example projects stay** in `project-data/` (SauceDemo, Release Demo, The Internet) and `demo-apps/`, labelled as examples, not platform code.
+6. **No migrations yet.** Until real users exist, a stored-format change may require re-import or re-planning instead of a migration.
+7. **Website support.** Audit D recommendations 1 (partial text matching) and 3 (negative cases without sign-in) are in Part A. The cross-domain and iframe policy is a separate track after Phase 7.5, designed together with audit A finding 5.
+8. **Private credentials.** The demo runs locally, never in CI. Part A includes audit A findings 1, 2, 4 and 9.
+9. **Client project data is never committed** to this public repository.
+
+**Supersedes in part:** DEC-029 (the SQLite step), DEC-038 (the usage ledger's persistence, locking and per-attempt reservations: the code may now be deleted, not only frozen) and DEC-039 §4 (frozen code). DEC-034 (multi-provider) is not superseded; it stays the target.
+
+**Consequences:**
+
+- Part B is planned in its own document once Part A is done (`docs/PHASE_7_5_PLAN.md` §6).
+- `ARCHITECTURE.md` and `PROJECT_SPEC.md` are reconciled with these decisions in Part B, not in Part A.
+- The startup's project folder is kept out of Git locally and is never added to CI.
