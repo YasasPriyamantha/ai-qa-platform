@@ -176,6 +176,15 @@ describe('plan', () => {
     expect(set.notCovered).toEqual([{ requirementId: 'REQ-001', case: 'negative case: Wrong password' }]);
   });
 
+  it('exits 1 with "no scenario was kept" when every scenario is rejected (S6)', async () => {
+    const invented = scenario({ title: 'Invented', expectedResults: [{ requirementId: 'REQ-001', quote: 'A welcome banner appears' }] });
+    const { exitCode, set } = await plan(output([invented]));
+    expect(exitCode).toBe(1);
+    expect(set).toMatchObject({ stopReason: 'completed', scenarios: [] });
+    expect(set.rejected).toHaveLength(1);
+    expect(errors).toMatch(/Planning failed: no scenario was kept/);
+  });
+
   it('accepts a negative-case quote with or without its condition prefix (carry-over a)', async () => {
     writeRegistry({ 'REQ-001': requirement('REQ-001', {
       negativeCases: [{ condition: 'Empty username', expectedOutcome: 'login is prevented and the message `Epic sadface: Username is required` is shown.' }],

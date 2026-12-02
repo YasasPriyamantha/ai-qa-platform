@@ -102,5 +102,9 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
   console.log(`  Tokens:       input ${set.usage.inputTokens}, output ${set.usage.outputTokens} (${set.usage.aiRequests} request(s))`);
   console.log(`  Plan:         ${path}`);
   console.log('');
+  if (set.scenarios.length === 0) {
+    displayError('Planning failed: no scenario was kept', `stop reason ${set.stopReason}; ${set.rejected.length} scenario(s) rejected`);
+    return EXIT_FAILURE;
+  }
   return set.stopReason === 'completed' || set.stopReason === 'scenario_limit' ? EXIT_SUCCESS : EXIT_FAILURE;
 }

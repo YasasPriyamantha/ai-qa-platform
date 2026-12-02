@@ -941,7 +941,7 @@ Tasks:
 
 **Task breakdown:** `docs/PHASE_7_5_PLAN.md` (Part A: Tasks S0–S10, of which S8–S10 are run by the user; design decisions DEC-044). Part B is planned in its own document once Part A is done (plan §6).
 
-**Status: Phase 7.5 Part A in progress.** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). S2 done (commit `61ebf18`). S3 done (commit `cbfddca`). S4 done (2026-12-02; the CI artifacts are checked on the next CI run). S5 done (2026-12-02). S5b done (2026-12-02; case-sensitive text checks). Next: S6.
+**Status: Phase 7.5 Part A in progress.** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). S2 done (commit `61ebf18`). S3 done (commit `cbfddca`). S4 done (2026-12-02; the CI artifacts are checked on the next CI run). S5 done (2026-12-02). S5b done (2026-12-02; case-sensitive text checks). S6 done (2026-12-02). Next: S7.
 
 **Known limitations (S2):**
 - `validate` prints an unredacted error when Playwright cannot start (`src/cli/validate-command.ts:104`); fix in Part B.
@@ -954,6 +954,13 @@ Tasks:
 **Known limitations (S5):**
 - A text check of 4+ characters also passes on a longer text that contains it with the same case (for example "Saved" in "Saved draft").
 - A quote found in both a requirement's expected result and one of its negative cases counts as the expected result, so that scenario must still sign in with the requirement's role; accepted.
+
+**Known limitations (S5b):**
+- A text value containing `$(`, `.locator(` or `css=` is skipped by `generate`, because the expected-result comment repeats it (since Q4; fails safe); fix in Part B by scanning the unescaped values.
+- A text value containing an absolute URL on an allowed host is skipped, because the URL scan reads the escaped pattern (`www\.host`) as host `www` (since S5b; fails safe); fix in Part B by scanning the unescaped values. Do not exclude comments from the forbidden scan: the comment line is what lets the credential-literal check see a quoted value.
+
+**Known limitations (S6):**
+- A failed import rewrites `documents.json` in the platform's JSON format, so a hand-edited or CRLF copy (for example from a Git checkout) gets the same content but not the same bytes; accepted.
 
 ## 12. Phase 8 — Local UI, CI/CD, and expansion hooks
 

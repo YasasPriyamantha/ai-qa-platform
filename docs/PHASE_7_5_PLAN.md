@@ -1,6 +1,6 @@
 # Phase 7.5 Plan: Stabilisation, Part A (demo-ready)
 
-**Status:** In progress (S0–S5 and S5b done, 2026-12-02).
+**Status:** In progress (S0–S6 and S5b done, 2026-12-02).
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task. One task at a time, one correction round at most. Every task prompt starts by having the agent read the repository before changing anything. Design decisions are recorded as **DEC-044** (task S0).
 **Baseline:** commit `905b18c` ("4 audit files"). Audits: `docs/audit/A-security.md`, `B-correctness.md`, `C-dead-code.md`, `D-generality.md`.
 
@@ -278,6 +278,13 @@ Report the criterion table (criterion → file:line → test name), raw Vitest l
 Also (allowed edits, after the criteria are met): in docs/IMPLEMENTATION_PLAN.md §11a, record this task as done and set
 "Next" to the following task; add any LATER limitation you found as one line under "Known limitations (S<n>)". Update
 docs/PHASE_7_5_PLAN.md line 3 to list the tasks done.
+
+Also record under "Known limitations (S5b)" in docs/IMPLEMENTATION_PLAN.md §11a: (1) a text value containing "$(",
+".locator(" or "css=" is skipped by generate, because the expected-result comment repeats it (since Q4; fails safe);
+(2) a text value containing an absolute URL on an allowed host is skipped, because the URL scan reads the escaped
+pattern ("www\.host") as host "www" (since S5b; fails safe). Fix both in Part B by scanning the unescaped values.
+Do not exclude comments from the forbidden scan: the comment line is what lets the credential-literal check see a
+quoted value.
 ```
 
 ---

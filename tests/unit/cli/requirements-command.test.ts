@@ -112,6 +112,36 @@ describe('executeRequirementsCommand', () => {
     expect(readFileSync(registryPath(), 'utf-8')).toBe(before);
   });
 
+  it('leaves the document registry unchanged when an import fails with a duplicate ID, and a later import works (S6)', () => {
+    const documentsPath = join(workspace, 'documents', 'documents.json');
+    const duplicate = req('REQ-001', 'Login', 'The inventory page is shown.') + '\n' + req('REQ-001', 'Duplicate', 'Changed.');
+
+    // A first import that fails leaves no document registry behind.
+    writeDoc(duplicate);
+    expect(importDoc()).toBe(1);
+    expect(existsSync(documentsPath)).toBe(false);
+
+    writeDoc(req('REQ-001', 'Login', 'The inventory page is shown.'));
+    expect(importDoc()).toBe(0);
+    const documentsBefore = readFileSync(documentsPath, 'utf-8');
+    const requirementsBefore = readFileSync(registryPath(), 'utf-8');
+
+    errors = '';
+    writeDoc(duplicate);
+    expect(importDoc()).toBe(1);
+    expect(errors).toMatch(/parse errors; the registry was not changed/);
+    expect(errors).toMatch(/Duplicate requirement ID 'REQ-001'/);
+    expect(readFileSync(documentsPath, 'utf-8')).toBe(documentsBefore);
+    expect(readFileSync(registryPath(), 'utf-8')).toBe(requirementsBefore);
+
+    writeDoc(req('REQ-001', 'Login', 'The inventory page is shown with 6 products.'));
+    out = '';
+    expect(importDoc()).toBe(0);
+    expect(out).toMatch(/REQ-001\s+changed\n/);
+    // The failed version never became current: only the two imported versions are recorded.
+    expect(JSON.parse(readFileSync(documentsPath, 'utf-8')).documents.reqs.versions).toHaveLength(2);
+  });
+
   it('flags an unresolved requirement with its reason on import and in the list', () => {
     writeDoc(req('REQ-001', 'Login', 'The inventory page is shown.') + '\n' + UNRESOLVED);
     expect(importDoc()).toBe(0);

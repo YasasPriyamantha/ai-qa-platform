@@ -2,14 +2,16 @@
  * requirements command (Task Q1, DEC-041)
  *
  * A thin CLI over the Phase 2 document and requirement services:
- *   import: ingestDocument -> importRequirements (which parses the snapshot and is all-or-nothing)
+ *   import: ingestDocument -> importRequirements (which parses the snapshot and is all-or-nothing);
+ *           if the import fails, documents.json is restored (S6)
  *   list:   reads the requirement registry
  * No parsing, classification or storage logic lives here.
  */
 
+import { existsSync, rmSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { loadPhase2ProjectConfig, getProjectStoragePaths } from '../projects/index.js';
-import { ingestDocument } from '../documents/index.js';
+import { ingestDocument, loadDocumentRegistry, atomicWriteRegistry, type DocumentRegistry } from '../documents/index.js';
 import {
   importRequirements,
   loadRequirementRegistry,
@@ -51,8 +53,12 @@ function importDocument(
     return EXIT_FAILURE;
   }
 
+  // The document registry as it was before ingest, restored if the import fails (B1).
+  const documentsRegistryPath = getProjectStoragePaths(workspace).documentsRegistryPath;
+  let before: DocumentRegistry | undefined;
   let contentHash: string;
   try {
+    before = existsSync(documentsRegistryPath) ? loadDocumentRegistry(documentsRegistryPath) : undefined;
     contentHash = ingestDocument({ documentId, sourcePath: declared.sourcePath }, { workspace }).version.contentHash;
   } catch (err) {
     displayError(`Cannot ingest document '${documentId}'`, (err as Error).message);
@@ -65,7 +71,7 @@ function importDocument(
     projectServiceOptions: { projectDataRoot: dirname(workspace) },
   });
   if (!result.success) {
-    printImportFailure(result);
+    printImportFailure(result, restoreDocumentRegistry(documentsRegistryPath, before));
     return EXIT_FAILURE;
   }
 
@@ -90,13 +96,30 @@ function importDocument(
   return EXIT_SUCCESS;
 }
 
-function printImportFailure(result: ImportResult): void {
+/**
+ * Puts documents.json back as it was before ingest (absent stays absent). The
+ * content-addressed snapshot file stays. Returns the error message if that fails.
+ */
+function restoreDocumentRegistry(path: string, before: DocumentRegistry | undefined): string | undefined {
+  if (before) return atomicWriteRegistry(path, before).error?.message;
+  try {
+    rmSync(path, { force: true });
+    return undefined;
+  } catch (err) {
+    return (err as Error).message;
+  }
+}
+
+function printImportFailure(result: ImportResult, restoreError: string | undefined): void {
+  const outcome = restoreError === undefined
+    ? 'the registry was not changed'
+    : `the requirement registry was not changed, but the document registry could not be restored (${restoreError})`;
   if (result.parseErrors?.length) {
-    displayError('Import failed: the document has parse errors; the registry was not changed');
+    displayError(`Import failed: the document has parse errors; ${outcome}`);
     for (const d of result.parseErrors) console.error(`  ${formatDiagnostic(d)}`);
     return;
   }
-  displayError('Import failed; the registry was not changed', result.error?.message);
+  displayError(`Import failed; ${outcome}`, result.error?.message);
   for (const v of result.validationErrors ?? []) console.error(`  ${v.requirementId}: ${v.errors.join('; ')}`);
 }
 
