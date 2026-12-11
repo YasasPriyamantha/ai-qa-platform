@@ -1,0 +1,16 @@
+### Page
+- Page URL: http://localhost:4310/
+- Page Title: Release Demo
+### Snapshot
+```yaml
+- main [ref=e2]:
+  - heading "Sign in to Release Demo" [level=1] [ref=e3]
+  - generic [ref=e4]:
+    - paragraph [ref=e5]:
+      - text: Username
+      - textbox "Username" [ref=e6]
+    - paragraph [ref=e7]:
+      - text: Password
+      - textbox "Password" [ref=e8]
+    - button "Sign in" [ref=e9]
+```

@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).

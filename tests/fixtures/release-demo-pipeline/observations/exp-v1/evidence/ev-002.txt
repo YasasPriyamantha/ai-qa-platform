@@ -1,0 +1,18 @@
+### Page
+- Page URL: http://localhost:4310/tasks.html
+- Page Title: Release Demo
+### Snapshot
+```yaml
+- main [ref=f1e2]:
+  - heading "My Tasks" [level=1] [ref=f1e3]
+  - list [ref=f1e4]:
+    - listitem [ref=f1e5]: Prepare release notes
+    - listitem [ref=f1e6]: Review test results
+    - listitem [ref=f1e7]: Approve deployment
+  - generic [ref=f1e8]:
+    - paragraph [ref=f1e9]:
+      - text: Task title
+      - textbox "Task title" [ref=f1e10]:
+        - /placeholder: Enter a task title
+    - button "Add task" [ref=f1e11]
+```

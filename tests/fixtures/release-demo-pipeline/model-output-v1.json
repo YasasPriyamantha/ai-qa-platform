@@ -1,0 +1,508 @@
+{
+  "scenarios": [
+    {
+      "title": "Display the login form",
+      "requirementIds": [
+        "DEMO-001"
+      ],
+      "categories": [
+        "functional",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "medium",
+      "role": null,
+      "preconditions": [],
+      "testData": [],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/",
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Sign in to Release Demo"
+          },
+          "value": null,
+          "assertion": "visible"
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": null,
+          "assertion": "visible"
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": null,
+          "assertion": "visible"
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": "visible"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "DEMO-001",
+          "quote": "The page at `/` shows the heading `Sign in to Release Demo`, a username field labelled `Username`, a password field labelled `Password`, and a button labelled `Sign in`."
+        }
+      ],
+      "questions": []
+    },
+    {
+      "title": "Sign in with the demo account",
+      "requirementIds": [
+        "DEMO-002"
+      ],
+      "categories": [
+        "functional",
+        "end-to-end",
+        "black-box"
+      ],
+      "priority": "critical",
+      "risk": "high",
+      "role": "demo_user",
+      "preconditions": [
+        "The user is on the login page."
+      ],
+      "testData": [
+        "Username: {{credential:demo_user.username}}",
+        "Password: {{credential:demo_user.password}}"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:demo_user.username}}",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:demo_user.password}}",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/tasks.html",
+          "assertion": "url"
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "My Tasks"
+          },
+          "value": null,
+          "assertion": "visible"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "DEMO-002",
+          "quote": "the application navigates to `/tasks.html` and displays the heading `My Tasks`."
+        }
+      ],
+      "questions": []
+    },
+    {
+      "title": "Prevent login when the password is empty",
+      "requirementIds": [
+        "DEMO-002"
+      ],
+      "categories": [
+        "functional",
+        "black-box",
+        "regression"
+      ],
+      "priority": "high",
+      "risk": "medium",
+      "role": "demo_user",
+      "preconditions": [
+        "The user is on the login page."
+      ],
+      "testData": [
+        "Username: {{credential:demo_user.username}}",
+        "Password: empty"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:demo_user.username}}",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/",
+          "assertion": "url"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "Password is required.",
+          "assertion": "text"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "DEMO-002",
+          "quote": "Empty password: login is prevented, the page remains at `/`, and the message `Password is required.` is displayed."
+        }
+      ],
+      "questions": []
+    },
+    {
+      "title": "Display the predefined task titles",
+      "requirementIds": [
+        "DEMO-003"
+      ],
+      "categories": [
+        "functional",
+        "end-to-end",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "medium",
+      "role": "demo_user",
+      "preconditions": [],
+      "testData": [
+        "Username: {{credential:demo_user.username}}",
+        "Password: {{credential:demo_user.password}}"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:demo_user.username}}",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:demo_user.password}}",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/tasks.html",
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "Prepare release notes",
+          "assertion": "text"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "Review test results",
+          "assertion": "text"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "Approve deployment",
+          "assertion": "text"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "DEMO-003",
+          "quote": "The `/tasks.html` page displays all three task titles: `Prepare release notes`, `Review test results`, and `Approve deployment`."
+        }
+      ],
+      "questions": []
+    },
+    {
+      "title": "Add a task with a non-empty title",
+      "requirementIds": [
+        "DEMO-004"
+      ],
+      "categories": [
+        "functional",
+        "end-to-end",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "medium",
+      "role": "demo_user",
+      "preconditions": [],
+      "testData": [
+        "Username: {{credential:demo_user.username}}",
+        "Password: {{credential:demo_user.password}}",
+        "Task title: Check deployment logs"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:demo_user.username}}",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:demo_user.password}}",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/tasks.html",
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "textbox",
+            "name": "Task title"
+          },
+          "value": null,
+          "assertion": "visible"
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "button",
+            "name": "Add task"
+          },
+          "value": null,
+          "assertion": "visible"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Task title"
+          },
+          "value": "Check deployment logs",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Add task"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "Check deployment logs",
+          "assertion": "text"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "DEMO-004",
+          "quote": "The `/tasks.html` page shows a text field labelled `Task title` with the placeholder `Enter a task title` and a button labelled `Add task`. When the user enters `Check deployment logs` and clicks `Add task`, `Check deployment logs` appears in the task list."
+        }
+      ],
+      "questions": [
+        "How should the `Enter a task title` placeholder be verified? The observations identify the textbox by its accessible name but do not expose its placeholder."
+      ]
+    },
+    {
+      "title": "Submit an empty task title",
+      "requirementIds": [
+        "DEMO-004"
+      ],
+      "categories": [
+        "functional",
+        "end-to-end",
+        "black-box",
+        "regression"
+      ],
+      "priority": "high",
+      "risk": "medium",
+      "role": "demo_user",
+      "preconditions": [],
+      "testData": [
+        "Username: {{credential:demo_user.username}}",
+        "Password: {{credential:demo_user.password}}",
+        "Task title: empty"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:demo_user.username}}",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:demo_user.password}}",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/tasks.html",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Task title"
+          },
+          "value": "",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Add task"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "Task title is required.",
+          "assertion": "text"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "DEMO-004",
+          "quote": "Empty task title: no task is added and the message `Task title is required.` is displayed."
+        }
+      ],
+      "questions": [
+        "How should the test verify that no task was added? The available steps support checking displayed text but do not provide a way to assert that a task is absent."
+      ]
+    }
+  ],
+  "conflicts": [],
+  "questions": []
+}

@@ -974,6 +974,8 @@ Tasks:
 
 **Task breakdown and exit criteria:** `docs/PHASE_8_PLAN.md` (Tasks T0–T18; exit criteria in its §1).
 
+**T3 done (2026-12-11):** `tests/integration/pipeline/release-demo-pipeline.test.ts` runs the whole pipeline (requirements import → plan with a fake AI adapter → generate → validate, 3 real executions → approve → release create → run --release → release report) on a temporary copy of the Release Demo, V1 then V2. Against a temporary V2 copy with the planted regression, the v2 report gives FAIL and names SCN-0003; against the real V2 it gives PASS. No live AI and only `localhost`; about 45 s on Windows. No step needed `it.fails`. Fixtures (fixed model output, observation records): `tests/fixtures/release-demo-pipeline/`.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.

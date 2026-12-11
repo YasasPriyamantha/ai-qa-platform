@@ -1,0 +1,16 @@
+### Page
+- Page URL: http://localhost:4310/tasks.html
+- Page Title: Release Demo
+### Snapshot
+```yaml
+- main [ref=f1e2]:
+  - heading "My Tasks" [level=1] [ref=f1e3]
+  - list
+  - generic [ref=f1e4]:
+    - paragraph [ref=f1e5]:
+      - text: Task title
+      - textbox "Task title" [ref=f1e6]:
+        - /placeholder: Enter a task title
+    - button "Add task" [ref=f1e7]
+  - button "Sign out" [ref=f1e9]
+```

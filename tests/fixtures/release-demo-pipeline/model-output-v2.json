@@ -1,0 +1,196 @@
+{
+  "scenarios": [
+    {
+      "title": "Do not add a task when the title is empty",
+      "requirementIds": [
+        "DEMO-004"
+      ],
+      "categories": [
+        "functional",
+        "end-to-end",
+        "black-box",
+        "regression"
+      ],
+      "priority": "high",
+      "risk": "medium",
+      "role": "demo_user",
+      "preconditions": [
+        "A demo_user account is available."
+      ],
+      "testData": [
+        "Username: {{credential:demo_user.username}}",
+        "Password: {{credential:demo_user.password}}",
+        "Task title: empty"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:demo_user.username}}",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:demo_user.password}}",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/tasks.html",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Task title"
+          },
+          "value": "",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Add task"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "Please enter a task title.",
+          "assertion": "text"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "DEMO-004",
+          "quote": "no task is added and the message `Please enter a task title.` is displayed."
+        }
+      ],
+      "questions": [
+        "The observation does not expose task-list items or a way to assert that an item was not added. How should the no-task-added outcome be verified?"
+      ]
+    },
+    {
+      "title": "Sign out from the task list",
+      "requirementIds": [
+        "DEMO-005"
+      ],
+      "categories": [
+        "functional",
+        "end-to-end",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "medium",
+      "role": "demo_user",
+      "preconditions": [
+        "The demo_user credential placeholders are available."
+      ],
+      "testData": [
+        "Username: {{credential:demo_user.username}}",
+        "Password: {{credential:demo_user.password}}"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:demo_user.username}}",
+          "assertion": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:demo_user.password}}",
+          "assertion": null
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/tasks.html",
+          "assertion": "url"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign out"
+          },
+          "value": null,
+          "assertion": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/",
+          "assertion": "url"
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Sign in to Release Demo"
+          },
+          "value": null,
+          "assertion": "visible"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "DEMO-005",
+          "quote": "After signing in, when the user clicks `Sign out` on `/tasks.html`, the application navigates to `/` and displays the heading `Sign in to Release Demo`."
+        }
+      ],
+      "questions": []
+    }
+  ],
+  "conflicts": [],
+  "questions": []
+}

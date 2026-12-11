@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "explorationId": "exp-v2",
+  "projectId": "release-demo",
+  "startUrl": "http://localhost:4310/",
+  "pagesVisited": ["http://localhost:4310/", "http://localhost:4310/tasks.html"],
+  "evidence": [
+    { "id": "ev-001", "toolName": "browser_snapshot", "file": "evidence/ev-001.txt" },
+    { "id": "ev-002", "toolName": "browser_snapshot", "file": "evidence/ev-002.txt" }
+  ],
+  "summary": { "pages": [], "blockers": [] }
+}
