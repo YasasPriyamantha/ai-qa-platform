@@ -95,7 +95,7 @@
       "requirementVersions": {
         "INT-001": 1
       },
-      "status": "validated",
+      "status": "approved",
       "candidateFile": "tests/candidates/SCN-0001.spec.ts",
       "validation": {
         "validatedAt": "2026-12-11T11:58:45.768Z",
@@ -119,6 +119,12 @@
             "testStatus": "passed"
           }
         ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-11T13:04:37.865Z",
+        "approvedFile": "tests/approved/SCN-0001.spec.ts",
+        "approvedSha256": "11ec13daf911ceef9a7d1468e662b357fbae9a2e4648ff0c1fe1923360d31683"
       }
     },
     {
@@ -215,7 +221,7 @@
       "requirementVersions": {
         "INT-002": 1
       },
-      "status": "validated",
+      "status": "approved",
       "candidateFile": "tests/candidates/SCN-0002.spec.ts",
       "validation": {
         "validatedAt": "2026-12-11T11:58:45.768Z",
@@ -239,6 +245,12 @@
             "testStatus": "passed"
           }
         ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-11T13:04:37.865Z",
+        "approvedFile": "tests/approved/SCN-0002.spec.ts",
+        "approvedSha256": "3900d1dcf1f40c33654749432a1ec8290038fb43ff5cb0dfbc19713a875fce11"
       }
     },
     {
@@ -323,7 +335,7 @@
       "requirementVersions": {
         "INT-002": 1
       },
-      "status": "validated",
+      "status": "approved",
       "candidateFile": "tests/candidates/SCN-0003.spec.ts",
       "validation": {
         "validatedAt": "2026-12-11T11:58:45.768Z",
@@ -347,6 +359,12 @@
             "testStatus": "passed"
           }
         ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-11T13:04:37.865Z",
+        "approvedFile": "tests/approved/SCN-0003.spec.ts",
+        "approvedSha256": "623b590c18fd3b592a66c63945724230f8b1bc1e8b7db059929a0a27ba768da7"
       }
     },
     {
@@ -431,7 +449,7 @@
       "requirementVersions": {
         "INT-002": 1
       },
-      "status": "validated",
+      "status": "approved",
       "candidateFile": "tests/candidates/SCN-0004.spec.ts",
       "validation": {
         "validatedAt": "2026-12-11T11:58:45.768Z",
@@ -455,6 +473,12 @@
             "testStatus": "passed"
           }
         ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-11T13:04:37.865Z",
+        "approvedFile": "tests/approved/SCN-0004.spec.ts",
+        "approvedSha256": "7a95a8a263c755391e967ccef2f97b02f4da637b877d54b265882e0a315ea884"
       }
     },
     {
@@ -550,7 +574,7 @@
       "requirementVersions": {
         "INT-003": 1
       },
-      "status": "validated",
+      "status": "approved",
       "candidateFile": "tests/candidates/SCN-0005.spec.ts",
       "validation": {
         "validatedAt": "2026-12-11T11:58:45.768Z",
@@ -574,6 +598,12 @@
             "testStatus": "passed"
           }
         ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-11T13:04:37.865Z",
+        "approvedFile": "tests/approved/SCN-0005.spec.ts",
+        "approvedSha256": "0ff0ebc1b1019c6cf50ccefd21d5bf9fe77d40f6470dbc484e614d92003bc81e"
       }
     }
   ],
