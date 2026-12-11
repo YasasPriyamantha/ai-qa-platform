@@ -1,6 +1,6 @@
 # Implementation Plan — AI-Powered QA Automation Platform
 
-**Document status:** Phase 7 complete (2026-11-28); Phase 7.5 (stabilisation before Phase 8) in progress
+**Document status:** Phase 7 complete (2026-11-28); Phase 7.5 closed after S7 (2026-12-11); Phase 8 (stabilise and complete the platform) in progress (DEC-045)
 **Planning style:** Small, verifiable increments
 **Estimated focused effort:** Approximately 113–196 hours, including the separate hosted-provider/MCP feasibility spike; re-estimate after each phase
 **Actual Phase 1 effort:** To be filled in by the user
@@ -38,7 +38,7 @@ Use `reliable-ai-coding` as the coding-assistant skill. It reinforces repository
 | 5 | Requirements, planning, and generation agents | 18–30 hours | Generate traceable candidate scenarios and candidate test code |
 | 6 | Validation, execution, and reports | 14–24 hours | Validate generated tests, assess repeatability, execute safely, and create evidence-based reports |
 | 7 | Release comparison and regression memory | 14–24 hours | Compare releases and preserve approved tests across versions |
-| 8 | Local UI, release triggers, and expansion hooks | 16–30 hours | Usable local web UI and automated release triggers (basic CI delivered early as CI-1) |
+| 8 | Stabilise and complete the platform (Phase 7.5 Part B merged in, DEC-045) | see `docs/PHASE_8_PLAN.md` | Whole-pipeline test in CI, audit items closed, release triggers in CI; then Phase 9 (client features) and Phase 10 (local UI) |
 
 **Estimate note:** The combined estimate is provisional. The 2–4-hour feasibility spike is counted separately from the nine implementation phases. Provider API integration, MCP integration, and diagnosing generated-code failures can expand the schedule. Re-estimate after the feasibility spike and after each phase. The local UI is postponed until the CLI workflow is reliable.
 
@@ -937,11 +937,11 @@ Tasks:
 
 ## 11a. Phase 7.5 — Stabilisation before Phase 8
 
-**Goal:** Fix what the four audits (`docs/audit/`) found before Phase 8. Part A fixes only what a live demo on a startup's web app needs; Part B does the rest of the stabilisation after the demo.
+**Goal:** Fix what the four audits (`docs/audit/`) found before Phase 8. Part A fixes only what a live demo on a startup's web app needs; Part B does the rest of the stabilisation after the demo (superseded by DEC-045: Part B merged into Phase 8).
 
-**Task breakdown:** `docs/PHASE_7_5_PLAN.md` (Part A: Tasks S0–S10, of which S8–S10 are run by the user; design decisions DEC-044). Part B is planned in its own document once Part A is done (plan §6).
+**Task breakdown:** `docs/PHASE_7_5_PLAN.md` (Part A: Tasks S0–S10, of which S8–S10 are run by the user; design decisions DEC-044). Part B is planned in its own document once Part A is done (plan §6) (superseded by DEC-045: Part B merged into Phase 8).
 
-**Status: Phase 7.5 Part A in progress.** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). S2 done (commit `61ebf18`). S3 done (commit `cbfddca`). S4 done (2026-12-02; the CI artifacts are checked on the next CI run). S5 done (2026-12-02). S5b done (2026-12-02; case-sensitive text checks). S6 done (2026-12-02). S7 done (2026-12-02; target down during `validate` gives `blocked`). Next: S8 (user run).
+**Status: Phase 7.5 closed after S7 (2026-12-11); S8 moved to Phase 8 as T2; S9 and S10 dropped (DEC-045).** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). S2 done (commit `61ebf18`). S3 done (commit `cbfddca`). S4 done (2026-12-02; the CI artifacts are checked on the next CI run). S5 done (2026-12-02). S5b done (2026-12-02; case-sensitive text checks). S6 done (2026-12-02). S7 done (2026-12-02; target down during `validate` gives `blocked`).
 
 **Known limitations (S2):**
 - `validate` prints an unredacted error when Playwright cannot start (`src/cli/validate-command.ts:104`); fix in Part B.
@@ -964,23 +964,19 @@ Tasks:
 
 **Known limitations (S7):**
 - An execution recorded as `infrastructure_error` because the target went down still prints `Execution n/3: failed` and keeps `failed` in its run folder (only the plan record and the verdict line give the reason), and a target that is back up when the check runs is not detected; accepted.
+- The reachability check reuses an open keep-alive connection, so a partial outage (new connections refused, existing ones served) is not detected; fix in Phase 8.
 
-## 12. Phase 8 — Local UI, CI/CD, and expansion hooks
+**Found while verifying S7:** a project folder outside the repository cannot run tests, because its test files cannot resolve `@playwright/test`; covered by Phase 8 task T11.
 
-**Goal:** Make the prototype easier to use and prepare it for repeatable release operation.
+## 12. Phase 8 — Stabilise and complete the platform
 
-Tasks:
+**Goal:** Finish stabilising the platform before the client's features and the UI. Phase 7.5's remaining work (Part B) and Phase 8's non-UI work form one phase (DEC-045): a real rehearsal on a public website, an automated whole-pipeline test, fixes for the open audit items, release triggers in CI, dead-code removal, and docs that match the code.
 
-1. Design a small dashboard around proven CLI workflows.
-2. Add a local API layer that calls existing application services.
-3. Add screens for projects, document upload, exploration, requirement/test-plan review, approvals, runs, and reports.
-4. Add user-visible progress, cancellation, and explicit error states.
-5. Extend the CI workflow delivered in CI-1 with release triggers (manual or configured).
-6. Store CI artifacts and link them to release/run records.
-7. Add optional integrations for accessibility, visual, performance, or security tools only when needed.
-8. Review secrets handling, filesystem permissions, allowed-domain controls, process isolation, and generated-code isolation before exposing the app beyond localhost.
+**Task breakdown and exit criteria:** `docs/PHASE_8_PLAN.md` (Tasks T0–T18; exit criteria in its §1).
 
-**Exit criteria:** A user can manage a project and view reports through the local UI, and an approved release trigger runs the intended automated pipeline reliably.
+**Later phases (DEC-045):**
+- **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
+- **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
 
 ## 13. Development rules for every phase
 
@@ -998,8 +994,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 7.5 Part A: follow `docs/PHASE_7_5_PLAN.md`. After S0 (DEC-044), do S1 (demo kit) and send the template and checklist to the startup the same day; then S2–S7, then rehearsals S8 and S9.
-2. After the demo: plan Phase 7.5 Part B in its own document (plan §6). Phase 8 (local UI and release triggers) follows Part B.
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time: T0 (re-baseline the docs) → T1 (full test run on Windows) → T2 (real rehearsal on The Internet, the old S8) → T3 (automated whole-pipeline test).
 
 ## References
 

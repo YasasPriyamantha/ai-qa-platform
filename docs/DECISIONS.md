@@ -1218,6 +1218,8 @@ Diagnostics never contain:
 
 **Status:** Accepted
 
+**Superseded in part by DEC-045** (demo cancelled; Part B merged into Phase 8).
+
 **Date:** 2026-11-29
 
 **Context:** Four audits (`docs/audit/`) found security and correctness defects, about 4,000 lines of unreachable code and narrow website support. A startup demo is due in about two weeks. These decisions were agreed for Phase 7.5 (`docs/PHASE_7_5_PLAN.md` §2).
@@ -1241,3 +1243,26 @@ Diagnostics never contain:
 - Part B is planned in its own document once Part A is done (`docs/PHASE_7_5_PLAN.md` §6).
 - `ARCHITECTURE.md` and `PROJECT_SPEC.md` are reconciled with these decisions in Part B, not in Part A.
 - The startup's project folder is kept out of Git locally and is never added to CI.
+
+## DEC-045 — Phase 7.5 Closed; Part B Merged into Phase 8; UI Last
+
+**Status:** Accepted
+
+**Date:** 2026-12-11
+
+**Context:** The client demo that shaped Phase 7.5 Part A was cancelled; the client allows about a month and wants the platform to handle their document format and multi-role workflows.
+
+**Decision:**
+
+1. **Phase 7.5 closes after S7;** rehearsal S8 continues as Phase 8 task T2; S9 and S10 are dropped; `docs/demo/` stays as reference.
+2. **Phase 7.5 Part B and Phase 8's non-UI work form one Phase 8** (`docs/PHASE_8_PLAN.md`).
+3. **The order is** Phase 8 → Phase 9 (client document-format import and multi-role journeys) → Phase 10 (local UI and the application-service layer it needs).
+4. **The Anthropic adapter** (DEC-044 item 4) **moves after Phase 9.**
+5. **DEC-044's rules** that client project data is never committed, and that JSON files are the storage, **still hold.**
+
+**Supersedes in part:** DEC-044 items 1 (a Part B before Phase 8) and 4 (an Anthropic adapter right after Phase 7.5).
+
+**Consequences:**
+
+- The UI is built once, on the finished workflows.
+- The C-audit "keep for the UI" items (group K) are decided in Phase 10.

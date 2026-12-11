@@ -1,6 +1,6 @@
 # Phase 7.5 Plan: Stabilisation, Part A (demo-ready)
 
-**Status:** In progress (S0–S7 and S5b done, 2026-12-02).
+**Status:** Closed after S7 (2026-12-11). S8 continues as Phase 8 task T2; S9 and S10 dropped (DEC-045).
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task. One task at a time, one correction round at most. Every task prompt starts by having the agent read the repository before changing anything. Design decisions are recorded as **DEC-044** (task S0).
 **Baseline:** commit `905b18c` ("4 audit files"). Audits: `docs/audit/A-security.md`, `B-correctness.md`, `C-dead-code.md`, `D-generality.md`.
 

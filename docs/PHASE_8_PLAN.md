@@ -1,0 +1,318 @@
+# Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
+
+**Status:** Proposed (2026-12-11). Not started.
+**Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
+**Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
+**Baseline:** commit `b2ab521` (Phase 7.5 task S7).
+
+## 1. What this phase is and why
+
+Phase 7.5 Part A fixed the most urgent problems (tasks S0–S7). The client demo it was preparing for was cancelled. The client now gives about a month and wants the platform to work well on their kind of app.
+
+An inventory on 2026-12-11 found:
+- **About 60 audit items still open.** Most of them are in the release workflow, approve and plan files, exploration safety, provider setup, where projects can live, and dead code.
+- **Phase 8's planned work doesn't exist yet.** There are no release triggers, CI runs aren't linked to release records, there's no service layer and no UI.
+- **No automated test runs the whole pipeline**, so a change can break the chain without any test failing.
+- **The documentation describes several things that aren't true any more:** SQLite, three AI providers, the folder names, and the demo.
+
+The remaining Phase 7.5 work and Phase 8's non-UI work touch the same files, so they become one phase. The UI is built last, after the client's features, so its screens are built once, on the finished workflows.
+
+**The order of the work:**
+1. **Phase 8 (this plan):** a real-world check, a safety net, the fixes, the release triggers, the cleanup and the docs.
+2. **Phase 9:** the client's features: importing their document format, and multi-role journeys (see `claude/multi-role-journeys-assessment.md` in the project).
+3. **Phase 10:** the local UI, built on the finished workflows.
+
+**Phase 8 is done when:**
+1. A real run on a public website (The Internet) has worked end to end, and its notes are recorded.
+2. One automated test runs the whole pipeline (import → plan with a fake AI → generate → validate → approve → release → run → report) on the Release Demo, V1 then V2, and catches a planted regression. CI runs it.
+3. Every BLOCKING audit finding is fixed with a test, and every other audit item is fixed, explicitly accepted, or moved to Phase 9 or 10 with a reason.
+4. A release can be run from CI with one click (a release ID as input), and the release record shows which CI run produced it.
+5. The docs describe what the code actually does.
+
+## 2. Tasks
+
+Prompts are written in full for T0–T3. Later prompts are written when we reach them, because T2's real results may change them.
+
+| # | Task | What you get | Who | Size |
+|---|---|---|---|---|
+| **T0** | Re-baseline the docs | Phase 7.5 closed, DEC-045 recorded, this plan in the repo | coding agent | docs only |
+| **T1** | Full test run on Windows | Proof that every test passes, including the real-browser ones | you | 10 min |
+| **T2** | Real rehearsal on The Internet | The whole pipeline run for real, plus notes on what happened | you (with me) | 1–2 h |
+| **T3** | Automated whole-pipeline test | The safety net (exit criterion 2) | coding agent | ~300 test lines |
+| T4 | CI runs the integration tests | Real-browser tests and the pipeline test run on every push | coding agent | small |
+| T5 | Release gate correctness | B2, B3, B9, B14 (a report can't pass while tests are missing or reviews are pending) | coding agent | medium |
+| T6 | Release run recording | B5, B6, B7, B8 (for `run --release`), B10 | coding agent | medium |
+| T7 | Small release and proposal fixes | B1 (the `propose` part), B11, B13, B15, B16 | coding agent | small |
+| T8 | One owner for plan files, plus approve fixes | C maintainability item 1, A7, A14, A15, B4 | coding agent | medium |
+| T9 | CI and process hygiene | A11, A6, A16, A12, A17, and the S2 "cannot start" redaction | coding agent | small–medium |
+| T10 | AI provider set from config | No global adapter registry (C item 10), A3, `ai-check` uses the shared setup (C item 3) | coding agent | medium |
+| T11 | Projects can live anywhere | A10, A13, C item 5 (folder-name rule), test files in an outside folder can find Playwright, plus an acceptance test | coding agent | medium |
+| T12 | Browser boundary: design | One decision covering A5, A8, D recommendation 2, the S3 runtime domain guard, and the S2/S5b scan limits | me, then you approve | decision |
+| T13 | Browser boundary: build | The design from T12 | coding agent | medium |
+| T14 | Dead code, part 1 | C groups D2, D4, D5 and D6, and moving `createFakeAdapter` into the tests | coding agent | medium (deletions) |
+| T15 | Dead code, part 2 | C group D1 (the usage ledger, allowed by DEC-044) | coding agent | small (deletions) |
+| T16 | Release triggers in CI | A manual "run release" button with a release ID, `release report` as the gate, and the CI run URL saved in the release record | coding agent | medium |
+| T17 | Docs match the code | ARCHITECTURE, PROJECT_SPEC, README (all commands, plus the Windows `npm.cmd` form) and the credentials doc | coding agent | docs only |
+| T18 | Phase 8 close review | Re-check all four audits, a full run on Windows and in CI, then a decision on what Phase 9 needs | me, then you | review |
+
+**Not in Phase 8, on purpose:**
+- **C group D3 (multi-provider helpers):** they stay until the Anthropic adapter exists (DEC-044).
+- **C group K (functions kept for the UI):** decided in Phase 10.
+- **Moving workflows out of the CLI into services:** done at the start of Phase 10, because only the UI needs it.
+- **Audit D's other website-support items** (more roles in locators, hover, iframes, saved sessions, more browsers): added only when a real client page needs them.
+
+**Rough timing:**
+- T0–T2: a day or two.
+- T3–T11: about a week and a half.
+- T12–T18: about a week.
+
+Each task is reviewed before the next one starts, as in Phase 7.5.
+
+---
+
+## T0 — Re-baseline the docs
+
+**Goal:** the repository says what was really decided on 2026-12-11, and the two S7 findings are recorded. These are the findings from my "Step 1" instructions, which were never run.
+
+**Acceptance criteria**
+1. `docs/DECISIONS.md` gets **DEC-045** with the text below, in DEC-044's layout. DEC-044 gets a one-line note: "Superseded in part by DEC-045 (demo cancelled; Part B merged into Phase 8)."
+2. `docs/IMPLEMENTATION_PLAN.md`:
+   - **§11a:** status set to "Phase 7.5 closed after S7 (2026-12-11); S8 moved to Phase 8 as T2; S9 and S10 dropped (DEC-045)".
+   - **Under "Known limitations (S7)", add:** "The reachability check reuses an open keep-alive connection, so a partial outage (new connections refused, existing ones served) is not detected; fix in Phase 8."
+   - **Also under §11a, add:** "Found while verifying S7: a project folder outside the repository cannot run tests, because its test files cannot resolve @playwright/test; covered by Phase 8 task T11."
+   - **The Phase 8 section:** replaced with a short summary and a pointer to `docs/PHASE_8_PLAN.md`. Phases 9 (client features) and 10 (UI) are listed in one line each.
+   - **§14 "Immediate next actions":** T0 → T1 → T2 → T3.
+3. `docs/PHASE_7_5_PLAN.md` line 3 says "**Status:** Closed after S7 (2026-12-11). S8 continues as Phase 8 task T2; S9 and S10 dropped (DEC-045)." Nothing else in that file changes.
+4. `docs/PHASE_8_PLAN.md` is added with the content of this plan, unchanged.
+5. `AGENTS.md`:
+   - "Required reading" item 2 points to `docs/PHASE_8_PLAN.md` (current phase);
+   - "Phase boundaries" marks Phase 7.5 closed and adds "Phase 8 (current)", plus one line each for Phases 9 and 10.
+
+   README.md's status line and document list are updated the same way.
+
+**Draft DEC-045 (edit before committing if you like):**
+> **DEC-045 — Phase 7.5 closed; Part B merged into Phase 8; UI last.** Status: Accepted, 2026-12-11. Context: the client demo that shaped Phase 7.5 Part A was cancelled; the client allows about a month and wants the platform to handle their document format and multi-role workflows. Decision: (1) Phase 7.5 closes after S7; rehearsal S8 continues as Phase 8 task T2; S9 and S10 are dropped; `docs/demo/` stays as reference. (2) Phase 7.5 Part B and Phase 8's non-UI work form one Phase 8 (`docs/PHASE_8_PLAN.md`). (3) The order is Phase 8 → Phase 9 (client document-format import and multi-role journeys) → Phase 10 (local UI and the application-service layer it needs). (4) The Anthropic adapter (DEC-044 item 3) moves after Phase 9. (5) DEC-044's rules that client project data is never committed, and that JSON files are the storage, still hold. Consequences: the UI is built once, on the finished workflows; the C-audit "keep for the UI" items (group K) are decided in Phase 10.
+
+**Prompt**
+```text
+First, read and understand the repository before changing anything: AGENTS.md (Scope discipline and which documents you
+may edit), docs/DECISIONS.md (DEC-044 and its layout), docs/IMPLEMENTATION_PLAN.md (§11a, the Phase 8 section, §14),
+docs/PHASE_7_5_PLAN.md (line 3), README.md (status line and document list), and the new plan file I give you
+(docs/PHASE_8_PLAN.md, which I have placed in the repository). This task explicitly allows editing exactly
+docs/DECISIONS.md, docs/IMPLEMENTATION_PLAN.md, docs/PHASE_7_5_PLAN.md, AGENTS.md and README.md, and adding
+docs/PHASE_8_PLAN.md.
+
+Task T0 (Phase 8). Implement exactly acceptance criteria 1–5 of T0 in docs/PHASE_8_PLAN.md. Use the DEC-045 draft there
+without changing its meaning. No code changes. Report each edit with file and line, and git status --short.
+```
+
+**How to run T0:**
+1. Save the plan file as `D:\ai-qa-platform\docs\PHASE_8_PLAN.md`.
+2. Run the prompt.
+3. Commit and push:
+   ```powershell
+   git add docs AGENTS.md README.md
+   git commit -m "Phase 8: re-baseline (DEC-045)"
+   git push
+   ```
+
+---
+
+## T1 — Full test run on Windows (you, about 10 minutes)
+
+**Why:** the "integration" tests use a real browser and the real exploration server, and CI doesn't run them. They're the only proof that S2's password hiding works with the real server.
+
+```powershell
+npm.cmd run build
+node node_modules/@playwright/mcp/cli.js install-browser --no-remove chromium
+npm.cmd test
+```
+
+**Expected:** at the end, `Test Files … passed` and `Tests … passed | 1 skipped`. An `EPERM` or "Timeout terminating forks worker" line is a known Windows quirk and is fine.
+
+**Send me:** the last 5 lines. If anything says `failed`, send the full output and stop there.
+
+---
+
+## T2 — Real rehearsal on The Internet (you, with me)
+
+**Why:** this is the old S8. It's the first full run with real AI on a real website since Phase 7.5 changed the generator. It shows where we really are.
+
+**T2a — Setup (10 minutes)**
+1. Open https://the-internet.herokuapp.com/login. The page shows the test username and password.
+2. Run `notepad .env` and make sure these lines exist:
+   ```
+   AI_ENABLED=true
+   OPENAI_API_KEY=<your key>
+   THE_INTERNET_USERNAME=<username from the page>
+   THE_INTERNET_PASSWORD="<password from the page>"
+   ```
+3. Check the AI connection (one tiny OpenAI call): `npm.cmd run qa -- ai-check --live`. Expected: success, with no "missing" or "refused".
+4. Set a shortcut, and check the requirements:
+   ```powershell
+   $C = "project-data/the-internet/project.config.json"
+   npm.cmd run qa -- requirements list --config $C
+   ```
+   Expected: INT-001, INT-002 and INT-003, each `active`.
+
+**Send me:** the output of steps 3 and 4.
+
+**T2b — The pipeline, one command at a time.** Send me each command's full output before running the next.
+1. **Explore** (uses OpenAI, a few minutes):
+   ```powershell
+   npm.cmd run qa -- explore --config $C --requirement "INT-001,INT-002,INT-003"
+   ```
+   Write down the `exp-…` ID from the `Record:` line.
+2. **Plan** (uses OpenAI):
+   ```powershell
+   npm.cmd run qa -- plan --config $C --requirements "INT-001,INT-002,INT-003" --observations exp-…
+   ```
+   Write down the `plan-…` ID from the `Plan:` line, without `.json`.
+3. **Generate:**
+   ```powershell
+   npm.cmd run qa -- generate --config $C --plan plan-…
+   ```
+4. **Validate** (runs each test 3 times):
+   ```powershell
+   npm.cmd run qa -- validate --config $C --plan plan-…
+   ```
+   **Stop here.** We review the results together before anything is approved.
+
+**T2c — Approve, run, record.** I'll give you the exact commands after the review. Then I'll draft `docs/demo/REHEARSAL_NOTES.md` from your outputs, for you to commit.
+
+**Done when:** the notes are committed. Any BLOCKING problem found becomes its own task, inserted before T3.
+
+**If something goes wrong:** don't fix it and don't edit any test file. Send me the full output.
+
+---
+
+## T3 — Automated whole-pipeline test (the safety net)
+
+**Why:** audit B found that the tests passed while every bug it found was present, because no test runs the whole chain. From now on, every change must keep this test green.
+
+**Acceptance criteria**
+1. **V1, one test file** (`tests/integration/pipeline/release-demo-pipeline.test.ts`), working only in a temporary copy of `project-data/release-demo` (V1 document, no candidates):
+   - `requirements import`;
+   - `plan` with a fake AI adapter that returns a fixed scenario set stored as a test fixture (the technique used in `tests/unit/planning/plan-command.test.ts`);
+   - `generate`;
+   - `validate`: 3 real executions against demo V1, started by the test;
+   - `approve`;
+   - `release create v1`, then `run --release v1`;
+   - `release report v1` gives PASS.
+2. **V2:**
+   - import the V2 document;
+   - `release create v2` flags DEMO-003 retired, DEMO-004 changed and DEMO-005 new;
+   - the reviews are done as in `docs/audit/B-correctness.md`;
+   - `run --release v2` against a temporary V2 copy with a planted regression, then `release report v2` gives FAIL and names the regression;
+   - against the real V2, the report gives PASS.
+3. **No live AI, and no network beyond `localhost`.** Like the other integration tests, it needs the Playwright browser installed. If the browser is missing, it fails with a message that says so, not a confusing error.
+4. **Nothing in the repository changes:** only temporary copies are used, and every server the test starts is stopped at the end.
+5. **It runs in under about 3 minutes** on your Windows machine.
+6. **Allowed doc edits:** record T3 as done in `docs/IMPLEMENTATION_PLAN.md`, and update the status line of `docs/PHASE_8_PLAN.md`.
+
+**Out of scope:** fixing any bug the test reveals. A known bug (for example B2) is shown with `it.fails` plus a comment naming the finding, and fixed in its own task.
+
+**Prompt**
+```text
+First, read and understand the repository before changing anything: AGENTS.md, docs/PHASE_8_PLAN.md (Task T3),
+docs/audit/B-correctness.md (the "How this was tested" section and "Flows exercised that worked correctly"),
+tests/integration/ (how the existing integration tests start servers and link node_modules into temporary projects, for
+example tests/integration/cli/validate.test.ts), tests/unit/planning/
+plan-command.test.ts (how a fake AI adapter is injected), src/cli/ (the commands this test drives), demo-apps/release-demo/
+and project-data/release-demo/. Briefly list what you will reuse before you start.
+
+Task T3. Implement exactly acceptance criteria 1–6. Test code only: no change under src/. If a step fails because of a
+known audit finding, mark only that assertion with it.fails and a comment naming the finding, and report it. Verify:
+typecheck, build, npm run test:unit, and the new test on its own (raw output). Report the criterion table, raw output
+and git status --short.
+```
+
+---
+
+## T4–T18 — Scope for later tasks
+
+Each of these gets full criteria and a prompt when we reach it. The audit IDs refer to `docs/audit/`.
+
+- **T4 CI runs the integration tests.** A CI job installs the exploration browser and runs `tests/integration`, including T3's test. The unit job stays as it is.
+- **T5 Release gate.**
+  - B2: a "not run" test makes the report FAIL, and `--keep` refuses a missing file.
+  - B3: `release create` refuses while the previous release has pending reviews.
+  - B9: refuse when a previous requirement is missing from the registry.
+  - B14: refuse, or say so, when the previous record is missing.
+
+  T3's `it.fails` markers for these turn into normal assertions.
+- **T6 Release run recording.**
+  - B5: refuse `run --release` when role credentials are missing.
+  - B6: refuse a run for a release that already has a newer one.
+  - B7: write a placeholder record before Playwright starts.
+  - B8: check reachability after `run --release`.
+  - B10: an "output incomplete" run is recorded as partial.
+- **T7 Small fixes.**
+  - B1: `requirements propose` must not advance the document version.
+  - B11: remove repeated IDs from the command line.
+  - B13: don't flag tests already planned at the new version.
+  - B15: `requirements review --reviewer`.
+  - B16: label skipped tests correctly.
+- **T8 Plan files.**
+  - One module reads and writes plan files (C item 1).
+  - A7: derive file paths instead of trusting them, and make `approve` re-render the candidate and compare it.
+  - A15: read the candidate only once.
+  - A14: refuse U+2028 and U+2029 in reviewer names.
+  - B4: roll back fully when `approve` fails.
+- **T9 CI and process hygiene.**
+  - A11: CI `permissions: contents: read`, and no saved token.
+  - A6: remove inherited `PLAYWRIGHT_MCP_*` variables.
+  - A16: resolve the config, `.env` and `config/` from the platform folder.
+  - A12: keep `.env` values hidden inside the context object.
+  - A17: the demo app stops reading oversized requests.
+  - Redact `validate`'s "cannot start" message.
+- **T10 AI provider from config.**
+  - The adapter is chosen from `config/ai-providers.json` and passed in explicitly; no global registry (C item 10).
+  - A3: endpoint rules (HTTPS only, never the inherited `OPENAI_BASE_URL`, and `ai-check` shows the endpoint).
+  - `ai-check` reuses the shared setup (C item 3).
+  - This prepares the Anthropic adapter (DEC-045 item 4).
+- **T11 Projects can live anywhere.**
+  - A10: real-path checks on every folder the platform writes to.
+  - A13: role variables must start with the project's prefix.
+  - C item 5: remove the rule that a folder name must equal its project ID.
+  - Test files in an outside folder can find `@playwright/test`.
+  - Acceptance test: a project in a folder outside the repository runs the full pipeline.
+- **T12 Browser boundary: design** (a decision document, which you approve). It covers:
+  - which requests exploration may make: sub-resources versus page navigation (D recommendation 2);
+  - iframe content (A5);
+  - where credential placeholders may be filled (A8);
+  - a runtime domain guard for generated tests (S3 limitation);
+  - the remaining redaction forms (S2) and scanning unescaped values (S5b).
+- **T13 Browser boundary: build.** Implements T12, with tests.
+- **T14 Dead code, part 1.** C groups D2, D4, D5 and D6 and the `createFakeAdapter` move, following audit C's rules for deleting tests without weakening coverage.
+- **T15 Dead code, part 2.** C group D1: the usage ledger and its tests.
+- **T16 Release triggers in CI.**
+  - A manual workflow input `release`. CI runs `run --release <id>`, then `release report`, and the job fails when the report fails.
+  - The CI run URL is stored in the release's run record.
+  - The release records still live in Git. How CI results come back into the repository is decided in this task: commit from CI, or download and record by hand.
+- **T17 Docs match the code.** Every line from the 2026-12-11 inventory's "documentation drift" list:
+  - SQLite;
+  - providers;
+  - folder names;
+  - the scenario lifecycle;
+  - deferred features;
+  - README commands, including `explore`, `plan`, `requirements` and `release`, and the Windows `npm.cmd` form;
+  - the dead function in `AUTHENTICATION_AND_CREDENTIALS.md`.
+- **T18 Close review.**
+  - Re-check every audit finding: fixed, accepted (with a one-line reason in the plan), or moved to Phase 9/10.
+  - `npm test` on Windows, and CI green.
+  - Update `IMPLEMENTATION_PLAN.md`, then plan Phase 9.
+
+## 3. Phases 9 and 10 (outline only)
+
+- **Phase 9: client features.**
+  1. Import the client's document format (screen requirements and user journeys; their `.md` files are the source). The automatic conversion was proven on all 210 criteria on 2026-12-11.
+  2. Independent test material: a subagent writes a small multi-role product's documents in the client's format; another subagent builds that app from the documents, with a V1, a V2 and a secret list of planted bugs.
+  3. Multi-role journeys: the test-writing half first (one browser session per role, captured values, row scoping, unique test data), then per-role exploration and planning.
+  4. Score the platform against the secret bug list.
+- **Phase 10: local UI.**
+  1. Move the workflows out of the CLI into application services (C item 2).
+  2. A local API.
+  3. Screens for projects, documents, exploration, plan review, approvals, runs, releases and reports.
+  4. Progress and cancellation.
+  5. Decide the C group K items.

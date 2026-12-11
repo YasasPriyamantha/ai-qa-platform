@@ -4,10 +4,10 @@ An AI-powered QA automation platform for browser-based web applications. Combine
 
 ## Current Status
 
-**Phase 7, Release Comparison and Regression Memory**: complete (2026-11-28): release records, deterministic requirement comparison, human review that keeps or retires affected tests, release runs and regression reports. The planted V2 regression was caught and fixed, and CI runs the active suite against demo app V2. **Next:** Phase 7.5 (in progress), stabilisation before Phase 8, starting with a demo-ready Part A. See [`docs/PHASE_7_5_PLAN.md`](docs/PHASE_7_5_PLAN.md).
+**Phase 7, Release Comparison and Regression Memory**: complete (2026-11-28): release records, deterministic requirement comparison, human review that keeps or retires affected tests, release runs and regression reports. The planted V2 regression was caught and fixed, and CI runs the active suite against demo app V2. Phase 7.5 (stabilisation, Part A) closed after S7 (2026-12-11). **Next:** Phase 8 (current), stabilising and completing the platform, then Phase 9 (client features) and Phase 10 (local UI) (DEC-045). See [`docs/PHASE_8_PLAN.md`](docs/PHASE_8_PLAN.md).
 
 - Works today: running a project's approved Playwright tests through the CLI, with trustworthy pass/fail reporting.
-- Phase 7 is complete (see [`docs/PHASE_7_PLAN.md`](docs/PHASE_7_PLAN.md)). Phase 8 (local UI and release triggers) is not planned yet.
+- Phase 7 is complete (see [`docs/PHASE_7_PLAN.md`](docs/PHASE_7_PLAN.md)). Phase 8 (stabilisation, a whole-pipeline test and release triggers) is planned in [`docs/PHASE_8_PLAN.md`](docs/PHASE_8_PLAN.md); the local UI moves to Phase 10 (DEC-045).
 - Detailed progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
 ### Two operating modes
@@ -23,8 +23,9 @@ Complete project specifications and architecture are maintained in the `docs/` d
 - **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** — System design and component responsibilities
 - **[IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)** — Phased task breakdown with acceptance criteria
 - **[DECISIONS.md](docs/DECISIONS.md)** — Architecture and implementation decision record
+- **[PHASE_8_PLAN.md](docs/PHASE_8_PLAN.md)** — Phase 8 plan (current)
 - **[PHASE_7_PLAN.md](docs/PHASE_7_PLAN.md)** — Phase 7 task list (complete)
-- **[PHASE_7_5_PLAN.md](docs/PHASE_7_5_PLAN.md)** — Phase 7.5 stabilisation plan (in progress)
+- **[PHASE_7_5_PLAN.md](docs/PHASE_7_5_PLAN.md)** — Phase 7.5 stabilisation plan (closed after S7)
 - **[PHASE_6_PLAN.md](docs/PHASE_6_PLAN.md)** — Phase 6 task list (complete)
 - **[PHASE_5_PLAN.md](docs/PHASE_5_PLAN.md)** — Phase 5 task list (complete)
 - **[REVIEW_RULES.md](docs/REVIEW_RULES.md)** — Rules for writing and reviewing coding tasks
