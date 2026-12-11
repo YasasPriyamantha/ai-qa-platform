@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** Proposed (2026-12-11). Not started.
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -91,7 +91,7 @@ Each task is reviewed before the next one starts, as in Phase 7.5.
    README.md's status line and document list are updated the same way.
 
 **Draft DEC-045 (edit before committing if you like):**
-> **DEC-045 — Phase 7.5 closed; Part B merged into Phase 8; UI last.** Status: Accepted, 2026-12-11. Context: the client demo that shaped Phase 7.5 Part A was cancelled; the client allows about a month and wants the platform to handle their document format and multi-role workflows. Decision: (1) Phase 7.5 closes after S7; rehearsal S8 continues as Phase 8 task T2; S9 and S10 are dropped; `docs/demo/` stays as reference. (2) Phase 7.5 Part B and Phase 8's non-UI work form one Phase 8 (`docs/PHASE_8_PLAN.md`). (3) The order is Phase 8 → Phase 9 (client document-format import and multi-role journeys) → Phase 10 (local UI and the application-service layer it needs). (4) The Anthropic adapter (DEC-044 item 3) moves after Phase 9. (5) DEC-044's rules that client project data is never committed, and that JSON files are the storage, still hold. Consequences: the UI is built once, on the finished workflows; the C-audit "keep for the UI" items (group K) are decided in Phase 10.
+> **DEC-045 — Phase 7.5 closed; Part B merged into Phase 8; UI last.** Status: Accepted, 2026-12-11. Context: the client demo that shaped Phase 7.5 Part A was cancelled; the client allows about a month and wants the platform to handle their document format and multi-role workflows. Decision: (1) Phase 7.5 closes after S7; rehearsal S8 continues as Phase 8 task T2; S9 and S10 are dropped; `docs/demo/` stays as reference. (2) Phase 7.5 Part B and Phase 8's non-UI work form one Phase 8 (`docs/PHASE_8_PLAN.md`). (3) The order is Phase 8 → Phase 9 (client document-format import and multi-role journeys) → Phase 10 (local UI and the application-service layer it needs). (4) The Anthropic adapter (DEC-044 item 4) moves after Phase 9. (5) DEC-044's rules that client project data is never committed, and that JSON files are the storage, still hold. Consequences: the UI is built once, on the finished workflows; the C-audit "keep for the UI" items (group K) are decided in Phase 10.
 
 **Prompt**
 ```text
@@ -316,3 +316,5 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   3. Screens for projects, documents, exploration, plan review, approvals, runs, releases and reports.
   4. Progress and cancellation.
   5. Decide the C group K items.
+  6. A security review before the app is used beyond your own computer: secrets, file permissions, allowed domains, process isolation and generated-code isolation (old Phase 8 item 8).
+  7. Optional extra tools (accessibility, visual, performance or security testing), added only when a real need appears (old Phase 8 item 7).
