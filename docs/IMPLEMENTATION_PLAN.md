@@ -976,6 +976,8 @@ Tasks:
 
 **T3 done (2026-12-11):** `tests/integration/pipeline/release-demo-pipeline.test.ts` runs the whole pipeline (requirements import → plan with a fake AI adapter → generate → validate, 3 real executions → approve → release create → run --release → release report) on a temporary copy of the Release Demo, V1 then V2. Against a temporary V2 copy with the planted regression, the v2 report gives FAIL and names SCN-0003; against the real V2 it gives PASS. No live AI and only `localhost`; about 45 s on Windows. No step needed `it.fails`. Fixtures (fixed model output, observation records): `tests/fixtures/release-demo-pipeline/`.
 
+**T4 done (2026-12-11):** a new `integration` job in `.github/workflows/ci.yml` installs both Chromium builds (the runner's and Playwright MCP's) and runs `tests/integration`, T3's test included, one file at a time (DEC-046). It uses no secrets and no AI settings, uploads no artifacts, and can only read the repository. The other jobs are unchanged. Locally on Windows: 8 files and 42 tests passed in about 4 minutes. The first CI run of the job had not been observed when this note was written.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -996,7 +998,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time: T0 (re-baseline the docs) → T1 (full test run on Windows) → T2 (real rehearsal on The Internet, the old S8) → T3 (automated whole-pipeline test).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T5 (release gate correctness) → T6 (release run recording) → T7 (small release and proposal fixes) → T8 (one owner for plan files, plus approve fixes).
 
 ## References
 

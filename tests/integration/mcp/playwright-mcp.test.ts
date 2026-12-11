@@ -1,6 +1,6 @@
 /**
  * Integration tests for the Playwright MCP connection (Task P1).
- * Starts real processes; runs locally, not in CI (DEC-039, §3.10).
+ * Starts real processes; runs locally and in CI, one file at a time (DEC-046).
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';

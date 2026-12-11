@@ -1096,6 +1096,8 @@ Diagnostics never contain:
 
 **Status:** Accepted
 
+**Superseded in part by DEC-046** (item 10: CI now runs the integration tests, with the real Playwright MCP server, against local sites only).
+
 **Date:** 2026-11-26
 
 **Context:** Phase 4 lets the configured AI model explore an approved website read-only through Playwright MCP. The design choices below are fixed for the whole phase (`docs/PHASE_4_PLAN.md` §3) so that P1–P4 and Phases 5–7 stay compatible. Package versions and APIs were verified in the installed packages (type definitions, `--help` output and source), not from memory.
@@ -1266,3 +1268,25 @@ Diagnostics never contain:
 
 - The UI is built once, on the finished workflows.
 - The C-audit "keep for the UI" items (group K) are decided in Phase 10.
+
+## DEC-046 — Integration Tests Run in CI
+
+**Status:** Accepted
+
+**Date:** 2026-12-11
+
+**Context:** DEC-040 item 10 kept the real Playwright MCP server out of CI, so the integration tests ran only when someone ran them locally. Phase 8 exit criterion 2 needs CI to run the whole-pipeline test from task T3, which is an integration test. In the Phase 8 T1 run on Windows, one MCP cleanup check timed out, but only when all integration files ran in parallel.
+
+**Decision:**
+
+1. **CI runs the integration tests** (`tests/integration`, T3's test included) in their own job: the real Playwright MCP server and test runner, against local fixture sites and the local demo app only.
+2. **One file at a time** (`--no-file-parallelism`).
+3. **CI still has no AI step, no AI key and no external site.** Tests that need a model use a fake client. The job uses no secrets, sets no AI setting, uploads no artifacts and can only read the repository.
+
+**Supersedes in part:** DEC-040 item 10 (no MCP step in CI; real-server tests run locally only).
+
+**Consequences:**
+
+- Every push and pull request runs the whole-pipeline test and the real-browser tests.
+- The job installs both Chromium builds, the runner's and Playwright MCP's (DEC-040 item 1).
+- The approved-test jobs are unchanged: CI runs only the projects' approved tests (DEC-042 item 9). The candidates that the integration tests validate are created by the tests in temporary folders.

@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -233,7 +233,7 @@ and git status --short.
 
 Each of these gets full criteria and a prompt when we reach it. The audit IDs refer to `docs/audit/`.
 
-- **T4 CI runs the integration tests.** A CI job installs the exploration browser and runs `tests/integration`, including T3's test. The unit job stays as it is.
+- **T4 CI runs the integration tests.** A CI job installs the exploration browser and runs `tests/integration` one file at a time, including T3's test. The unit job stays as it is.
 - **T5 Release gate.**
   - B2: a "not run" test makes the report FAIL, and `--keep` refuses a missing file.
   - B3: `release create` refuses while the previous release has pending reviews.

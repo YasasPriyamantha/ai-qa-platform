@@ -1,7 +1,7 @@
 /**
  * Integration tests for the safe tool gateway (Task P2) against the real
  * Playwright MCP server and a local fixture site (tests/fixtures/mcp-site/).
- * Starts real processes; runs locally, not in CI (DEC-039, §3.10).
+ * Starts real processes; runs locally and in CI, one file at a time (DEC-046).
  *
  * Each test also checks the P1 carry-over: after close() no MCP server,
  * Chromium or other child process from that session remains.

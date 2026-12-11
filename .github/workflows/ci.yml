@@ -1,7 +1,9 @@
-# CI: typecheck, build and platform unit tests, then the approved Playwright tests of SauceDemo and the Release Demo app.
-# CI mode: runs approved Playwright tests only (never candidates); role credentials come from
+# CI: typecheck, build and platform unit tests; the approved Playwright tests of SauceDemo and the Release Demo app;
+# and the platform integration tests (DEC-046).
+# CI mode: runs the projects' approved Playwright tests only (never their candidates); role credentials come from
 # GitHub Actions secrets (DEC-042 §3.9). A missing secret makes the tests that need it fail, never pass.
-# No AI provider, MCP, or usage ledger (DEC-039).
+# No AI provider, AI key or usage ledger (DEC-039). The integration job starts the real Playwright MCP server
+# and test runner against local fixture sites and the local demo app only (DEC-046).
 name: CI
 
 on:
@@ -89,3 +91,23 @@ jobs:
             !project-data/release-demo/artifacts/**/test-output/**
           if-no-files-found: ignore
           retention-days: 14
+
+  # DEC-046: one file at a time (with all files in parallel, an MCP cleanup check timed out in Phase 8 T1).
+  # The tests use fake model clients and local servers only: no secrets, no AI settings, no uploaded artifacts.
+  integration:
+    name: Integration tests (Playwright MCP, whole pipeline)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node node_modules/@playwright/mcp/cli.js install-browser --no-remove chromium
+      - run: npx vitest run tests/integration --no-file-parallelism

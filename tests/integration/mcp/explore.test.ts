@@ -3,7 +3,7 @@
  *
  * Real Playwright MCP against the local fixture site (tests/fixtures/mcp-site/),
  * with the OpenAI adapter on a fake SDK client: no network, no live API call.
- * Runs locally, not in CI (DEC-039, §3.10). Everything is written to os.tmpdir().
+ * Runs locally and in CI, one file at a time (DEC-046). Everything is written to os.tmpdir().
  */
 
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
