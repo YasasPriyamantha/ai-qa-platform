@@ -16,7 +16,7 @@ vi.mock('../../../src/test-execution/index.js', async (importOriginal) => {
   return { ...actual, runPlaywrightTests: vi.fn(), checkTargetReachable: vi.fn(async () => null) };
 });
 
-const { runPlaywrightTests, checkTargetReachable } = await import('../../../src/test-execution/index.js');
+const { runPlaywrightTests, checkTargetReachable, ProcessStartupError } = await import('../../../src/test-execution/index.js');
 const { executeRunCommand } = await import('../../../src/cli/run-command.js');
 const { executeReleaseReportCommand } = await import('../../../src/cli/release-command.js');
 const { parseArgs } = await import('../../../src/cli/args.js');
@@ -215,8 +215,9 @@ describe('release report: blocked, missing and baseline runs (criterion 3)', () 
 });
 
 describe('run --release (criterion 1)', () => {
-  function mockRun(suites: object[], exitCode: number) {
+  function mockRun(suites: object[], exitCode: number, processExtra: object = {}, during: () => Promise<void> = async () => {}) {
     vi.mocked(runPlaywrightTests).mockImplementation(async () => {
+      await during();
       const runDirectory = join(workspace, 'artifacts', 'run-1');
       mkdirSync(join(runDirectory, 'html-report'), { recursive: true });
       writeFileSync(join(runDirectory, 'html-report', 'index.html'), '<html></html>');
@@ -224,7 +225,7 @@ describe('run --release (criterion 1)', () => {
       writeFileSync(join(runDirectory, 'results.json'), JSON.stringify({ stats: { expected: suites.length - failed, unexpected: failed, flaky: 0, skipped: 0, duration: 5 }, errors: [], suites }));
       return {
         runId: 'run-1', runDirectory, projectConfigPath: configPath, projectId: 'demo',
-        processResult: { exitCode, signal: null, stdout: '', stderr: '', startTime: '2026-11-28T10:00:00.000Z', endTime: '2026-11-28T10:00:05.000Z', duration: 5000, timedOut: false },
+        processResult: { exitCode, signal: null, stdout: '', stderr: '', startTime: '2026-11-28T10:00:00.000Z', endTime: '2026-11-28T10:00:05.000Z', duration: 5000, timedOut: false, ...processExtra },
       };
     });
   }
@@ -260,6 +261,74 @@ describe('run --release (criterion 1)', () => {
     expect(runPlaywrightTests).not.toHaveBeenCalled();
     expect(logs).toContain(`Run refused: ${reason}`);
     expect(readFileSync(releaseFile('v2'), 'utf-8')).toBe(before);
+  });
+
+  it('refuses missing role credentials before running and records nothing; plain run only warns (audit B5)', async () => {
+    writeFileSync(configPath, JSON.stringify({ ...readJson(configPath), roles: [{ roleId: 'tester', name: 'Tester', credentials: { username: 'T6_UNSET_USERNAME' } }] }));
+    writeRelease('v2', null, []);
+    const before = readFileSync(releaseFile('v2'), 'utf-8');
+    mockRun([suite('SCN-0001.spec.ts', 'expected')], 0);
+    expect(await executeRunCommand(configPath, root, 'v2')).toBe(1);
+    expect(runPlaywrightTests).not.toHaveBeenCalled();
+    expect(logs).toContain('Run refused: role credential variables not set in .env or the environment: T6_UNSET_USERNAME');
+    expect(readFileSync(releaseFile('v2'), 'utf-8')).toBe(before);
+    expect(await executeRunCommand(configPath, root)).toBe(0);
+    expect(runPlaywrightTests).toHaveBeenCalledTimes(1);
+    expect(logs).toContain('Warning: role credential variables not set in .env or the environment: T6_UNSET_USERNAME');
+  });
+
+  it('refuses a release that already has a newer release, naming it, and records nothing (audit B6)', async () => {
+    writeRelease('v1', null, []);
+    writeRelease('v2', 'v1', [], { createdAt: '2026-11-29T00:00:00.000Z' });
+    const before = readFileSync(releaseFile('v1'), 'utf-8');
+    mockRun([suite('SCN-0001.spec.ts', 'expected')], 0);
+    expect(await executeRunCommand(configPath, root, 'v1')).toBe(1);
+    expect(runPlaywrightTests).not.toHaveBeenCalled();
+    expect(logs).toContain('Run refused: release v1 already has a newer release: v2');
+    expect(readFileSync(releaseFile('v1'), 'utf-8')).toBe(before);
+  });
+
+  it('holds the run as unfinished while Playwright runs, so a killed CLI leaves it blocked; the end replaces it (audit B7)', async () => {
+    writeRelease('v2', null, [run('old', [test('SCN-0001.spec.ts', 'passed')])]);
+    let duringRuns: Run[] = [];
+    let duringReport = -1;
+    // A CLI killed while Playwright runs leaves the record as it is here.
+    mockRun([suite('SCN-0001.spec.ts', 'expected')], 0, {}, async () => {
+      duringRuns = readJson(releaseFile('v2')).runs;
+      duringReport = await report();
+    });
+    expect(await executeRunCommand(configPath, root, 'v2')).toBe(0);
+    expect(duringRuns.map((r) => r.runId)).toEqual(['old', expect.stringMatching(/^unfinished-/)]);
+    expect(duringRuns[1]).toMatchObject({ runStatus: 'infrastructure_error', reportStatus: 'failed', tests: [] });
+    expect(duringReport).toBe(1);
+    expect(logs).toMatch(/Latest run: unfinished-\S+ \(blocked\)/);
+    expect(readJson(releaseFile('v2')).runs.map((r: Run) => r.runId)).toEqual(['old', 'run-1']);
+    // A run that cannot start replaces its placeholder too.
+    vi.mocked(runPlaywrightTests).mockRejectedValueOnce(new ProcessStartupError('spawn failed', {} as never));
+    expect(await executeRunCommand(configPath, root, 'v2')).toBe(1);
+    expect(readJson(releaseFile('v2')).runs.map((r: Run) => [r.runId.startsWith('unfinished-'), r.runStatus])).toEqual([[false, 'passed'], [false, 'passed'], [false, 'infrastructure_error']]);
+  });
+
+  it('records a run as infrastructure_error, not failed, when the target is down after it (audit B8)', async () => {
+    writeRelease('v2', null, []);
+    const reason = 'Target http://localhost:4310 is not reachable; start the application and try again';
+    vi.mocked(checkTargetReachable).mockResolvedValueOnce(null).mockResolvedValueOnce(reason);
+    mockRun([suite('SCN-0001.spec.ts', 'unexpected')], 1);
+    expect(await executeRunCommand(configPath, root, 'v2')).toBe(1);
+    expect(checkTargetReachable).toHaveBeenCalledTimes(2);
+    expect(readJson(releaseFile('v2')).runs).toMatchObject([{ runId: 'run-1', runStatus: 'infrastructure_error', reportStatus: 'complete' }]);
+    expect(logs).toContain(`Run recorded as infrastructure_error: ${reason}`);
+    expect(await report()).toBe(1);
+    expect(logs).toContain('Latest run: run-1 (blocked)');
+  });
+
+  it('records a run whose output was incomplete as partial, so the report calls it blocked (audit B10)', async () => {
+    writeRelease('v2', null, []);
+    mockRun([suite('SCN-0001.spec.ts', 'expected')], 0, { outputIncomplete: true });
+    expect(await executeRunCommand(configPath, root, 'v2')).toBe(1);
+    expect(readJson(releaseFile('v2')).runs).toMatchObject([{ runId: 'run-1', runStatus: 'passed', reportStatus: 'partial' }]);
+    expect(await report()).toBe(1);
+    expect(logs).toContain('Latest run: run-1 (blocked)');
   });
 
   it('without --release: parses as before, runs, and writes no release record', async () => {

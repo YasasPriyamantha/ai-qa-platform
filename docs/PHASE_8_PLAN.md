@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -253,6 +253,7 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   - B13: don't flag tests already planned at the new version.
   - B15: `requirements review --reviewer`.
   - B16: label skipped tests correctly.
+  - Also: carry needs-tests forward, so a requirement with no approved test stays listed until it gets one (the other half of B3); release create refuses when the release it would compare with is not the most recent record (the create side of B14).
 - **T8 Plan files.**
   - One module reads and writes plan files (C item 1).
   - A7: derive file paths instead of trusting them, and make `approve` re-render the candidate and compare it.

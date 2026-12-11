@@ -985,6 +985,14 @@ Tasks:
 - `not run` is found only against the baseline run: an approved test whose file is missing is not reported if it never ran in the baseline (for example in a first release, or one approved after the baseline run); fix LATER.
 - `release create` takes the most recently created *existing* record as the previous release, so if that record was deleted it silently compares with an older one (the `create` side of B14); fix LATER.
 
+**T6 done (2026-12-11):** release run recording (audit B5, B6, B7, B8 for `run --release`, B10). `run --release <id>` refuses, with exit 1, before Playwright starts and recording nothing, when a role credential variable is missing from the root `.env` and the environment (it names the variables; plain `run` still only warns), and when a release created after `<id>` exists (it names it). Before Playwright starts, the release record holds the run as unfinished (run ID `unfinished-<start time>`, `infrastructure_error`, report `failed`, no tests), so a CLI killed during the run leaves the latest run blocked and `release report` gives FAIL; the finished run, or a run that cannot start, replaces that entry, so each run has one entry. After the run, `checkTargetReachable` runs again; if the target is unreachable, the run is recorded as `infrastructure_error` and the message is printed. A run whose output was not fully collected (`outputIncomplete`) is recorded with report status `partial`, so the report treats it as blocked. Each finding has a unit test that fails on the old code. The T3 pipeline test passes unchanged.
+
+**Known limitations (T6):**
+- A run recorded as `infrastructure_error` because the target was unreachable after it keeps no reason in the release record (a run summary has no message field); the reason is only printed by `run --release`, and `release report` says only that the run is blocked; fix LATER.
+- `validate` does not yet treat an execution whose output was not fully collected as blocked (the `validate` side of B10); fix LATER.
+- The post-run reachability check has the S7 limits: a target that is back up when the check runs is not detected, and a reused keep-alive connection can hide a partial outage.
+- The unfinished entry's `finishedAt` is the time the run started, and the entry of a killed run stays in the record as a blocked run after later runs; accepted.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1005,7 +1013,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T6 (release run recording) → T7 (small release and proposal fixes) → T8 (one owner for plan files, plus approve fixes).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T7 (small release and proposal fixes) → T8 (one owner for plan files, plus approve fixes).
 
 ## References
 

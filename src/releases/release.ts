@@ -87,15 +87,19 @@ export const RELEASE_RECORD = z.object({
 export type ReleaseRecord = z.infer<typeof RELEASE_RECORD>;
 export type ReleaseRun = ReleaseRecord['runs'][number];
 
-/** The release summary of a reconciled run (§3.5): statuses and per-test results from the parsed report. */
+/**
+ * The release summary of a reconciled run (§3.5): statuses and per-test results from the parsed report.
+ * A complete report whose output was not fully collected is recorded as `partial`, so it counts as blocked (audit B10).
+ */
 export function summarizeRun(runId: string, finishedAt: string, result: RunResult): ReleaseRun {
   const scenarioOf = (file: string) => /^(SCN-\d{4,})\.spec\.ts$/.exec(basename(file))?.[1] ?? null;
   const report = result.parsedReport;
+  const outputIncomplete = result.additionalFindings.some((f) => f.code === 'output_incomplete');
   return {
     runId,
     finishedAt,
     runStatus: result.runStatus,
-    reportStatus: result.reportStatus,
+    reportStatus: outputIncomplete && result.reportStatus === 'complete' ? 'partial' : result.reportStatus,
     tests: [
       ...(report?.tests ?? []).map((t) => ({ file: t.file, title: t.title, scenarioId: scenarioOf(t.file), status: t.status })),
       ...(report?.interruptedTests ?? []).map((t) => ({ file: t.file, title: t.title, scenarioId: scenarioOf(t.file), status: 'interrupted' as const })),

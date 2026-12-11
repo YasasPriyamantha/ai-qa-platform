@@ -10,7 +10,8 @@
  *
  * Role credentials (DEC-042 §3.2): each role credential variable is passed to
  * Playwright from the parsed root .env, otherwise the inherited environment value.
- * Missing names are warned about; the run still goes ahead. Values are never printed.
+ * Missing names are warned about; the run still goes ahead, except with --release (audit B5).
+ * Values are never printed.
  */
 
 import { resolve, isAbsolute, join } from 'node:path';
@@ -69,10 +70,11 @@ export function roleCredentialEnv(roles: ReadonlyArray<{ credentials: Record<str
 }
 
 /**
- * Append a run summary to an existing release record (DEC-043 §3.5); prints the outcome.
+ * Add a run summary to an existing release record (DEC-043 §3.5), in place of the run `placeholderId`;
+ * `placeholderId` is null when `summary` is itself the placeholder (audit B7). Prints the outcome.
  * Re-reads the record so decisions recorded while the run was going are kept.
  */
-function recordReleaseRun(workspace: string, releaseId: string, summary: ReleaseRun): boolean {
+function recordReleaseRun(workspace: string, releaseId: string, summary: ReleaseRun, placeholderId: string | null): boolean {
   let release;
   try {
     release = loadReleases(workspace).find((r) => r.releaseId === releaseId);
@@ -85,12 +87,15 @@ function recordReleaseRun(workspace: string, releaseId: string, summary: Release
     return false;
   }
   const target = releasePath(workspace, releaseId);
-  const written = atomicWriteRegistry(target, RELEASE_RECORD.parse({ ...release, runs: [...release.runs, summary] }));
+  const runs = release.runs.filter((r) => r.runId !== placeholderId);
+  const written = atomicWriteRegistry(target, RELEASE_RECORD.parse({ ...release, runs: [...runs, summary] }));
   if (!written.success) {
     displayError(`Run not recorded: cannot write ${target}`, written.error?.message);
     return false;
   }
-  console.log(`  Run ${summary.runId} recorded in release ${releaseId} (${summary.runStatus}, ${summary.tests.length} tests): ${target}`);
+  console.log(placeholderId === null
+    ? `  Run recorded in release ${releaseId} as unfinished until it ends: ${target}`
+    : `  Run ${summary.runId} recorded in release ${releaseId} (${summary.runStatus}, ${summary.tests.length} tests): ${target}`);
   console.log('');
   return true;
 }
@@ -124,17 +129,35 @@ export async function executeRunCommand(configPath: string, rootDir: string = pr
     return EXIT_FAILURE;
   }
 
+  // Role credentials: .env value wins, otherwise the inherited value (CI secrets). Only role variables.
+  const credentialEnv = roleCredentialEnv(config.roles, rootDir);
+  const presence = checkCredentialPresence(config.roles, credentialEnv);
+  const missingCredentials = `role credential variables not set in .env or the environment: ${presence.missingVariables.join(', ')}`;
+
   // run --release: the release must exist before anything runs.
+  let placeholderId: string | null = null;
   if (releaseId !== undefined) {
-    let exists = false;
+    let releases;
     try {
-      exists = RELEASE_ID_PATTERN.test(releaseId) && loadReleases(config.projectWorkspace).some((r) => r.releaseId === releaseId);
+      releases = RELEASE_ID_PATTERN.test(releaseId) ? loadReleases(config.projectWorkspace) : [];
     } catch (err) {
       displayError('Run refused: cannot read the release records', (err as Error).message);
       return EXIT_FAILURE;
     }
-    if (!exists) {
+    const release = releases.find((r) => r.releaseId === releaseId);
+    if (!release) {
       displayError(`Run refused: release ${releaseId} does not exist`, 'Create it first with release create.');
+      return EXIT_FAILURE;
+    }
+    // A run added to an older release would replace the baseline of the release after it (audit B6).
+    const newer = releases.filter((r) => r.createdAt > release.createdAt).map((r) => r.releaseId);
+    if (newer.length > 0) {
+      displayError(`Run refused: release ${releaseId} already has a newer release: ${newer.join(', ')}`, 'Record runs in the most recent release.');
+      return EXIT_FAILURE;
+    }
+    // Missing credentials would record failures that the report calls regressions (audit B5); record nothing.
+    if (!presence.allPresent) {
+      displayError(`Run refused: ${missingCredentials}`);
       return EXIT_FAILURE;
     }
     // Pre-flight: an unreachable target would record every test as failed; refuse and record nothing.
@@ -143,17 +166,18 @@ export async function executeRunCommand(configPath: string, rootDir: string = pr
       displayError(`Run refused: ${unreachable}`);
       return EXIT_FAILURE;
     }
+    // Until the run ends, the release holds it as blocked, so a killed CLI leaves no older run standing in (audit B7).
+    const startedAt = new Date().toISOString();
+    const placeholder: ReleaseRun = { runId: `unfinished-${startedAt}`, finishedAt: startedAt, runStatus: 'infrastructure_error', reportStatus: 'failed', tests: [] };
+    if (!recordReleaseRun(config.projectWorkspace, releaseId, placeholder, null)) return EXIT_FAILURE;
+    placeholderId = placeholder.runId;
   }
-
-  // Role credentials: .env value wins, otherwise the inherited value (CI secrets). Only role variables.
-  const credentialEnv = roleCredentialEnv(config.roles, rootDir);
 
   // Display run start information
   displayRunStart(config);
 
-  const presence = checkCredentialPresence(config.roles, credentialEnv);
   if (!presence.allPresent) {
-    console.log(`  Warning: role credential variables not set in .env or the environment: ${presence.missingVariables.join(', ')}`);
+    console.log(`  Warning: ${missingCredentials}`);
     console.log('');
   }
 
@@ -182,7 +206,7 @@ export async function executeRunCommand(configPath: string, rootDir: string = pr
       );
       // A run that never started is still recorded, as blocked, so an older run cannot stand in for it.
       if (releaseId !== undefined) {
-        recordReleaseRun(config.projectWorkspace, releaseId, { runId, finishedAt: new Date().toISOString(), runStatus: 'infrastructure_error', reportStatus: 'failed', tests: [] });
+        recordReleaseRun(config.projectWorkspace, releaseId, { runId, finishedAt: new Date().toISOString(), runStatus: 'infrastructure_error', reportStatus: 'failed', tests: [] }, placeholderId);
       }
       return EXIT_FAILURE;
     }
@@ -199,8 +223,14 @@ export async function executeRunCommand(configPath: string, rootDir: string = pr
   // Display completion information with final status
   displayRunComplete(metadata, result);
 
-  if (releaseId !== undefined && !recordReleaseRun(config.projectWorkspace, releaseId, summarizeRun(metadata.runId, metadata.processResult.endTime, result))) {
-    return EXIT_FAILURE;
+  if (releaseId !== undefined) {
+    const summary = summarizeRun(metadata.runId, metadata.processResult.endTime, result);
+    // A target that went down during the run makes its results untrustworthy: blocked, not failed (audit B8).
+    const down = await checkTargetReachable(config.baseUrl);
+    if (down) displayError(`Run recorded as infrastructure_error: ${down}`);
+    if (!recordReleaseRun(config.projectWorkspace, releaseId, down ? { ...summary, runStatus: 'infrastructure_error' } : summary, placeholderId) || down) {
+      return EXIT_FAILURE;
+    }
   }
 
   // Determine exit code
