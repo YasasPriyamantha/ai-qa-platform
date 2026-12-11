@@ -179,6 +179,18 @@ describe('release review: refusals (criteria 1–3)', () => {
     expect(scenarioOf('SCN-0001').status).toBe('retired');
   });
 
+  it('refuses to keep a test whose approved file is missing, as retire does (audit B2)', () => {
+    rmSync(approvedFile('SCN-0002'));
+    const before = readFileSync(releaseFile(), 'utf-8');
+    for (const decision of ['keep', 'retire'] as const) {
+      logs = '';
+      expect(review(decision, ['SCN-0002'])).toBe(1);
+      expect(logs).toContain(`Review refused: approved file ${approvedFile('SCN-0002')} is missing`);
+    }
+    expect(readFileSync(releaseFile(), 'utf-8')).toBe(before);
+    expect(scenarioOf('SCN-0002').status).toBe('approved');
+  });
+
   it('never overwrites an existing file in tests/retired/', () => {
     mkdirSync(join(workspace, 'tests', 'retired'));
     writeFileSync(retiredFile('SCN-0001'), 'older');

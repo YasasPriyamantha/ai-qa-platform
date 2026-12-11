@@ -96,9 +96,11 @@ export function buildReleaseReport(input: {
     });
   }
   const regressions = tests?.filter((t) => t.regression).length ?? 0;
+  // A baseline test that is neither run nor retired has silently stopped running (audit B2).
+  const notRun = tests?.filter((t) => t.classification === 'not run').length ?? 0;
   return {
     release, latest, baseline, tests, notCompared, regressions, pending, needsTests: findNeedsTests(release, plans),
-    passed: regressions === 0 && pending.length === 0 && latest !== null && runState(latest) === 'passed',
+    passed: regressions === 0 && notRun === 0 && pending.length === 0 && latest !== null && runState(latest) === 'passed',
   };
 }
 
@@ -108,6 +110,7 @@ const cell = (s: string) => s.replace(/\r?\n/g, ' ').replace(/\|/g, '\\|');
 export function renderReleaseReport(report: ReleaseReport, previous: ReleaseRecord | null, generatedAt: string): string {
   const { release, latest, baseline } = report;
   const baselineRun = previous?.runs.at(-1) ?? null;
+  const notRun = report.tests?.filter((t) => t.classification === 'not run') ?? [];
   const lines: string[] = [
     `# Release report: ${release.releaseId}`,
     '',
@@ -115,7 +118,7 @@ export function renderReleaseReport(report: ReleaseReport, previous: ReleaseReco
     '',
     '## Result',
     '',
-    `**${report.passed ? 'PASS' : 'FAIL'}**: ${report.regressions} regression(s), ${report.pending.length} pending review(s), latest run ${latest ? runState(latest) : 'missing'}.`,
+    `**${report.passed ? 'PASS' : 'FAIL'}**: ${report.regressions} regression(s), ${report.pending.length} pending review(s), latest run ${latest ? runState(latest) : 'missing'}${notRun.length ? `; not run: ${notRun.map((t) => t.scenarioId ?? t.title).join(', ')}` : ''}.`,
     '',
     '## Runs',
     '',

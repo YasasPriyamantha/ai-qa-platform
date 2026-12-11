@@ -25,6 +25,15 @@ const releaseFile = (id: string) => join(workspace, 'releases', `${id}.json`);
 const readRelease = (id: string) => JSON.parse(readFileSync(releaseFile(id), 'utf-8'));
 const create = (releaseId: string) => executeReleaseCreateCommand({ configPath, releaseId });
 const classes = (id: string) => Object.fromEntries(readRelease(id).comparison.map((c: { requirementId: string; classification: string }) => [c.requirementId, c.classification]));
+/** Marks every pending item of a release reviewed, as `release review` would. */
+const finishReviews = (id: string) => {
+  const record = readRelease(id);
+  writeFileSync(releaseFile(id), JSON.stringify({
+    ...record,
+    comparison: record.comparison.map((c: { review: string | null }) => ({ ...c, review: c.review && 'reviewed' })),
+    affectedTests: record.affectedTests.map((t: object) => ({ ...t, review: 'reviewed' })),
+  }));
+};
 
 const requirement = (id: string, hash = H1) => ({
   projectId: 'demo', requirementId: id, status: 'active', priority: 'high', title: id, description: `${id} description`,
@@ -144,10 +153,22 @@ describe('release create: comparison and affected tests (criteria 2–5)', () =>
     const setCreatedAt = (id: string, createdAt: string) => writeFileSync(releaseFile(id), JSON.stringify({ ...readRelease(id), createdAt }));
     setCreatedAt('v1', '2026-01-01T00:00:00.000Z');
     setCreatedAt('a', '2026-03-01T00:00:00.000Z');
+    finishReviews('a'); // release create needs the previous release's reviews finished (T5, audit B3)
     expect(create('z')).toBe(0);
     expect(readRelease('z').previousReleaseId).toBe('a');
     // a was created after v1, so z compares with a's snapshot: REQ-A is no longer changed.
     expect(classes('z')['REQ-A']).toBe('unchanged');
+  });
+
+  it('refuses the next release while the previous one has pending reviews, and writes nothing (audit B3)', () => {
+    expect(create('v2')).toBe(0);
+    logs = '';
+    expect(create('v3')).toBe(1);
+    expect(logs).toContain('Release refused: finish release review for v2 first');
+    expect(logs).toContain('pending requirements: REQ-A, REQ-B, REQ-C, REQ-D; pending tests: SCN-0001, SCN-0003, SCN-0005');
+    expect(existsSync(releaseFile('v3'))).toBe(false);
+    finishReviews('v2');
+    expect(create('v3')).toBe(0);
   });
 });
 
@@ -170,6 +191,20 @@ describe('release create: refusals (criterion 1)', () => {
     expect(create('v1')).toBe(1);
     expect(logs).toContain('release v1 already exists');
     expect(readFileSync(releaseFile('v1'), 'utf-8')).toBe(before);
+  });
+
+  it('refuses when a requirement of the previous release is missing from the registry, and writes nothing (audit B9)', () => {
+    expect(create('v1')).toBe(0);
+    writeRegistries({ 'REQ-A': requirement('REQ-A'), 'REQ-C': requirement('REQ-C'), 'REQ-E': requirement('REQ-E') }, [H1]);
+    logs = '';
+    expect(create('v2')).toBe(1);
+    expect(logs).toContain('Release refused: requirements of release v1 are missing from the requirement registry: REQ-B, REQ-D');
+    expect(existsSync(releaseFile('v2'))).toBe(false);
+    // A deleted registry file loads as empty and is refused the same way.
+    rmSync(registryPath());
+    expect(create('v2')).toBe(1);
+    expect(logs).toContain('missing from the requirement registry: REQ-A, REQ-B, REQ-C, REQ-D, REQ-E');
+    expect(existsSync(releaseFile('v2'))).toBe(false);
   });
 });
 

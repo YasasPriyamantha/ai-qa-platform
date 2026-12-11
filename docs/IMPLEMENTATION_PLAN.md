@@ -978,6 +978,13 @@ Tasks:
 
 **T4 done (2026-12-11):** a new `integration` job in `.github/workflows/ci.yml` installs both Chromium builds (the runner's and Playwright MCP's) and runs `tests/integration`, T3's test included, one file at a time (DEC-046). It uses no secrets and no AI settings, uploads no artifacts, and can only read the repository. The other jobs are unchanged. Locally on Windows: 8 files and 42 tests passed in about 4 minutes. The first CI run of the job had not been observed when this note was written.
 
+**T5 done (2026-12-11):** release gate correctness (audit B2, B3, B9, B14). `release report` gives FAIL when a baseline test is neither run nor retired (`not run`) and lists it as `NOT RUN:`. `release review --keep` refuses a test whose approved file is missing, as `--retire` does. `release create` refuses, and writes nothing, while the previous release has pending reviews ("finish release review for <previous> first", with the pending requirement and test IDs), or when a requirement of the previous release is missing from the registry. `release report` refuses when the previous release's record is missing. Each finding has a unit test that fails on the old code. The T3 pipeline test passes unchanged.
+
+**Known limitations (T5):**
+- `release create` does not refuse while the previous release still has "needs tests" (the other half of B3): a requirement that is new in one release without a test is `unchanged` in the next, so the next release does not list it; fix LATER.
+- `not run` is found only against the baseline run: an approved test whose file is missing is not reported if it never ran in the baseline (for example in a first release, or one approved after the baseline run); fix LATER.
+- `release create` takes the most recently created *existing* record as the previous release, so if that record was deleted it silently compares with an older one (the `create` side of B14); fix LATER.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -998,7 +1005,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T5 (release gate correctness) → T6 (release run recording) → T7 (small release and proposal fixes) → T8 (one owner for plan files, plus approve fixes).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T6 (release run recording) → T7 (small release and proposal fixes) → T8 (one owner for plan files, plus approve fixes).
 
 ## References
 

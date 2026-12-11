@@ -55,12 +55,29 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
   try {
     const paths = getProjectStoragePaths(workspace);
     const previous = loadReleases(workspace).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1) ?? null;
+    const requirements = loadRequirementRegistry(paths.requirementsRegistryPath).requirements;
+    if (previous) {
+      // The next release must not skip the previous release's decisions (DEC-043 §4; audit B3).
+      const pendingRequirements = previous.comparison.filter((c) => c.review === 'pending').map((c) => c.requirementId);
+      const pendingTests = previous.affectedTests.filter((t) => t.review === 'pending').map((t) => t.scenarioId);
+      if (pendingRequirements.length + pendingTests.length > 0) {
+        return refuse(`Release refused: finish release review for ${previous.releaseId} first`,
+          `pending requirements: ${pendingRequirements.join(', ') || 'none'}; pending tests: ${pendingTests.join(', ') || 'none'}`);
+      }
+      // Import never removes a requirement, so one absent from the registry would go unclassified (audit B9).
+      const inRegistry = new Set(Object.values(requirements).map((r) => r.requirementId));
+      const absent = previous.requirements.map((r) => r.requirementId).filter((id) => !inRegistry.has(id));
+      if (absent.length > 0) {
+        return refuse(`Release refused: requirements of release ${previous.releaseId} are missing from the requirement registry: ${absent.join(', ')}`,
+          `Restore ${paths.requirementsRegistryPath} and try again.`);
+      }
+    }
     record = buildReleaseRecord({
       releaseId: options.releaseId,
       projectId: config.projectId,
       target: { baseUrl: config.baseUrl, environment: config.environment },
       documentRegistry: loadDocumentRegistry(paths.documentsRegistryPath),
-      requirements: loadRequirementRegistry(paths.requirementsRegistryPath).requirements,
+      requirements,
       plans: readPlanFiles(workspace).values(),
       previous,
     });
@@ -134,6 +151,9 @@ export function executeReleaseReviewCommand(options: ReleaseReviewOptions): numb
     for (const set of plans.values()) for (const s of set.scenarios) if (options.ids.includes(s.scenarioId)) originals.set(s.scenarioId, s);
     const notApproved = options.ids.filter((id) => originals.get(id)?.status !== 'approved' || !originals.get(id)?.approval);
     if (notApproved.length > 0) return refuse(`Review refused: not an approved scenario in the plans (retired scenarios are final): ${notApproved.map((id) => `${id} (${originals.get(id)?.status ?? 'not found'})`).join(', ')}`);
+    // A kept test must still exist, or it silently stops running (audit B2).
+    const missing = options.ids.map((id) => join(workspace, originals.get(id)!.approval!.approvedFile)).find((f) => !existsSync(f));
+    if (missing) return refuse(`Review refused: approved file ${missing} is missing`);
   }
   if (options.decision === 'retire') {
     const retiredDir = join(workspace, 'tests', 'retired');
@@ -142,7 +162,6 @@ export function executeReleaseReviewCommand(options: ReleaseReviewOptions): numb
     for (const id of options.ids) {
       const from = join(workspace, originals.get(id)!.approval!.approvedFile);
       const to = join(retiredDir, `${id}.spec.ts`);
-      if (!existsSync(from)) return refuse(`Review refused: approved file ${from} is missing`);
       if (existsSync(to)) return refuse(`Review refused: ${to} already exists and is never overwritten`);
       moves.push({ from, to });
       updates.set(id, { ...originals.get(id)!, status: 'retired', retirement: { reviewer, decidedAt, reason, releaseId: release.releaseId } });
@@ -211,6 +230,11 @@ export function executeReleaseReportCommand(options: ReleaseCreateOptions): numb
   const release = releases.find((r) => r.releaseId === options.releaseId);
   if (!release) return refuse(`Report refused: release ${options.releaseId} does not exist`);
   const previous = releases.find((r) => r.releaseId === release.previousReleaseId) ?? null;
+  if (release.previousReleaseId && !previous) {
+    // Without the baseline every test would count as new (audit B14).
+    return refuse(`Report refused: previous release ${release.previousReleaseId} of release ${release.releaseId} is missing`,
+      `${releasePath(workspace, release.previousReleaseId)} does not exist; restore it and try again.`);
+  }
 
   const report = buildReleaseReport({
     release,
@@ -235,6 +259,7 @@ export function executeReleaseReportCommand(options: ReleaseCreateOptions): numb
     for (const t of report.tests) counts.set(t.classification, (counts.get(t.classification) ?? 0) + 1);
     console.log(`  Tests: ${[...counts].map(([c, n]) => `${n} ${c}`).join(', ') || 'none'}`);
     for (const t of report.tests.filter((x) => x.regression)) console.log(`  REGRESSION: ${t.title}`);
+    for (const t of report.tests.filter((x) => x.classification === 'not run')) console.log(`  NOT RUN: ${t.title}`);
   }
   console.log(`  Pending reviews: ${report.pending.length}; needs tests: ${report.needsTests.length === 0 ? 'none' : report.needsTests.join(', ')}`);
   console.log(`  Result: ${report.passed ? 'PASS' : 'FAIL'} (${report.regressions} regression(s))`);

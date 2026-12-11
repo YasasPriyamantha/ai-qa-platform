@@ -140,6 +140,17 @@ describe('release report: test classifications (criteria 2, 4)', () => {
     expect(report()).toBe(1);
     expect(readFileSync(reportFile('v2'), 'utf-8')).toContain('- SCN-0002 (REQ-B changed): keep or retire the test');
   });
+
+  it('exits 1 and lists the test when a baseline test is neither run nor retired (audit B2)', () => {
+    writeRelease('v1', null, [run('run-v1', [test('SCN-0001.spec.ts', 'passed'), test('SCN-0002.spec.ts', 'passed')])]);
+    // SCN-0002's approved file was lost: the latest run passes without it, and it is not in tests/retired/.
+    writeRelease('v2', 'v1', [run('run-v2', [test('SCN-0001.spec.ts', 'passed')])]);
+    expect(report()).toBe(1);
+    expect(row('SCN-0002.spec.ts')).toContain('| passed | - | not run |');
+    expect(readFileSync(reportFile('v2'), 'utf-8')).toContain('**FAIL**: 0 regression(s), 0 pending review(s), latest run passed; not run: SCN-0002.');
+    expect(logs).toContain('NOT RUN: SCN-0002.spec.ts > checks it');
+    expect(logs).toContain('Result: FAIL (0 regression(s))');
+  });
 });
 
 describe('release report: blocked, missing and baseline runs (criterion 3)', () => {
@@ -188,6 +199,13 @@ describe('release report: blocked, missing and baseline runs (criterion 3)', () 
     expect(readFileSync(reportFile('v2'), 'utf-8')).toContain('## Needs tests\n\nNone.\n');
     expect(logs).toContain('needs tests: none');
     expect(readJson(releaseFile('v2')).needsTests).toEqual(['REQ-D']);
+  });
+
+  it('refuses when the previous release record is missing, instead of reporting no baseline (audit B14)', () => {
+    writeRelease('v2', 'v1', [run('run-v2', [test('SCN-0001.spec.ts', 'passed')])]);
+    expect(report()).toBe(1);
+    expect(logs).toContain('Report refused: previous release v1 of release v2 is missing');
+    expect(existsSync(reportFile('v2'))).toBe(false);
   });
 
   it('refuses an unknown release', () => {
