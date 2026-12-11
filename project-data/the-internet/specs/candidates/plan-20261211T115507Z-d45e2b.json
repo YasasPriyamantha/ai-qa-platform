@@ -1,0 +1,584 @@
+{
+  "schemaVersion": 1,
+  "planId": "plan-20261211T115507Z-d45e2b",
+  "projectId": "the-internet",
+  "status": "generated",
+  "createdAt": "2026-12-11T11:55:07.901Z",
+  "requirementIds": [
+    "INT-001",
+    "INT-002",
+    "INT-003"
+  ],
+  "excluded": [],
+  "explorationIds": [
+    "exp-20261211T115200Z-4e9b73"
+  ],
+  "provider": {
+    "providerId": "openai",
+    "modelId": "gpt-6-luna"
+  },
+  "limits": {
+    "maxScenarios": 20,
+    "maxAiRequests": 1
+  },
+  "usage": {
+    "aiRequests": 1,
+    "inputTokens": 5163,
+    "outputTokens": 2721
+  },
+  "stopReason": "completed",
+  "error": null,
+  "scenarios": [
+    {
+      "title": "Display the login form",
+      "requirementIds": [
+        "INT-001"
+      ],
+      "categories": [
+        "functional",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "medium",
+      "role": null,
+      "preconditions": [],
+      "testData": [],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Login Page"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "INT-001",
+          "quote": "The page at `/login` shows the heading `Login Page`, a field labelled `Username`, a field labelled `Password`, and a button labelled `Login`."
+        }
+      ],
+      "questions": [
+        "The observed login button accessible name is ` Login`, while INT-001 expects a button labelled `Login`. Can the expected button label be matched to an observed accessible name?"
+      ],
+      "scenarioId": "SCN-0001",
+      "requirementVersions": {
+        "INT-001": 1
+      },
+      "status": "validated",
+      "candidateFile": "tests/candidates/SCN-0001.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-11T11:58:45.768Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "132fece8db5d211c97d15635199c11175a541008bb19c169c114164861421104",
+        "runs": [
+          {
+            "runId": "2026-12-11T11-58-47-891Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T11-59-34-573Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T12-00-09-099Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Log in with valid standard credentials",
+      "requirementIds": [
+        "INT-002"
+      ],
+      "categories": [
+        "functional",
+        "end-to-end",
+        "black-box"
+      ],
+      "priority": "critical",
+      "risk": "high",
+      "role": "standard",
+      "preconditions": [],
+      "testData": [
+        "Username: {{credential:standard.username}}",
+        "Password: {{credential:standard.password}}"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:standard.username}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:standard.password}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": " Login"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/secure",
+          "assertion": "url",
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Secure Area"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "You logged into a secure area!",
+          "assertion": "text",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "INT-002",
+          "quote": "After signing in with the account's username and password on `/login`, the application navigates to `/secure` and shows the heading `Secure Area` and the message `You logged into a secure area!`."
+        }
+      ],
+      "questions": [
+        "The observed secure-area message includes a leading `` in the generic element text, while the expected message is `You logged into a secure area!`. Should the assertion use the expected text as written, or is the leading symbol part of the displayed message?"
+      ],
+      "scenarioId": "SCN-0002",
+      "requirementVersions": {
+        "INT-002": 1
+      },
+      "status": "validated",
+      "candidateFile": "tests/candidates/SCN-0002.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-11T11:58:45.768Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "7c97ae55a70e0b631b44f4702ef0c0ca8bbd71227dcc5ff7ec341a7d1e9a9d40",
+        "runs": [
+          {
+            "runId": "2026-12-11T11-58-47-891Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T11-59-34-573Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T12-00-09-099Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Reject a valid username with a wrong password",
+      "requirementIds": [
+        "INT-002"
+      ],
+      "categories": [
+        "functional",
+        "black-box",
+        "regression"
+      ],
+      "priority": "critical",
+      "risk": "high",
+      "role": null,
+      "preconditions": [],
+      "testData": [
+        "Username: {{credential:standard.username}}",
+        "Password: wrong-password"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:standard.username}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "wrong-password",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": " Login"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/login",
+          "assertion": "url",
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "Your password is invalid!",
+          "assertion": "text",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "INT-002",
+          "quote": "Wrong password: signing in with the account's username and the password `wrong-password` is prevented, the page remains at `/login`, and the message `Your password is invalid!` is shown."
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0003",
+      "requirementVersions": {
+        "INT-002": 1
+      },
+      "status": "validated",
+      "candidateFile": "tests/candidates/SCN-0003.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-11T11:58:45.768Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "28868c71bea87cb02467a683ddce762ce82550ed224d00ceab60a6969a660d67",
+        "runs": [
+          {
+            "runId": "2026-12-11T11-58-47-891Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T11-59-34-573Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T12-00-09-099Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Reject an unknown username",
+      "requirementIds": [
+        "INT-002"
+      ],
+      "categories": [
+        "functional",
+        "black-box",
+        "regression"
+      ],
+      "priority": "critical",
+      "risk": "high",
+      "role": null,
+      "preconditions": [],
+      "testData": [
+        "Username: unknown-user",
+        "Password: wrong-password"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "unknown-user",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "wrong-password",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": " Login"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/login",
+          "assertion": "url",
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "Your username is invalid!",
+          "assertion": "text",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "INT-002",
+          "quote": "Unknown username: signing in with the username `unknown-user` and the password `wrong-password` is prevented, the page remains at `/login`, and the message `Your username is invalid!` is shown."
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0004",
+      "requirementVersions": {
+        "INT-002": 1
+      },
+      "status": "validated",
+      "candidateFile": "tests/candidates/SCN-0004.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-11T11:58:45.768Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "8228d4a2e964851ac3ab3fa771741958647b4416998f11bfcf7a86232ccb25c0",
+        "runs": [
+          {
+            "runId": "2026-12-11T11-58-47-891Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T11-59-34-573Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T12-00-09-099Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Log out of the secure area",
+      "requirementIds": [
+        "INT-003"
+      ],
+      "categories": [
+        "functional",
+        "end-to-end",
+        "black-box",
+        "regression"
+      ],
+      "priority": "high",
+      "risk": "high",
+      "role": "standard",
+      "preconditions": [],
+      "testData": [
+        "Username: {{credential:standard.username}}",
+        "Password: {{credential:standard.password}}"
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:standard.username}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:standard.password}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": " Login"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "link",
+            "name": "Logout"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/login",
+          "assertion": "url",
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "You logged out of the secure area!",
+          "assertion": "text",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "INT-003",
+          "quote": "After signing in, when the user clicks `Logout` on `/secure`, the application navigates to `/login` and shows the message `You logged out of the secure area!`."
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0005",
+      "requirementVersions": {
+        "INT-003": 1
+      },
+      "status": "validated",
+      "candidateFile": "tests/candidates/SCN-0005.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-11T11:58:45.768Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "8dd6a7b05ee7f7ef30b8c68c449a0a0c138a4294df4f4d1b78ba9da97c8c88f6",
+        "runs": [
+          {
+            "runId": "2026-12-11T11-58-47-891Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T11-59-34-573Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-11T12-00-09-099Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      }
+    }
+  ],
+  "rejected": [],
+  "notCovered": [],
+  "conflicts": [],
+  "questions": []
+}
