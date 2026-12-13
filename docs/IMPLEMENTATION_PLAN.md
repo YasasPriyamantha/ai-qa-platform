@@ -1035,6 +1035,13 @@ Tasks:
 - An oversized request to the demo app now gets a closed connection (the client sees a socket error), not the 400 page; accepted, since only a broken or hostile client sends one.
 - Two unit tests still write into the repository and delete their folders afterwards: `tests/unit/test-execution/run-id.test.ts` (`test-temp-run-id/`) and `tests/unit/model-providers/budget.test.ts` (`tests/fixtures/budget-config-*`); move them to `os.tmpdir()` before the close review (T18).
 
+**T9d done (2026-12-13):** line endings stay the same on every computer. A new `.gitattributes` stores and checks out text files as LF on every OS (`* text=auto eol=lf`) and keeps `project-data/` byte for byte (`project-data/** -text`), because document copies are named by the hash of their exact bytes and plans record the hashes of requirement documents and candidate tests. No code changed: the platform still hashes exact bytes, and the index did not change (all tracked files are still stored as LF). A clone of the T9c commit with `core.autocrlf=true` wrote CR bytes into 326 of its 327 files, and 0 of 8 document copies, 0 of 4 requirement documents and 0 of 27 candidates matched their recorded hashes; the same clone checked out with the new `.gitattributes` had no file with a CR byte, and 8/8, 4/4 and 27/27 matched. In that clone a CRLF file added under `project-data/` was stored with its CRLF bytes, and one added under `src/` was stored as LF.
+
+**Known limitations (T9d):**
+- Existing working folders keep their old CRLF copies, and `git status` does not list them. Run this once in every existing working folder, right after committing .gitattributes and before any other `git add`: `git rm --cached -r -q .` then `git reset --hard`. It rewrites every tracked file from the commit (ignored files such as `.env` and untracked files are not touched). It discards every uncommitted change, staged or not, so commit first, naming the files (`git add .gitattributes docs/IMPLEMENTATION_PLAN.md docs/PHASE_8_PLAN.md`), not with `git add -A`, which could stage an old CRLF copy under project-data/ with its CRLF bytes. If `git reset --hard` fails (for example a file in use on Windows), the index may be left empty: close the program and run `git reset --hard` again before any other Git command. Until this is done, a later `git add` of an old CRLF copy under project-data/ stores its CRLF bytes.
+- Files under project-data/ are not normalized by Git. A platform-written file committed with CRLF by mistake keeps its CRLF bytes and breaks its hash. Check with `git ls-files --eol project-data | Select-String 'i/crlf'`: only requirement documents and their copies in documents/sources/ may be listed.
+- A requirement document saved with CRLF keeps its CRLF bytes in Git, so its hash is the same on every OS; saving it later with LF creates a new document version.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1055,7 +1062,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T9d (line endings: generated files keep LF on every OS).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T10 (provider from config, no global adapter registry, A3, `ai-check` uses `loadAiSetup`).
 
 ## References
 

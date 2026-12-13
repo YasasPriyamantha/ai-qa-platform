@@ -1,0 +1,7 @@
+# Text files are stored and checked out with LF on every OS, so a Windows
+# checkout has the same bytes as Linux and CI.
+* text=auto eol=lf
+# Project data is stored and checked out byte for byte: document copies are
+# named by the hash of their exact bytes, and plans record the hashes of
+# requirement documents and candidate tests.
+project-data/** -text
