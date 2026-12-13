@@ -6,11 +6,13 @@
  *
  * IMPORTANT: Tests only delete run directories they created, not entire artifacts folders.
  * This preserves historical runs and other test runs from being accidentally deleted.
+ * The fixture projects run from a copy under os.tmpdir(), so the tests write nothing into the repository.
  */
 
-import { describe, it, expect, afterEach } from 'vitest';
-import { existsSync, rmSync, readdirSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { describe, it, expect, afterEach, beforeAll, afterAll } from 'vitest';
+import { existsSync, rmSync, readdirSync, mkdirSync, writeFileSync, readFileSync, mkdtempSync, symlinkSync, cpSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { runPlaywrightTests } from '../../../src/test-execution/runner.js';
 import { loadProjectConfig } from '../../../src/projects/loader.js';
 
@@ -26,7 +28,25 @@ const HANGING_RUNNER_TIMEOUT = 30000;
 const HANGING_TEST_TIMEOUT = 60000;
 
 describe('runPlaywrightTests', () => {
-  const fixturesBase = resolve(process.cwd(), 'tests/fixtures/runner-projects');
+  let tempRoot: string;
+  let fixturesBase: string;
+
+  // Copy the fixture projects without their artifacts folders, and link the repository's node_modules
+  // so their specs can import @playwright/test (a junction on Windows needs no admin rights).
+  beforeAll(() => {
+    tempRoot = mkdtempSync(join(tmpdir(), 'qa-runner-test-'));
+    symlinkSync(resolve(process.cwd(), 'node_modules'), join(tempRoot, 'node_modules'), 'junction');
+    fixturesBase = join(tempRoot, 'runner-projects');
+    cpSync(resolve(process.cwd(), 'tests/fixtures/runner-projects'), fixturesBase, {
+      recursive: true,
+      filter: (p) => basename(p) !== 'artifacts',
+    });
+  });
+
+  // On Windows, browser processes may still hold files for a moment.
+  afterAll(() => {
+    rmSync(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  });
 
   // Track run directories created by each test for targeted cleanup
   const createdRunDirectories: string[] = [];
@@ -54,6 +74,7 @@ describe('runPlaywrightTests', () => {
     expect(result.runId).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z/);
     expect(result.projectId).toBe('fixture-passing');
     expect(result.runDirectory).toContain(result.runId);
+    expect(result.runDirectory.startsWith(tempRoot)).toBe(true);
 
     // Verify run directory was created
     expect(existsSync(result.runDirectory)).toBe(true);

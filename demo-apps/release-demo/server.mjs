@@ -73,7 +73,11 @@ export function createDemoHandler(version) {
       req.setEncoding('utf-8');
       req.on('data', (chunk) => {
         body += chunk;
-        if (body.length > MAX_BODY_BYTES) reject(new Error('Request body too large'));
+        if (body.length > MAX_BODY_BYTES) {
+          // Stop reading: destroying the request closes the connection, so the rest of the body is never read.
+          reject(new Error('Request body too large'));
+          req.destroy();
+        }
       });
       req.on('end', () => resolve(new URLSearchParams(body)));
       req.on('error', reject);

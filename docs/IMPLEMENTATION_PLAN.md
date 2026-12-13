@@ -1029,6 +1029,12 @@ Tasks:
 - `.env` and `config/` are read from the platform folder. If the platform is ever installed as a package for other users, where their settings live must be decided (Phase 10).
 - Four unused defaults still depend on the current folder: `parseEnvFile`'s default path, `loadProvidersConfig`'s default, `createSecretResolutionContext(options = {})` and `DEFAULT_LEDGER_PATH`. Nothing calls them with the default; remove them with the dead code (T14, T15).
 
+**T9c done (2026-12-13):** CI token, demo app request limit and runner test writes (audit A11, A17, AGENTS rule 7). `ci.yml` has a top-level `permissions: contents: read` (the integration job's own block is gone), and every `actions/checkout` step sets `persist-credentials: false`, so the token is not kept for `npm ci` scripts and the Playwright tests; a green CI run on the pushed commit is still to be confirmed. The Release Demo's `readForm` destroys the request once the body passes `MAX_BODY_BYTES`, so the rest of an oversized upload is never read; the new demo app test fails on the old code, where the server read all 20,971,582 bytes. `runner.test.ts` runs the fixture projects from a copy under `os.tmpdir()` (without their `artifacts/` folders, with a `node_modules` junction), so it writes nothing under `tests/fixtures`.
+
+**Known limitations (T9c):**
+- An oversized request to the demo app now gets a closed connection (the client sees a socket error), not the 400 page; accepted, since only a broken or hostile client sends one.
+- Two unit tests still write into the repository and delete their folders afterwards: `tests/unit/test-execution/run-id.test.ts` (`test-temp-run-id/`) and `tests/unit/model-providers/budget.test.ts` (`tests/fixtures/budget-config-*`); move them to `os.tmpdir()` before the close review (T18).
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1049,7 +1055,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T9c (CI permissions, demo app limit, runner test writes, line endings).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T9d (line endings: generated files keep LF on every OS).
 
 ## References
 

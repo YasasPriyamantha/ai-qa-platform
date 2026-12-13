@@ -4,7 +4,7 @@
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createServer, type Server, type RequestListener } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadProject } from '../../../src/projects/service.js';
@@ -99,6 +99,47 @@ describe('Release Demo V1 server', () => {
     const cookie = await signIn();
     expect(await (await fetch(base + '/tasks.html', { headers: { cookie } })).text()).not.toContain('Sign out');
     expect((await post('/signout', {}, cookie)).status).toBe(404);
+  });
+
+  it('stops reading a request body over the size limit (A17)', { timeout: 15_000 }, async () => {
+    const { createDemoHandler } = (await import(serverModuleUrl)) as {
+      createDemoHandler: (version: string) => RequestListener;
+    };
+    const handler = createDemoHandler('v1');
+    let onClose!: (state: { bytesRead: number; complete: boolean }) => void;
+    const closed = new Promise<{ bytesRead: number; complete: boolean }>((resolve) => (onClose = resolve));
+    // Keep the server-side request, and read its state when it closes.
+    const bigServer = createServer((req, res) => {
+      req.once('close', () => onClose({ bytesRead: req.socket.bytesRead, complete: req.complete }));
+      handler(req, res);
+    });
+    await new Promise<void>((resolve) => bigServer.listen(0, '127.0.0.1', resolve));
+    // A raw socket keeps sending the 20 MB body until the connection closes (the client may see ECONNRESET).
+    const socket = connect((bigServer.address() as AddressInfo).port, '127.0.0.1');
+    socket.on('error', () => {});
+    const socketClosed = new Promise((resolve) => socket.once('close', resolve));
+    const sender = (async () => {
+      socket.write('POST / HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 20971520\r\n\r\n');
+      const chunk = Buffer.alloc(65_536, 'a');
+      for (let sent = 0; sent < 20_971_520 && !socket.destroyed; sent += chunk.length) {
+        if (!socket.write(chunk)) await Promise.race([new Promise((resolve) => socket.once('drain', resolve)), socketClosed]);
+      }
+    })();
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('the server-side request did not close within 10 s')), 10_000);
+      });
+      const state = await Promise.race([closed, timeout]);
+      expect(state.bytesRead).toBeLessThan(1_000_000);
+      expect(state.complete).toBe(false);
+    } finally {
+      clearTimeout(timer);
+      socket.destroy();
+      await sender;
+      bigServer.closeAllConnections();
+      await new Promise((resolve) => bigServer.close(resolve));
+    }
   });
 });
 
