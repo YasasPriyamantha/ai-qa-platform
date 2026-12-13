@@ -137,6 +137,18 @@ export class SecureSecretStore {
 }
 
 /**
+ * A frozen copy of parsed `.env` values that reads the same (`values[name]`)
+ * but shows only the variable names in JSON.stringify and util.inspect (audit A12).
+ */
+export function hideEnvValues(values: Readonly<Record<string, string>>): Readonly<Record<string, string>> {
+  const names = Object.keys(values);
+  return Object.freeze(Object.defineProperties({ ...values }, {
+    toJSON: { value: () => Object.fromEntries(names.map((name) => [name, REDACTED])) },
+    [customInspect]: { value: () => `EnvValues { names: [${names.join(', ')}], values: ${REDACTED} }` },
+  }));
+}
+
+/**
  * Create a secure secret store from a plain Map.
  * Used during secret resolution to convert the working Map to secure storage.
  */

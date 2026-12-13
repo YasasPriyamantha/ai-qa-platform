@@ -82,6 +82,10 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
     runnable.clear();
   }
 
+  // Credential values, in any escaped or encoded form, never reach the record or the console, even inside an error message.
+  const forms = credentialForms(Object.values(credentials));
+  const redact = (text: string | null) => (text === null ? text : forms.reduce((t, form) => t.split(form).join('***'), text));
+
   // Three separate executions, one Playwright process each for all runnable candidates (§3.4).
   const executions: Execution[] = [];
   const runDirectories: string[] = [];
@@ -99,15 +103,12 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
       console.log(`  Execution ${n}/${VALIDATION_RUNS}: ${result.runStatus} (${metadata.runDirectory})`);
     } catch (err) {
       executions.push({ runId: `execution-${n}-not-started`, runStatus: 'infrastructure_error', message: (err as Error).message, tests: [] });
-      console.log(`  Execution ${n}/${VALIDATION_RUNS}: could not start: ${(err as Error).message}`);
+      console.log(`  Execution ${n}/${VALIDATION_RUNS}: could not start: ${redact((err as Error).message)}`);
     }
     // A target that went down during this execution makes it untrustworthy (blocked), not a test failure (B8).
     const down = await checkTargetReachable(config.baseUrl);
     if (down) executions[executions.length - 1] = { ...executions[executions.length - 1], runStatus: 'infrastructure_error', message: down };
   }
-  // Credential values, in any escaped or encoded form, never reach the record or the console, even inside an error message.
-  const forms = credentialForms(Object.values(credentials));
-  const redact = (text: string | null) => (text === null ? text : forms.reduce((t, form) => t.split(form).join('***'), text));
   for (const [scenarioId, { file, sha256 }] of runnable) {
     const verdict = decideVerdict(file, executions);
     results.set(scenarioId, { validatedAt: now, ...verdict, reason: redact(verdict.reason), candidateSha256: sha256 });

@@ -22,7 +22,7 @@ import type {
 } from './types.js';
 import { parseEnvFile, isAiEnabled, getEnvSecret, checkLegacyGenericKey, AI_ENABLED_VAR } from './env-parser.js';
 import { loadProvidersConfig, getRegisteredKeyVarNames } from './config-loader.js';
-import { SecureSecretStore } from './secure-store.js';
+import { SecureSecretStore, hideEnvValues } from './secure-store.js';
 
 /**
  * Create a full secret resolution context.
@@ -88,7 +88,7 @@ export function createSecretResolutionContext(options: {
   }
 
   return {
-    envFile,
+    envFile: { ...envFile, values: hideEnvValues(envFile.values) },
     enablement,
     providerConfig,
     secrets,

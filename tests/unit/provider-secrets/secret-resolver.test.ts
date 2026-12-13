@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { inspect } from 'node:util';
 import {
   createSecretResolutionContext,
   resolveProviderSecret,
@@ -185,6 +186,21 @@ describe('createSecretResolutionContext', () => {
       expect(context.registeredKeyVars).toContain('OPENAI_API_KEY');
       expect(context.registeredKeyVars).toContain('ANTHROPIC_API_KEY');
       expect(context.registeredKeyVars).toContain('GEMINI_API_KEY');
+    });
+  });
+
+  describe('.env values hidden when printed (audit A12)', () => {
+    it('shows no .env value in inspect or JSON.stringify, and still returns each value by name', () => {
+      writeEnv('AI_ENABLED=true\nOPENAI_API_KEY=sk-test-T9A-SENTINEL\nSITE_PASSWORD=T9A-PASSWORD-SENTINEL\n');
+      writeConfig({ version: '1.0', providers: [{ providerId: 'openai', adapterType: 'openai-responses', defaultModelId: 'm', apiKeyEnvVar: 'OPENAI_API_KEY', enabled: true }] });
+      const context = createSecretResolutionContext({ envFilePath: envPath, providerConfigPath: configPath });
+
+      for (const printed of [inspect(context, { depth: null }), JSON.stringify(context)]) {
+        expect(printed).not.toContain('sk-test-T9A-SENTINEL');
+        expect(printed).not.toContain('T9A-PASSWORD-SENTINEL');
+      }
+      expect(context.envFile.values.OPENAI_API_KEY).toBe('sk-test-T9A-SENTINEL');
+      expect(context.envFile.values.SITE_PASSWORD).toBe('T9A-PASSWORD-SENTINEL');
     });
   });
 });

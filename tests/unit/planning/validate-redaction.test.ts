@@ -92,4 +92,21 @@ describe('validate: credential redaction (Task S2)', () => {
     expect(logs).not.toContain(CODE_ECHO);
     expect(logs).not.toContain(PASSWORD);
   });
+
+  it('prints and stores a "could not start" error without the credential or its URL-encoded form (Task T9a)', async () => {
+    const encoded = encodeURIComponent(PASSWORD);
+    vi.mocked(checkTargetReachable).mockResolvedValue(null);
+    vi.mocked(runPlaywrightTests).mockRejectedValue(new Error(`spawn failed for ${PASSWORD} at /login?p=${encoded}`));
+
+    expect(await executeValidateCommand({ configPath, planId: 'plan-s2', rootDir: root })).toBe(1);
+
+    const plan = readFileSync(planPath, 'utf-8');
+    const reason: string = JSON.parse(plan).scenarios[0].validation.reason;
+    expect(logs).toContain('Execution 1/3: could not start: spawn failed for *** at /login?p=***');
+    for (const text of [logs, plan, reason]) {
+      expect(text).toContain('***');
+      expect(text).not.toContain(PASSWORD);
+      expect(text).not.toContain(encoded);
+    }
+  });
 });

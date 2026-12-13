@@ -42,12 +42,15 @@ function allowedOrigins(allowedDomains: readonly string[]): string {
  * profile, bundled Chromium, no image responses, allowed origins, and the
  * output directory, which is also the server's working directory (its file
  * access root).
+ * The server reads `PLAYWRIGHT_MCP_*` variables as settings (for example a CDP
+ * endpoint or an init script), so none is inherited, in any case (audit A6).
  */
 export function buildPlaywrightMcpLaunch(options: {
   readonly allowedDomains: readonly string[];
   readonly outputDir: string;
   readonly baseEnv: NodeJS.ProcessEnv;
 }): StdioLaunch {
+  const baseEnv = Object.fromEntries(Object.entries(options.baseEnv).filter(([name]) => !/^PLAYWRIGHT_MCP_/i.test(name)));
   return {
     command: process.execPath,
     args: [
@@ -59,7 +62,7 @@ export function buildPlaywrightMcpLaunch(options: {
       '--allowed-origins', allowedOrigins(options.allowedDomains),
       '--output-dir', options.outputDir,
     ],
-    env: createFilteredChildEnv({ baseEnv: options.baseEnv }),
+    env: createFilteredChildEnv({ baseEnv }),
     cwd: options.outputDir,
   };
 }

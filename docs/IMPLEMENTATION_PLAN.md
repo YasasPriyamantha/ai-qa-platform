@@ -944,7 +944,7 @@ Tasks:
 **Status: Phase 7.5 closed after S7 (2026-12-11); S8 moved to Phase 8 as T2; S9 and S10 dropped (DEC-045).** S0 done (DEC-044, commit `fcb1b00`). S1 done (`docs/demo/`, 2026-12-02). S2 done (commit `61ebf18`). S3 done (commit `cbfddca`). S4 done (2026-12-02; the CI artifacts are checked on the next CI run). S5 done (2026-12-02). S5b done (2026-12-02; case-sensitive text checks). S6 done (2026-12-02). S7 done (2026-12-02; target down during `validate` gives `blocked`).
 
 **Known limitations (S2):**
-- `validate` prints an unredacted error when Playwright cannot start (`src/cli/validate-command.ts:104`); fix in Part B.
+- `validate` prints an unredacted error when Playwright cannot start (`src/cli/validate-command.ts:104`); fix in Part B. (fixed in T9a)
 - Control-character escapes (`\xNN`) and YAML single-quoted strings (`''`) are not among the redacted forms; fix in Part B.
 - A hard kill or crash leaves the MCP output folder in the OS temp folder (outside the project); accepted.
 
@@ -1017,6 +1017,12 @@ Tasks:
 **Known limitations (T8b):**
 - `approve`, like `validate`, does not rerun `generate`'s forbidden-pattern and TypeScript checks (out of scope for T8b). The render check narrows the gap to a hand-edited plan whose new rendering would fail those checks, with a candidate written by hand to match that rendering.
 
+**T9a done (2026-12-13):** three secret leaks closed (audit A6, A12, and the S2 "cannot start" line). `buildPlaywrightMcpLaunch` drops every inherited variable whose name starts with `PLAYWRIGHT_MCP_`, in any case, before the provider-key filter, so a Playwright MCP setup in the user's shell or IDE (for example `PLAYWRIGHT_MCP_CDP_ENDPOINT` or `PLAYWRIGHT_MCP_INIT_SCRIPT`) can no longer make exploration attach to their real, logged-in browser; other variables, such as `PATH` and `PLAYWRIGHT_BROWSERS_PATH`, are kept. `createSecretResolutionContext` puts a frozen copy of the `.env` values into the context (`hideEnvValues`, next to `SecureSecretStore`): `values[name]` reads the same, so `ai-check`, `explore` and `loadAiSetup` are unchanged, but `JSON.stringify` and `util.inspect` show only the variable names; the `AI_ENABLED` value stays in `enablement.rawValue`. `validate` redacts its `could not start` console line with the same credential forms as the stored reasons. Each change has a unit test that fails on the old code (for the `validate` test only on the console line: the plan record was already redacted). The real-server MCP integration tests pass.
+
+**Known limitations (T9a):**
+- `parseEnvFile`'s own result, which `run`, `generate` and `validate` read directly for role credentials (`src/cli/run-command.ts`, `src/cli/generate-command.ts`), is still plain data; none of them prints it; accepted.
+- A copy made by spreading or iterating the context's `envFile.values` (`{ ...values }`, `Object.entries`) shows the values again, because code that reads them must keep working; accepted.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1037,7 +1043,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T9 (CI and process hygiene).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T9b (A16: platform files come from the platform folder).
 
 ## References
 

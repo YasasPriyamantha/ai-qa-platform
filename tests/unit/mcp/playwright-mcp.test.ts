@@ -52,4 +52,19 @@ describe('buildPlaywrightMcpLaunch', () => {
     expect(launch.env).toEqual({ PATH: '/usr/bin' });
     expect(JSON.stringify(launch)).not.toContain('sentinel');
   });
+
+  it('drops inherited PLAYWRIGHT_MCP_* settings in any case and keeps other variables (audit A6)', () => {
+    const launch = buildPlaywrightMcpLaunch({
+      allowedDomains: ['www.saucedemo.com'],
+      outputDir,
+      baseEnv: {
+        PLAYWRIGHT_MCP_INIT_SCRIPT: '/home/user/init.js',
+        playwright_mcp_cdp_endpoint: 'http://localhost:9222',
+        PLAYWRIGHT_BROWSERS_PATH: '/browsers',
+        PATH: '/usr/bin',
+      },
+    });
+
+    expect(launch.env).toEqual({ PLAYWRIGHT_BROWSERS_PATH: '/browsers', PATH: '/usr/bin' });
+  });
 });
