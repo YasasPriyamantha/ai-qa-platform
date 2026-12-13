@@ -11,10 +11,9 @@
  * are never reused.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import {
   countRunRequest,
   createInitialBudgetState,
@@ -28,9 +27,9 @@ import {
 import type { SecretResolutionContext } from '../provider-secrets/index.js';
 import type { RequirementWithHistory } from '../requirements/index.js';
 import { explorationDirectory, OBSERVATION_RECORD_SCHEMA_VERSION, type ObservationRecord } from '../exploration/record.js';
+import { listPlans, planPath, savePlan, type PlanFolders } from './plan-store.js';
 import {
   SCENARIO_PLAN_SCHEMA,
-  SCENARIO_SET,
   SCENARIO_SET_SCHEMA_VERSION,
   type PlannedScenario,
   type ScenarioSet,
@@ -134,15 +133,10 @@ function planMessage(requirements: readonly RequirementWithHistory[], observatio
 }
 
 /** Highest scenario number in existing plan files and candidate file names (IDs are never reused, §4). */
-function lastScenarioNumber(projectWorkspace: string): number {
+function lastScenarioNumber(folders: PlanFolders): number {
   const numbers: number[] = [];
-  const plans = join(projectWorkspace, 'specs', 'candidates');
-  for (const file of existsSync(plans) ? readdirSync(plans).filter((f) => f.endsWith('.json')) : []) {
-    const parsed = SCENARIO_SET.safeParse(JSON.parse(readFileSync(join(plans, file), 'utf-8')));
-    if (!parsed.success) throw new Error(`Cannot read existing plan ${file}; scenario IDs cannot be allocated safely.`);
-    numbers.push(...parsed.data.scenarios.map((s) => Number(s.scenarioId.slice(4))));
-  }
-  const candidates = join(projectWorkspace, 'tests', 'candidates');
+  for (const set of listPlans(folders).values()) numbers.push(...set.scenarios.map((s) => Number(s.scenarioId.slice(4))));
+  const candidates = join(folders.projectWorkspace, 'tests', 'candidates');
   for (const file of existsSync(candidates) ? readdirSync(candidates) : []) {
     const match = /^SCN-(\d+)\.spec\.ts$/.exec(file);
     if (match) numbers.push(Number(match[1]));
@@ -190,6 +184,8 @@ function checkScenario(
 export interface PlanOptions {
   readonly projectId: string;
   readonly projectWorkspace: string;
+  /** The project's absolute test folder; existing plans' approved paths are checked against it. */
+  readonly resolvedTestDirectory: string;
   /** Active, resolved requirements to plan. */
   readonly requirements: readonly RequirementWithHistory[];
   readonly excluded: ScenarioSet['excluded'];
@@ -206,7 +202,7 @@ export interface PlanOptions {
 export async function planScenarios(options: PlanOptions, now: Date = new Date()): Promise<{ set: ScenarioSet; path: string }> {
   const { budgetConfig, requirements } = options;
   const planned = new Map(requirements.map((r) => [r.requirementId, r]));
-  const firstNumber = lastScenarioNumber(options.projectWorkspace) + 1;
+  const firstNumber = lastScenarioNumber(options) + 1;
   const maxOutputTokens = budgetConfig.maxOutputTokensPerRequest;
 
   globalAdapterRegistry.register(options.adapter);
@@ -278,10 +274,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     conflicts,
     questions,
   };
-  const dir = join(options.projectWorkspace, 'specs', 'candidates');
-  mkdirSync(dir, { recursive: true });
-  const path = join(dir, `${set.planId}.json`);
-  const written = atomicWriteRegistry(path, SCENARIO_SET.parse(set));
-  if (!written.success) throw written.error ?? new Error(`Cannot write ${path}`);
+  const path = planPath(options.projectWorkspace, set.planId);
+  savePlan(path, set);
   return { set, path };
 }

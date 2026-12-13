@@ -1006,6 +1006,12 @@ Tasks:
 **Known limitations (T7b):**
 - `requirements propose` on a changed document still makes the new version current, so requirements accepted from an earlier version of that document show as `missing, pending confirmation` at the next `release create`, and their tests are flagged as affected; a failure in one of those tests is then reported as 'affected by requirement change', not as a regression (audit B1, `propose` part). The plan's one-line fix ('propose must not advance the document version') does not work: `requirements propose` needs the new version in `documents.json` for its source check, and a requirement accepted from it would then be the one classified `missing`. The real question is what `missing` means for requirements from AI proposals, which cannot be found in a changed document automatically. Moved to Phase 9 item 1.
 
+**T8a done (2026-12-13):** one owner for plan files, paths from the scenario ID, all-or-nothing plan saving (audit C maintainability item 1, the first half of A7, B4). `src/planning/plan-store.ts` is now the only code that reads or writes `specs/candidates/<plan-id>.json`; `plan`, `generate`, `validate`, `approve`, `reject` and the `release` commands all go through it, and the release code no longer imports plan functions from a CLI file. A scenario's candidate file is always `tests/candidates/<scenarioId>.spec.ts` and its approved file `<testDirectory>/<scenarioId>.spec.ts`; `approve`, `validate` and `release review --keep/--retire` use these derived paths, and a plan whose recorded `candidateFile` or `approval.approvedFile` differs is refused when it is loaded, naming the plan file, the scenario and both paths, so a damaged or hand-edited plan can no longer make `release review --retire` move a file outside the project or `approve` copy another file. Retired scenarios keep their recorded approved path. All 8 committed plans still load. Saving several plans is all or nothing: when one write fails, the plans already written are written back as loaded, so a failed `approve` no longer leaves an `approved` record without its file and can be run again. If a write-back fails too, `approve` keeps that scenario's approved file and `release review` keeps that scenario's file in `tests/retired/`, and the message names the plan and the file. `release review` now rewrites plans in its undo only when the plans were saved and the release record write failed. Each change has a unit test that fails on the old code. The T3 pipeline test passes unchanged.
+
+**Known limitations (T8a):**
+- Changing `testDirectory` after tests were approved makes every command that loads plans refuse until it is set back, because the recorded approved paths no longer match; there is no command to move the approved folder. Accepted; revisit in T11 if projects need to move their test folder.
+- Undo steps that touch test files (`approve` removing a file it wrote, `release review` moving a file back) still end with a raw error if the file system refuses; only failed plan write-backs are reported. Fix LATER.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1026,7 +1032,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T8 (one owner for plan files, plus approve fixes).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T8b (approve re-renders the candidate and reads it once, reviewer names refuse U+2028/U+2029).
 
 ## References
 

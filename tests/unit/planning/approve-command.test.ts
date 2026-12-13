@@ -11,6 +11,20 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+
+// Lets a test make the n-th atomic write (counted from 1 since the last reset) fail (T8a, B4).
+const failWrite = vi.hoisted(() => ({ failCalls: [] as number[], calls: [] as string[] }));
+vi.mock('../../../src/documents/atomic-fs.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../src/documents/atomic-fs.js')>();
+  return {
+    ...actual,
+    atomicWriteRegistry: ((path: string, data: unknown) => {
+      failWrite.calls.push(path);
+      return failWrite.failCalls.includes(failWrite.calls.length) ? { success: false, error: new Error('disk full') } : actual.atomicWriteRegistry(path, data);
+    }) as typeof actual.atomicWriteRegistry,
+  };
+});
+
 import { executeGenerateCommand } from '../../../src/cli/generate-command.js';
 import { executeApproveCommand, executeRejectCommand } from '../../../src/cli/approve-command.js';
 import { executeValidateCommand } from '../../../src/cli/validate-command.js';
@@ -79,6 +93,8 @@ beforeEach(() => {
   logs = '';
   vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
   vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
+  failWrite.failCalls = [];
+  failWrite.calls = [];
   expect(executeGenerateCommand({ configPath, planId: 'plan-v3', replace: false, rootDir: root })).toBe(0);
   markValidated(['SCN-0001', 'SCN-0002']);
 });
@@ -177,6 +193,70 @@ describe('approve: promotion and record (criteria 1, 3, 4)', { timeout: 60_000 }
       expect(logs).toContain('already decided');
     }
     expect(Object.keys(approvedFolder()).sort()).toEqual(['SCN-0001.spec.ts', 'smoke.spec.ts']);
+  });
+});
+
+describe('approve: paths from the scenario ID, all-or-nothing plan saving (T8a: A7, B4)', { timeout: 30_000 }, () => {
+  const secondPlanPath = () => join(workspace, 'specs', 'candidates', 'plan-v3b.json');
+  /** SCN-0001 stays in plan-v3; SCN-0002 moves to plan-v3b. */
+  function splitPlan(): void {
+    const plan = readPlan();
+    writeFileSync(planPath(), JSON.stringify({ ...plan, scenarios: [plan.scenarios[0]] }));
+    writeFileSync(secondPlanPath(), JSON.stringify({ ...plan, planId: 'plan-v3b', scenarios: [plan.scenarios[1]] }));
+  }
+  const scenarioIn = (path: string) => JSON.parse(readFileSync(path, 'utf-8')).scenarios[0];
+  const idIn = (path: string) => (path === planPath() ? 'SCN-0001' : 'SCN-0002');
+
+  it('refuses a validated scenario whose candidateFile points to another file, and copies nothing', () => {
+    const other = join(root, 'outside', 'other.spec.ts');
+    mkdirSync(join(root, 'outside'));
+    writeFileSync(other, "// not this scenario's candidate\nconsole.log('copied');\n");
+    const plan = readPlan();
+    plan.scenarios[0].candidateFile = '../outside/other.spec.ts';
+    plan.scenarios[0].validation.candidateSha256 = sha(other);
+    writeFileSync(planPath(), JSON.stringify(plan));
+    expect(approve()).toBe(1);
+    expect(logs).toContain(`plan file ${planPath()}: scenario SCN-0001 records candidateFile "../outside/other.spec.ts", but the expected path is "tests/candidates/SCN-0001.spec.ts"`);
+    expect(approvedFolder()).toEqual({ 'smoke.spec.ts': '// hand-written smoke test\n' });
+    expect(readPlan().scenarios[0].status).toBe('validated');
+  });
+
+  it('writes the first plan back and removes every approved file when the second plan write fails; a second approve then succeeds', () => {
+    splitPlan();
+    failWrite.calls = [];
+    failWrite.failCalls = [2];
+    expect(approve(['SCN-0001', 'SCN-0002'])).toBe(1);
+    expect(logs).toContain('No approved file was kept.');
+    expect(approvedFolder()).toEqual({ 'smoke.spec.ts': '// hand-written smoke test\n' });
+    for (const path of [planPath(), secondPlanPath()]) {
+      expect(scenarioIn(path).status).toBe('validated');
+      expect(scenarioIn(path).approval).toBeUndefined();
+    }
+    // Write 1 is the first plan, write 2 the second (fails), write 3 the first plan written back.
+    expect(failWrite.calls).toHaveLength(3);
+    expect(failWrite.calls[2]).toBe(failWrite.calls[0]);
+
+    failWrite.failCalls = [];
+    expect(approve(['SCN-0001', 'SCN-0002'])).toBe(0);
+    expect(Object.keys(approvedFolder()).sort()).toEqual(['SCN-0001.spec.ts', 'SCN-0002.spec.ts', 'smoke.spec.ts']);
+    expect([scenarioIn(planPath()).status, scenarioIn(secondPlanPath()).status]).toEqual(['approved', 'approved']);
+  });
+
+  it('keeps the approved file of a plan that cannot be written back, and names that plan and file', () => {
+    splitPlan();
+    failWrite.calls = [];
+    failWrite.failCalls = [2, 3];
+    expect(approve(['SCN-0001', 'SCN-0002'])).toBe(1);
+    const [first, second] = failWrite.calls;
+    const kept = join(approvedDir(), `${idIn(first)}.spec.ts`);
+    expect(scenarioIn(first)).toMatchObject({ status: 'approved', approval: { approvedFile: `tests/approved/${idIn(first)}.spec.ts` } });
+    expect(existsSync(kept)).toBe(true);
+    expect(logs).toContain(`Plan files left changed (they still record the approval): ${first}`);
+    expect(logs).toContain(`Approved files kept to match them: ${kept}`);
+    expect(existsSync(join(approvedDir(), `${idIn(second)}.spec.ts`))).toBe(false);
+    expect(scenarioIn(second).status).toBe('validated');
+    // The write-back of the first plan (write 3) was attempted and failed.
+    expect(failWrite.calls).toEqual([first, second, first]);
   });
 });
 

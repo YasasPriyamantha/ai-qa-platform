@@ -7,15 +7,14 @@
  * scenario in the plan file. No AI calls. Exits 0 only when every candidate is validated.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { atomicWriteRegistry } from '../documents/atomic-fs.js';
+import { resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { loadRequirementRegistry } from '../requirements/index.js';
 import { credentialForms } from '../provider-secrets/credential-forms.js';
 import { runPlaywrightTests, checkTargetReachable } from '../test-execution/index.js';
 import { reconcileRunResult } from '../reporting/index.js';
-import { SCENARIO_SET, type ScenarioSet, type ScenarioValidation } from '../planning/scenario.js';
+import type { ScenarioSet, ScenarioValidation } from '../planning/scenario.js';
+import { loadPlan, savePlan } from '../planning/plan-store.js';
 import { decideVerdict, preCheck, VALIDATION_RUNS, type Execution } from '../planning/validator.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE, DEFAULT_TIMEOUT_MS, roleCredentialEnv } from './run-command.js';
@@ -44,12 +43,11 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
   } catch (err) {
     return refuse(err instanceof ConfigValidationError ? 'invalid project configuration' : 'cannot load project configuration', (err as Error).message);
   }
-  const planPath = join(config.projectWorkspace, 'specs', 'candidates', `${options.planId}.json`);
-  if (!/^[\w-]+$/.test(options.planId) || !existsSync(planPath)) return refuse(`no plan file at ${planPath}`);
+  let planPath: string;
   let set: ScenarioSet;
   let requirements;
   try {
-    set = SCENARIO_SET.parse(JSON.parse(readFileSync(planPath, 'utf-8')));
+    ({ path: planPath, set } = loadPlan(config, options.planId));
     requirements = loadRequirementRegistry(getProjectStoragePaths(config.projectWorkspace).requirementsRegistryPath).requirements;
   } catch (err) {
     return refuse('cannot read the plan or the requirement registry', (err as Error).message);
@@ -122,8 +120,11 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
       return v ? { ...s, status: STATUS[v.verdict], validation: v } : s;
     }),
   };
-  const written = atomicWriteRegistry(planPath, SCENARIO_SET.parse(updated));
-  if (!written.success) return refuse(`cannot write ${planPath}`, written.error?.message);
+  try {
+    savePlan(planPath, updated);
+  } catch (err) {
+    return refuse((err as Error).message);
+  }
 
   console.log('');
   for (const [scenarioId, v] of results) {

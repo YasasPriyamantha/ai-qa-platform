@@ -15,7 +15,7 @@ import { loadRequirementRegistry } from '../requirements/index.js';
 import { RELEASE_ID_PATTERN, RELEASE_RECORD, buildReleaseRecord, loadReleases, releasePath } from '../releases/release.js';
 import { buildReleaseReport, renderReleaseReport, runState } from '../releases/report.js';
 import type { TestScenario } from '../planning/scenario.js';
-import { readPlanFiles, savePlans } from './approve-command.js';
+import { approvedFileOf, listPlans, restorePlans, savePlans } from '../planning/plan-store.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
@@ -56,7 +56,7 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
     const paths = getProjectStoragePaths(workspace);
     const releases = loadReleases(workspace).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     const previous = releases.at(-1) ?? null;
-    const plans = readPlanFiles(workspace);
+    const plans = listPlans(config);
     // A deleted record would silently be skipped as the previous release (audit B14), so every release the records name must exist.
     const releasesFolder = join(workspace, 'releases');
     const named = [
@@ -125,6 +125,7 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
  * retire pending affected tests, with a named reviewer and a reason. Retiring moves the
  * approved file to `<workspace>/tests/retired/` (never deleting it) and marks the scenario
  * `retired` in its plan; if a record cannot be written, the moves and plan writes are undone.
+ * A file whose plan cannot be written back stays in tests/retired/, and the message says so.
  */
 export function executeReleaseReviewCommand(options: ReleaseReviewOptions): number {
   if (!/\S/.test(options.reviewer) || /[\x00-\x1f\x7f]/.test(options.reviewer)) return refuse('Review refused: --reviewer must be a name on one line');
@@ -137,10 +138,16 @@ export function executeReleaseReviewCommand(options: ReleaseReviewOptions): numb
     return refuse(`Review refused: ${err instanceof ConfigValidationError ? 'invalid' : 'cannot load'} project configuration`, (err as Error).message);
   }
   const workspace = config.projectWorkspace;
+  const retiredDir = join(workspace, 'tests', 'retired');
+  if (options.decision === 'retire') {
+    // Before the plans are loaded: with such a test folder their approved paths would be refused as well.
+    const inside = relative(config.resolvedTestDirectory, retiredDir);
+    if (inside === '' || !inside.startsWith('..')) return refuse(`Review refused: ${retiredDir} is inside the test folder ${config.resolvedTestDirectory}, so retired tests would still run`);
+  }
   let release, plans;
   try {
     release = loadReleases(workspace).find((r) => r.releaseId === options.releaseId);
-    plans = readPlanFiles(workspace);
+    plans = listPlans(config);
   } catch (err) {
     return refuse('Review refused: cannot read the project records', (err as Error).message);
   }
@@ -159,25 +166,28 @@ export function executeReleaseReviewCommand(options: ReleaseReviewOptions): numb
   const reason = options.reason.trim();
   const decidedAt = new Date().toISOString();
   const originals = new Map<string, TestScenario>();
+  const planOf = new Map<string, string>();
   const updates = new Map<string, TestScenario>();
-  const moves: { from: string; to: string }[] = [];
+  const moves: { id: string; from: string; to: string }[] = [];
   if (options.decision !== 'confirm') {
-    for (const set of plans.values()) for (const s of set.scenarios) if (options.ids.includes(s.scenarioId)) originals.set(s.scenarioId, s);
+    for (const [path, set] of plans) {
+      for (const s of set.scenarios.filter((x) => options.ids.includes(x.scenarioId))) {
+        originals.set(s.scenarioId, s);
+        planOf.set(s.scenarioId, path);
+      }
+    }
     const notApproved = options.ids.filter((id) => originals.get(id)?.status !== 'approved' || !originals.get(id)?.approval);
     if (notApproved.length > 0) return refuse(`Review refused: not an approved scenario in the plans (retired scenarios are final): ${notApproved.map((id) => `${id} (${originals.get(id)?.status ?? 'not found'})`).join(', ')}`);
     // A kept test must still exist, or it silently stops running (audit B2).
-    const missing = options.ids.map((id) => join(workspace, originals.get(id)!.approval!.approvedFile)).find((f) => !existsSync(f));
+    const missing = options.ids.map((id) => join(workspace, approvedFileOf(config, id))).find((f) => !existsSync(f));
     if (missing) return refuse(`Review refused: approved file ${missing} is missing`);
   }
   if (options.decision === 'retire') {
-    const retiredDir = join(workspace, 'tests', 'retired');
-    const inside = relative(config.resolvedTestDirectory, retiredDir);
-    if (inside === '' || !inside.startsWith('..')) return refuse(`Review refused: ${retiredDir} is inside the test folder ${config.resolvedTestDirectory}, so retired tests would still run`);
     for (const id of options.ids) {
-      const from = join(workspace, originals.get(id)!.approval!.approvedFile);
+      const from = join(workspace, approvedFileOf(config, id));
       const to = join(retiredDir, `${id}.spec.ts`);
       if (existsSync(to)) return refuse(`Review refused: ${to} already exists and is never overwritten`);
-      moves.push({ from, to });
+      moves.push({ id, from, to });
       updates.set(id, { ...originals.get(id)!, status: 'retired', retirement: { reviewer, decidedAt, reason, releaseId: release.releaseId } });
     }
     mkdirSync(retiredDir, { recursive: true });
@@ -191,24 +201,30 @@ export function executeReleaseReviewCommand(options: ReleaseReviewOptions): numb
     reviews: [...release.reviews, ...options.ids.map((itemId) => ({ itemId, action: options.decision, reviewer, decidedAt, reason }))],
   });
 
-  const undo = () => {
-    if (updates.size > 0) savePlans(plans, originals);
-    for (const m of moves.filter((x) => existsSync(x.to))) renameSync(m.to, m.from);
+  // Moves files back, except those of scenarios whose plan still records them retired; returns the files kept.
+  const undoMoves = (notRestored: readonly string[]) => {
+    const kept = moves.filter((m) => notRestored.includes(planOf.get(m.id)!));
+    for (const m of moves.filter((x) => !kept.includes(x) && existsSync(x.to))) renameSync(m.to, m.from);
+    return kept.map((m) => m.to);
   };
   try {
     for (const m of moves) renameSync(m.from, m.to);
   } catch (err) {
-    undo();
+    undoMoves([]);
     return refuse('Review failed: cannot move an approved file; nothing was changed', (err as Error).message);
   }
-  const error = savePlans(plans, updates) ?? (() => {
+  const saved = savePlans(plans, updates);
+  let failure = saved.ok ? null : saved;
+  if (saved.ok) {
     const written = atomicWriteRegistry(releasePath(workspace, release.releaseId), updated);
-    return written.success ? null : `cannot write the release record: ${written.error?.message}`;
-  })();
-  if (error) {
+    // The plans were saved, so they are written back as loaded.
+    if (!written.success) failure = { ok: false, error: `cannot write the release record: ${written.error?.message}`, notRestored: restorePlans(plans, saved.written) };
+  }
+  if (failure) {
     // No file move may exist without its record (criterion 4).
-    undo();
-    return refuse(`Review failed: ${error}`, 'Moved files were moved back to the approved folder.');
+    const kept = undoMoves(failure.notRestored);
+    return refuse(`Review failed: ${failure.error}`, failure.notRestored.length === 0 ? 'Moved files were moved back to the approved folder.'
+      : `Plan files left changed (they still record the retirement): ${failure.notRestored.join(', ')}. Files kept in tests/retired/ to match them: ${kept.join(', ')}. Other moved files were moved back to the approved folder.`);
   }
 
   console.log('');
@@ -237,7 +253,7 @@ export function executeReleaseReportCommand(options: ReleaseCreateOptions): numb
   let releases, plans;
   try {
     releases = loadReleases(workspace);
-    plans = readPlanFiles(workspace);
+    plans = listPlans(config);
   } catch (err) {
     return refuse('Report refused: cannot read the project records', (err as Error).message);
   }

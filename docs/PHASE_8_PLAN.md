@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -256,12 +256,12 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   - Also, both done in T7a:
     - carry needs-tests forward, so a requirement with no approved test stays listed until it gets one (the other half of B3);
     - the create side of B14: `release create` refuses when a release named in the project's records has no record file.
-- **T8 Plan files.**
-  - One module reads and writes plan files (C item 1).
-  - A7: derive file paths instead of trusting them, and make `approve` re-render the candidate and compare it.
-  - A15: read the candidate only once.
-  - A14: refuse U+2028 and U+2029 in reviewer names.
-  - B4: roll back fully when `approve` fails.
+- **T8 Plan files.** Split in two: T8a (done, 2026-12-13) and T8b. A7 (re-render), A15 and A14 move to T8b.
+  - One module reads and writes plan files (C item 1). (Done in T8a.)
+  - A7: derive file paths instead of trusting them (Done in T8a), and make `approve` re-render the candidate and compare it (T8b).
+  - A15: read the candidate only once. (T8b)
+  - A14: refuse U+2028 and U+2029 in reviewer names. (T8b)
+  - B4: roll back fully when `approve` fails. (Done in T8a.)
 - **T9 CI and process hygiene.**
   - A11: CI `permissions: contents: read`, and no saved token.
   - A6: remove inherited `PLAYWRIGHT_MCP_*` variables.

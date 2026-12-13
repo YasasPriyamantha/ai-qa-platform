@@ -11,16 +11,17 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { atomicWriteRegistry, cleanupTempFile, generateTempPath } from '../documents/atomic-fs.js';
+import { cleanupTempFile, generateTempPath } from '../documents/atomic-fs.js';
 import { validateBaseUrl } from '../projects/loader.js';
 import { PROJECT_DIRECTORIES, type ResolvedPhase2Config } from '../projects/index.js';
 import type { RequirementWithHistory } from '../requirements/index.js';
 import { normalise } from './planner.js';
-import { SCENARIO_SET, type ScenarioSet, type TestScenario } from './scenario.js';
+import { candidateFileOf, loadPlan, savePlan } from './plan-store.js';
+import type { ScenarioSet, TestScenario } from './scenario.js';
 
 /** Maximum candidate files written per run. */
 const MAX_FILES = 20;
@@ -238,9 +239,7 @@ export interface GenerateResult {
  */
 export function generateCandidates(planId: string, ctx: GenerateContext, replace: boolean): GenerateResult {
   const workspace = ctx.config.projectWorkspace;
-  const planPath = join(workspace, 'specs', 'candidates', `${planId}.json`);
-  if (!/^[\w-]+$/.test(planId) || !existsSync(planPath)) throw new Error(`${planId}: no plan file at ${planPath}`);
-  const set = SCENARIO_SET.parse(JSON.parse(readFileSync(planPath, 'utf-8')));
+  const { path: planPath, set } = loadPlan(ctx.config, planId);
   const candidatesDir = join(workspace, PROJECT_DIRECTORIES.TESTS_CANDIDATES);
   for (const approved of [join(workspace, PROJECT_DIRECTORIES.TESTS_APPROVED), ctx.config.resolvedTestDirectory]) {
     if (inside(candidatesDir, approved) || inside(approved, candidatesDir)) throw new Error(`The candidate folder ${candidatesDir} overlaps the approved test folder ${approved}; nothing written.`);
@@ -267,7 +266,7 @@ export function generateCandidates(planId: string, ctx: GenerateContext, replace
   const generated: Array<{ scenarioId: string; file: string }> = [];
   for (const [name, code] of staged) {
     writeAtomic(join(candidatesDir, name), code);
-    generated.push({ scenarioId: name.replace('.spec.ts', ''), file: `${PROJECT_DIRECTORIES.TESTS_CANDIDATES}/${name}` });
+    generated.push({ scenarioId: name.replace('.spec.ts', ''), file: candidateFileOf(name.replace('.spec.ts', '')) });
   }
   const files = new Map(generated.map((g) => [g.scenarioId, g.file]));
   const updated: ScenarioSet = {
@@ -275,9 +274,6 @@ export function generateCandidates(planId: string, ctx: GenerateContext, replace
     status: generated.length > 0 ? 'generated' : set.status,
     scenarios: set.scenarios.map((s) => (files.has(s.scenarioId) ? { ...s, candidateFile: files.get(s.scenarioId) } : s)),
   };
-  if (generated.length > 0) {
-    const written = atomicWriteRegistry(planPath, SCENARIO_SET.parse(updated));
-    if (!written.success) throw written.error ?? new Error(`Cannot write ${planPath}`);
-  }
+  if (generated.length > 0) savePlan(planPath, updated);
   return { planPath, set: updated, generated, skipped };
 }

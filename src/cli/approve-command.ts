@@ -8,12 +8,12 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
-import { atomicWriteRegistry } from '../documents/atomic-fs.js';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { loadRequirementRegistry, type RequirementWithHistory } from '../requirements/index.js';
-import { SCENARIO_SET, type ScenarioSet, type TestScenario } from '../planning/scenario.js';
+import type { TestScenario } from '../planning/scenario.js';
+import { approvedFileOf, candidateFileOf, listPlans, savePlans } from '../planning/plan-store.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
@@ -29,20 +29,6 @@ const refuse = (title: string, details?: string) => {
   displayError(title, details);
   return EXIT_FAILURE;
 };
-
-/** Every plan file of a workspace, by absolute path; throws when one cannot be read or parsed. */
-export function readPlanFiles(workspace: string): Map<string, ScenarioSet> {
-  const dir = join(workspace, 'specs', 'candidates');
-  const plans = new Map<string, ScenarioSet>();
-  for (const file of existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : []) {
-    try {
-      plans.set(join(dir, file), SCENARIO_SET.parse(JSON.parse(readFileSync(join(dir, file), 'utf-8'))));
-    } catch (err) {
-      throw new Error(`cannot read a plan file in ${dir}: ${(err as Error).message}`);
-    }
-  }
-  return plans;
-}
 
 /** A reviewer name is not blank and is one line without control characters. */
 export function isReviewerName(name: string): boolean {
@@ -60,7 +46,7 @@ function loadPlans(options: DecisionCommandOptions, verb: string) {
   }
   let plans;
   try {
-    plans = readPlanFiles(config.projectWorkspace);
+    plans = listPlans(config);
   } catch (err) {
     return `${verb} refused: ${(err as Error).message}`;
   }
@@ -71,17 +57,6 @@ function loadPlans(options: DecisionCommandOptions, verb: string) {
   const decided = [...found.values()].filter(({ scenario: s }) => s.status === 'approved' || s.status === 'rejected' || s.status === 'retired');
   if (decided.length > 0) return `${verb} refused: already decided (approved, rejected and retired scenarios are final): ${decided.map(({ scenario: s }) => `${s.scenarioId} (${s.status})`).join(', ')}`;
   return { config, plans, found };
-}
-
-/** Write each changed plan atomically; returns the error message of the first failure. */
-export function savePlans(plans: Map<string, ScenarioSet>, updates: Map<string, TestScenario>): string | null {
-  for (const [planPath, set] of plans) {
-    if (!set.scenarios.some((s) => updates.has(s.scenarioId))) continue;
-    const updated = { ...set, scenarios: set.scenarios.map((s) => updates.get(s.scenarioId) ?? s) };
-    const written = atomicWriteRegistry(planPath, SCENARIO_SET.parse(updated));
-    if (!written.success) return `cannot write ${planPath}: ${written.error?.message}`;
-  }
-  return null;
 }
 
 /** One line per expect step, as the reviewer should read it. */
@@ -95,7 +70,7 @@ function describeCheck(step: TestScenario['steps'][number]): string {
 function approvalBlockers(s: TestScenario, workspace: string, requirements: Record<string, RequirementWithHistory>, target: string): string[] {
   const reasons: string[] = [];
   if (s.status !== 'validated') reasons.push(`status is ${s.status}, not validated`);
-  const candidate = join(workspace, s.candidateFile ?? '');
+  const candidate = join(workspace, candidateFileOf(s.scenarioId));
   if (!s.candidateFile || !existsSync(candidate)) reasons.push(`candidate file ${s.candidateFile ?? '(none)'} is missing`);
   else if (createHash('sha256').update(readFileSync(candidate)).digest('hex') !== s.validation?.candidateSha256) reasons.push('candidate file changed since validation; regenerate and validate it');
   for (const id of s.requirementIds) {
@@ -129,7 +104,7 @@ export function executeApproveCommand(options: DecisionCommandOptions): number {
 
   const now = new Date().toISOString();
   const updates = new Map<string, TestScenario>();
-  const written: string[] = [];
+  const written = new Map<string, string>();
   for (const { scenario: s } of found.values()) {
     const target = join(config.resolvedTestDirectory, `${s.scenarioId}.spec.ts`);
     const reasons = approvalBlockers(s, config.projectWorkspace, requirements, target);
@@ -137,7 +112,7 @@ export function executeApproveCommand(options: DecisionCommandOptions): number {
       for (const reason of reasons) console.log(`  ${s.scenarioId}: not approved: ${reason}`);
       continue;
     }
-    const candidate = readFileSync(join(config.projectWorkspace, s.candidateFile!), 'utf-8');
+    const candidate = readFileSync(join(config.projectWorkspace, candidateFileOf(s.scenarioId)), 'utf-8');
     const runIds = s.validation!.runs.map((r) => r.runId).join(', ');
     const header = `// Approved test (DEC-042): approved by ${options.reviewer.trim()} on ${now.slice(0, 10)} after validation runs ${runIds}. Do not edit; re-plan instead.`;
     const content = header + candidate.slice(candidate.indexOf('\n'));
@@ -147,18 +122,21 @@ export function executeApproveCommand(options: DecisionCommandOptions): number {
       console.log(`  ${s.scenarioId}: not approved: cannot write ${target}: ${(err as Error).message}`);
       continue;
     }
-    written.push(target);
-    const approvedFile = relative(config.projectWorkspace, target).replace(/\\/g, '/');
+    written.set(s.scenarioId, target);
+    const approvedFile = approvedFileOf(config, s.scenarioId);
     const approvedSha256 = createHash('sha256').update(content, 'utf-8').digest('hex');
     updates.set(s.scenarioId, { ...s, status: 'approved', approval: { reviewer: options.reviewer.trim(), decidedAt: now, approvedFile, approvedSha256 } });
     console.log(`  ${s.scenarioId}: approved → ${approvedFile}`);
   }
 
-  const error = savePlans(plans, updates);
-  if (error) {
-    // Without the plan record the approval did not happen: remove the files written in this call.
-    for (const file of written) rmSync(file, { force: true });
-    return refuse(`Approval failed: ${error}`, 'No approved file was kept.');
+  const saved = savePlans(plans, updates);
+  if (!saved.ok) {
+    // Without the plan record the approval did not happen: remove the files written in this call,
+    // except those of scenarios whose plan could not be written back and so still records them approved.
+    const kept = [...written].filter(([id]) => saved.notRestored.includes(found.get(id)!.planPath)).map(([, file]) => file);
+    for (const file of written.values()) if (!kept.includes(file)) rmSync(file, { force: true });
+    return refuse(`Approval failed: ${saved.error}`, saved.notRestored.length === 0 ? 'No approved file was kept.'
+      : `Plan files left changed (they still record the approval): ${saved.notRestored.join(', ')}. Approved files kept to match them: ${kept.join(', ')}. Every other approved file written was removed.`);
   }
   console.log('');
   return updates.size === found.size ? EXIT_SUCCESS : EXIT_FAILURE;
@@ -171,8 +149,8 @@ export function executeRejectCommand(options: DecisionCommandOptions): number {
   const decidedAt = new Date().toISOString();
   const rejection = { reviewer: options.reviewer.trim(), decidedAt, reason: options.reason.trim() };
   const updates = new Map([...loaded.found.values()].map(({ scenario: s }) => [s.scenarioId, { ...s, status: 'rejected' as const, rejection }]));
-  const error = savePlans(loaded.plans, updates);
-  if (error) return refuse(`Rejection failed: ${error}`);
+  const saved = savePlans(loaded.plans, updates);
+  if (!saved.ok) return refuse(`Rejection failed: ${saved.error}`, saved.notRestored.length === 0 ? undefined : `Plan files left changed (they still record the rejection): ${saved.notRestored.join(', ')}`);
   console.log('');
   for (const id of updates.keys()) console.log(`  ${id}: rejected (candidate file kept)`);
   console.log('');

@@ -10,15 +10,18 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-// Lets a test make the atomic write of one file fail (criterion 4).
-const failWrite = vi.hoisted(() => ({ pathPart: null as string | null }));
+// Lets a test make the atomic write of one file, or of the n-th write (counted from 1), fail (criterion 4, T8a).
+const failWrite = vi.hoisted(() => ({ pathPart: null as string | null, failCalls: [] as number[], calls: [] as string[] }));
 vi.mock('../../../src/documents/atomic-fs.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../src/documents/atomic-fs.js')>();
   return {
     ...actual,
-    atomicWriteRegistry: ((path: string, data: unknown) => (failWrite.pathPart && path.includes(failWrite.pathPart)
-      ? { success: false, error: new Error('disk full') }
-      : actual.atomicWriteRegistry(path, data))) as typeof actual.atomicWriteRegistry,
+    atomicWriteRegistry: ((path: string, data: unknown) => {
+      failWrite.calls.push(path);
+      return (failWrite.pathPart && path.includes(failWrite.pathPart)) || failWrite.failCalls.includes(failWrite.calls.length)
+        ? { success: false, error: new Error('disk full') }
+        : actual.atomicWriteRegistry(path, data);
+    }) as typeof actual.atomicWriteRegistry,
   };
 });
 
@@ -81,6 +84,8 @@ beforeEach(() => {
     needsTests: ['REQ-B'], reviews: [], runs: [],
   }));
   failWrite.pathPart = null;
+  failWrite.failCalls = [];
+  failWrite.calls = [];
   logs = '';
   vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
   vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
@@ -224,6 +229,39 @@ describe('release review: rollback (criterion 4)', () => {
       expect(readFileSync(releaseFile(), 'utf-8')).toBe(release);
     });
   }
+});
+
+describe('release review: paths from the scenario ID and undo failures (T8a: A7, B4)', () => {
+  it('refuses to retire when a plan records an approved file outside the project, and moves nothing', () => {
+    const victim = join(root, 'outside', 'victim.txt');
+    mkdirSync(join(root, 'outside'));
+    writeFileSync(victim, 'not a test');
+    const plan = readJson(planPath());
+    plan.scenarios[0].approval.approvedFile = '../outside/victim.txt';
+    writeFileSync(planPath(), JSON.stringify(plan));
+    const release = readFileSync(releaseFile(), 'utf-8');
+    expect(review('retire', ['SCN-0001'])).toBe(1);
+    expect(logs).toContain(`plan file ${planPath()}: scenario SCN-0001 records approval.approvedFile "../outside/victim.txt", but the expected path is "tests/approved/SCN-0001.spec.ts"`);
+    expect(logs).toContain('Restore the plan file from Git, or set testDirectory back in project.config.json');
+    expect(readFileSync(victim, 'utf-8')).toBe('not a test');
+    expect(existsSync(retiredFile('SCN-0001'))).toBe(false);
+    expect(readFileSync(releaseFile(), 'utf-8')).toBe(release);
+  });
+
+  it('keeps the file in tests/retired/ and names the plan when the release record and the plan write-back both fail', () => {
+    const release = readFileSync(releaseFile(), 'utf-8');
+    // Write 1 is the plan, write 2 the release record, write 3 undo's plan write-back.
+    failWrite.failCalls = [2, 3];
+    expect(review('retire', ['SCN-0001'])).toBe(1);
+    expect(failWrite.calls).toEqual([planPath(), releaseFile(), planPath()]);
+    expect(logs).toContain('cannot write the release record');
+    expect(logs).toContain(`Plan files left changed (they still record the retirement): ${planPath()}`);
+    expect(logs).toContain(`Files kept in tests/retired/ to match them: ${retiredFile('SCN-0001')}`);
+    expect(existsSync(retiredFile('SCN-0001'))).toBe(true);
+    expect(existsSync(approvedFile('SCN-0001'))).toBe(false);
+    expect(scenarioOf('SCN-0001').status).toBe('retired');
+    expect(readFileSync(releaseFile(), 'utf-8')).toBe(release);
+  });
 });
 
 describe('release review: repeated IDs on the command line (audit B11)', () => {

@@ -13,6 +13,7 @@ import { basename, join } from 'node:path';
 import type { RunStatus, TestResult } from '../reporting/index.js';
 import { renderScenario, type GenerateContext } from './generator.js';
 import type { ScenarioSet, ScenarioValidation, TestScenario } from './scenario.js';
+import { candidateFileOf } from './plan-store.js';
 
 /** Separate executions per validation (§3.4). */
 export const VALIDATION_RUNS = 3;
@@ -74,8 +75,9 @@ export type PreCheck =
  * `process.env.<VAR>` it reads has a value in `credentials` (names only).
  */
 export function preCheck(s: TestScenario, set: ScenarioSet, ctx: GenerateContext, credentials: Readonly<Record<string, string>>): PreCheck {
-  const path = join(ctx.config.projectWorkspace, s.candidateFile ?? '');
-  if (!s.candidateFile || !existsSync(path)) return { ok: false, sha256: null, reason: `candidate file ${s.candidateFile} is missing; regenerate it` };
+  const file = candidateFileOf(s.scenarioId);
+  const path = join(ctx.config.projectWorkspace, file);
+  if (!s.candidateFile || !existsSync(path)) return { ok: false, sha256: null, reason: `candidate file ${file} is missing; regenerate it` };
   const content = readFileSync(path);
   const sha256 = createHash('sha256').update(content).digest('hex');
   const rendered = renderScenario(s, set, ctx);

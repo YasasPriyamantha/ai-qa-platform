@@ -73,6 +73,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
     saved = await planScenarios({
       projectId: config.projectId,
       projectWorkspace: config.projectWorkspace,
+      resolvedTestDirectory: config.resolvedTestDirectory,
       requirements,
       excluded,
       observations,
