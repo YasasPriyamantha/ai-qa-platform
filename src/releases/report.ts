@@ -7,7 +7,7 @@ import type { ScenarioSet } from '../planning/scenario.js';
 import { findNeedsTests } from './release.js';
 import type { ReleaseRecord, ReleaseRun } from './release.js';
 
-type TestClass = 'still passing' | 'newly failing' | 'still failing' | 'fixed' | 'new' | 'retired' | 'not run';
+type TestClass = 'still passing' | 'newly failing' | 'still failing' | 'fixed' | 'new' | 'retired' | 'not run' | 'skipped';
 
 export interface ReportTest {
   file: string;
@@ -82,6 +82,8 @@ export function buildReleaseReport(input: {
       if (!b) classification = 'new';
       else if (!c) classification = input.isRetired(t.file) ? 'retired' : 'not run';
       else if (b.status === 'passed') classification = c.status === 'passed' ? 'still passing' : 'newly failing';
+      // A skipped test was not checked, so it is neither fixed nor still failing (audit B16); passed → skipped stays newly failing.
+      else if (b.status === 'skipped' || c.status === 'skipped') classification = 'skipped';
       else classification = c.status === 'passed' ? 'fixed' : 'still failing';
       return {
         file: t.file,
@@ -142,8 +144,11 @@ export function renderReleaseReport(report: ReleaseReport, previous: ReleaseReco
   } else {
     lines.push('| Test | Scenario | Baseline | Latest | Classification |', '|---|---|---|---|---|');
     for (const t of report.tests) {
-      const detail = t.classification !== 'newly failing' ? t.classification
+      const skip = t.latest === 'skipped' ? 'skipped' : t.baseline === 'skipped' ? 'skipped in baseline' : null;
+      let detail: string = t.classification !== 'newly failing' ? t.classification
         : t.regression ? '**newly failing: regression**' : `newly failing: affected by requirement change (${t.requirementChanges.join(', ')})`;
+      if (t.classification === 'skipped') detail = skip!;
+      else if (skip) detail += ` (${skip})`;
       lines.push(`| ${cell(t.title)} | ${t.scenarioId ?? 'none'} | ${t.baseline ?? '-'} | ${t.latest ?? '-'} | ${detail} |`);
     }
     lines.push('');

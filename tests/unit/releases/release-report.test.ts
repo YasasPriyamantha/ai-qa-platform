@@ -153,6 +153,27 @@ describe('release report: test classifications (criteria 2, 4)', () => {
   });
 });
 
+describe('release report: skipped tests (audit B16)', () => {
+  it('labels skipped tests as skipped: passed → skipped stays a regression, skipped → passed is not fixed', () => {
+    writeRelease('v1', null, [run('run-v1', [
+      test('SCN-0001.spec.ts', 'passed'), test('SCN-0003.spec.ts', 'skipped'), test('smoke.spec.ts', 'skipped'), test('other.spec.ts', 'failed'),
+    ], 'failed')]);
+    writeRelease('v2', 'v1', [run('run-v2', [
+      test('SCN-0001.spec.ts', 'skipped'), test('SCN-0003.spec.ts', 'passed'), test('smoke.spec.ts', 'skipped'),
+      test('other.spec.ts', 'skipped'), test('new.spec.ts', 'skipped'),
+    ], 'passed')]);
+    expect(report()).toBe(1);
+    expect(row('SCN-0001.spec.ts')).toContain('| passed | skipped | **newly failing: regression** (skipped) |');
+    expect(row('SCN-0003.spec.ts')).toContain('| skipped | passed | skipped in baseline |');
+    expect(row('smoke.spec.ts')).toContain('| skipped | skipped | skipped |');
+    expect(row('other.spec.ts')).toContain('| failed | skipped | skipped |');
+    expect(row('new.spec.ts')).toContain('| - | skipped | new (skipped) |');
+    expect(logs).toContain('REGRESSION: SCN-0001.spec.ts > checks it');
+    expect(logs).toContain('Tests: 1 newly failing, 3 skipped, 1 new');
+    expect(logs).not.toContain('fixed');
+  });
+});
+
 describe('release report: blocked, missing and baseline runs (criterion 3)', () => {
   it('reports a blocked latest run as blocked, never as passing', () => {
     writeRelease('v1', null, [run('run-v1', [test('SCN-0001.spec.ts', 'passed')])]);

@@ -993,6 +993,14 @@ Tasks:
 - The post-run reachability check has the S7 limits: a target that is back up when the check runs is not detected, and a reused keep-alive connection can hide a partial outage.
 - The unfinished entry's `finishedAt` is the time the run started, and the entry of a killed run stays in the record as a blocked run after later runs; accepted.
 
+**T7a done (2026-12-13):** release correctness follow-ups (the needs-tests half of audit B3, B13, B16, and the `release create` side of B14). "Needs tests" now lists every active, resolved requirement in the release snapshot that has no approved test at its current content version, whatever its classification, so a requirement left without a test stays listed in later releases. It is still only a list and does not change PASS or FAIL. `release create` no longer flags an approved test whose recorded version of every changed requirement it covers is already the current content version. Tests linked to retired, missing or unresolved requirements stay flagged. `release report` labels skipped tests: a new class `skipped` for skipped → skipped, failed → skipped and skipped → passed or failed (labelled "skipped" or "skipped in baseline", never "fixed"); passed → skipped stays `newly failing` and still counts as a regression, labelled "(skipped)". `release create` refuses, writing nothing, when a release named by another record's `previousReleaseId`, a plan retirement's `releaseId` or a `releases/<id>-report.md` file has no record; the message names the release. This resolves the first and third T5 limitations. Each item has a unit test that fails on the old code. The T3 pipeline test passes unchanged. B1 (`requirements propose`), B11 and B15 move to T7b.
+
+**Known limitations (T7a):**
+- A deleted release record that nothing else names (no later record, retirement or report refers to it) is still not detected, so `release create` compares with the most recent remaining record; fix LATER.
+- A skipped test only fails the report when it passed in the baseline. A test skipped in both runs, failed then skipped, or new and skipped is labelled but does not make the report FAIL; decide LATER whether skipped tests should block a release.
+- "Needs tests" needs an approved test at the requirement's current content version, so a requirement whose only test was kept with `release review --keep` after a change (for example an editorial one) stays listed until a test for the new version is approved. This follows DEC-043 §3 ("a current approved test"); accepted.
+- Any file named `<x>-report.md` in `releases/` counts as naming release `x`, so a hand-written file with that suffix blocks `release create` until it is renamed; accepted.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1013,7 +1021,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T7 (small release and proposal fixes) → T8 (one owner for plan files, plus approve fixes).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T7b (`requirements propose` must not advance the document version (B1), repeated IDs on the command line (B11), `requirements review --reviewer` (B15)) → T8 (one owner for plan files, plus approve fixes).
 
 ## References
 

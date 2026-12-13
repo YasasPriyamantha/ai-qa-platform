@@ -6,7 +6,7 @@
  * No AI calls.
  */
 
-import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import { loadDocumentRegistry } from '../documents/index.js';
@@ -54,7 +54,21 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
   let record;
   try {
     const paths = getProjectStoragePaths(workspace);
-    const previous = loadReleases(workspace).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1) ?? null;
+    const releases = loadReleases(workspace).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const previous = releases.at(-1) ?? null;
+    const plans = readPlanFiles(workspace);
+    // A deleted record would silently be skipped as the previous release (audit B14), so every release the records name must exist.
+    const releasesFolder = join(workspace, 'releases');
+    const named = [
+      ...releases.map((r) => r.previousReleaseId),
+      ...[...plans.values()].flatMap((p) => p.scenarios).map((s) => s.retirement?.releaseId),
+      ...(existsSync(releasesFolder) ? readdirSync(releasesFolder) : []).filter((f) => f.endsWith('-report.md')).map((f) => f.slice(0, -'-report.md'.length)),
+    ];
+    const lost = [...new Set(named.filter((id): id is string => !!id && !releases.some((r) => r.releaseId === id)))];
+    if (lost.length > 0) {
+      return refuse(`Release refused: the record of release ${lost.join(', ')} is missing`,
+        `It is named in the project records (a previous release, a retirement or a report); restore ${lost.map((id) => releasePath(workspace, id)).join(', ')} and try again.`);
+    }
     const requirements = loadRequirementRegistry(paths.requirementsRegistryPath).requirements;
     if (previous) {
       // The next release must not skip the previous release's decisions (DEC-043 §4; audit B3).
@@ -78,7 +92,7 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
       target: { baseUrl: config.baseUrl, environment: config.environment },
       documentRegistry: loadDocumentRegistry(paths.documentsRegistryPath),
       requirements,
-      plans: readPlanFiles(workspace).values(),
+      plans: plans.values(),
       previous,
     });
   } catch (err) {

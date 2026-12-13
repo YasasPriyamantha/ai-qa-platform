@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { executeReleaseCreateCommand } from '../../../src/cli/release-command.js';
+import { executeReleaseCreateCommand, executeReleaseReportCommand } from '../../../src/cli/release-command.js';
 import { parseArgs } from '../../../src/cli/args.js';
 
 const H1 = 'a'.repeat(64);
@@ -148,6 +148,17 @@ describe('release create: comparison and affected tests (criteria 2–5)', () =>
     expect(logs).toContain('Needs tests: REQ-A, REQ-F');
   });
 
+  it('does not flag a test already planned at the changed requirement\'s new content version (audit B13)', () => {
+    // Approved after the V2 import and before release create: SCN-0006 for REQ-A version 2; SCN-0007 also covers REQ-D, which is missing.
+    const atV2 = (n: number, ids: string[]) => ({ ...scenario(n, ids), requirementVersions: { ...scenario(n, ids).requirementVersions, 'REQ-A': 2 } });
+    writePlan([scenario(1, ['REQ-A']), scenario(2, ['REQ-E']), scenario(3, ['REQ-B', 'REQ-E']), scenario(4, ['REQ-C'], 'validated'), scenario(5, ['REQ-D']), atV2(6, ['REQ-A']), atV2(7, ['REQ-A', 'REQ-D'])]);
+    expect(create('v2')).toBe(0);
+    const record = readRelease('v2');
+    // A missing requirement's content version does not move, so its tests stay flagged.
+    expect(record.affectedTests.map((t: { scenarioId: string }) => t.scenarioId)).toEqual(['SCN-0001', 'SCN-0003', 'SCN-0005', 'SCN-0007']);
+    expect(record.needsTests).toEqual(['REQ-F']);
+  });
+
   it('chooses the most recently created release as the previous one, not the last by name', () => {
     expect(create('a')).toBe(0);
     const setCreatedAt = (id: string, createdAt: string) => writeFileSync(releaseFile(id), JSON.stringify({ ...readRelease(id), createdAt }));
@@ -168,6 +179,46 @@ describe('release create: comparison and affected tests (criteria 2–5)', () =>
     expect(logs).toContain('pending requirements: REQ-A, REQ-B, REQ-C, REQ-D; pending tests: SCN-0001, SCN-0003, SCN-0005');
     expect(existsSync(releaseFile('v3'))).toBe(false);
     finishReviews('v2');
+    expect(create('v3')).toBe(0);
+  });
+});
+
+describe('release create: carried-forward needs tests and missing records (T7a)', () => {
+  it('lists a requirement still without an approved test in the next release too, without changing PASS (audit B3)', () => {
+    expect(create('v1')).toBe(0);
+    expect(readRelease('v1').needsTests).toEqual(['REQ-C']);
+    logs = '';
+    // Nothing changed, so REQ-C is unchanged in v2, and it still has only a validated scenario.
+    expect(create('v2')).toBe(0);
+    expect(classes('v2')['REQ-C']).toBe('unchanged');
+    expect(readRelease('v2').needsTests).toEqual(['REQ-C']);
+    expect(logs).toContain('Needs tests: REQ-C');
+    // The report lists it too, and still passes with a clean run.
+    writeFileSync(releaseFile('v2'), JSON.stringify({ ...readRelease('v2'), runs: [{ runId: 'run-1', finishedAt: '2026-11-28T00:00:00.000Z', runStatus: 'passed', reportStatus: 'complete', tests: [] }] }));
+    logs = '';
+    expect(executeReleaseReportCommand({ configPath, releaseId: 'v2' })).toBe(0);
+    expect(logs).toContain('needs tests: REQ-C');
+    expect(logs).toContain('Result: PASS');
+  });
+
+  it('refuses when a release named in the project records has no record file, naming it, and writes nothing (audit B14)', () => {
+    expect(create('v1')).toBe(0);
+    expect(create('v2')).toBe(0);
+    const refused = (missing: string) => {
+      logs = '';
+      expect(create('v3')).toBe(1);
+      expect(logs).toContain(`Release refused: the record of release ${missing} is missing`);
+      expect(existsSync(releaseFile('v3'))).toBe(false);
+    };
+    rmSync(releaseFile('v1')); // named as v2's previous release
+    refused('v1');
+    rmSync(releaseFile('v2'));
+    writeFileSync(join(workspace, 'releases', 'v2-report.md'), '# Release report: v2\n'); // named by a report
+    refused('v2');
+    rmSync(join(workspace, 'releases', 'v2-report.md'));
+    writePlan([{ ...scenario(1, ['REQ-A'], 'retired'), retirement: { reviewer: 'Dana', decidedAt: '2026-11-28T00:00:00.000Z', reason: 'Obsolete', releaseId: 'v2' } }]);
+    refused('v2'); // named by a retirement
+    writePlan([scenario(1, ['REQ-A'])]);
     expect(create('v3')).toBe(0);
   });
 });

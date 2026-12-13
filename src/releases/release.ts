@@ -58,7 +58,7 @@ export const RELEASE_RECORD = z.object({
     requirements: z.array(z.object({ requirementId: z.string(), classification: z.enum(CLASSIFICATIONS) }).strict()),
     review: z.enum(['pending', 'reviewed']),
   }).strict()),
-  /** Active, resolved `new` or `changed` requirements without an approved test for their current content version. */
+  /** Active, resolved requirements, whatever their classification, without an approved test for their current content version. */
   needsTests: z.array(z.string()),
   /** One entry per decision of `release review` (Task R2): `confirm` for a requirement, `keep` or `retire` for a scenario. */
   reviews: z.array(z.object({
@@ -166,11 +166,15 @@ export function buildReleaseRecord(input: {
     };
   });
   const classOf = new Map(comparison.map((c) => [c.requirementId, c.classification]));
+  const versionOf = new Map(snapshot.map((r) => [r.requirementId, r.contentVersion]));
 
   const plans = [...input.plans];
   const approved = plans.flatMap((p) => p.scenarios).filter((s) => s.status === 'approved' && s.approval);
+  // A test planned at a changed requirement's new content version already tests the change (audit B13);
+  // the content version of a retired, missing or unresolved requirement says nothing about its tests.
   const affectedTests = approved
-    .filter((s) => s.requirementIds.some((id) => FLAGGED.includes(classOf.get(id)!)))
+    .filter((s) => s.requirementIds.some((id) => FLAGGED.includes(classOf.get(id)!)
+      && !(classOf.get(id) === 'changed' && s.requirementVersions[id] === versionOf.get(id))))
     .map((s) => ({
       scenarioId: s.scenarioId,
       approvedFile: s.approval!.approvedFile,
@@ -189,21 +193,21 @@ export function buildReleaseRecord(input: {
     requirements: snapshot,
     comparison,
     affectedTests,
-    needsTests: findNeedsTests({ requirements: snapshot, comparison }, plans),
+    needsTests: findNeedsTests({ requirements: snapshot }, plans),
     reviews: [],
     runs: [],
   };
 }
 
 /**
- * "Needs tests" (§3.3): the release's active, resolved `new` or `changed` requirements with no
- * approved scenario at their content version in the release. Used by `release create` and `release report`.
+ * "Needs tests" (§3.3): the release's active, resolved requirements, whatever their classification, with no
+ * approved scenario at their content version in the release, so a requirement left without a test in one
+ * release is listed in the next too (audit B3). Used by `release create` and `release report`; never a gate.
  */
-export function findNeedsTests(release: Pick<ReleaseRecord, 'requirements' | 'comparison'>, plans: Iterable<ScenarioSet>): string[] {
-  const classOf = new Map(release.comparison.map((c) => [c.requirementId, c.classification]));
+export function findNeedsTests(release: Pick<ReleaseRecord, 'requirements'>, plans: Iterable<ScenarioSet>): string[] {
   const approved = [...plans].flatMap((p) => p.scenarios).filter((s) => s.status === 'approved' && s.approval);
   return release.requirements
-    .filter((r) => (classOf.get(r.requirementId) === 'new' || classOf.get(r.requirementId) === 'changed') && r.status === 'active' && !r.unresolved)
+    .filter((r) => r.status === 'active' && !r.unresolved)
     .filter((r) => !approved.some((s) => s.requirementVersions[r.requirementId] === r.contentVersion))
     .map((r) => r.requirementId);
 }
