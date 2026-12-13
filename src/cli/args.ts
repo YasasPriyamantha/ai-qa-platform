@@ -56,7 +56,7 @@ export interface ParsedArgs {
       documentId?: string;
     }
     | { action: 'propose'; configPath: string; documentId: string }
-    | { action: 'review'; configPath: string; proposalId: string; accept: string[]; reject: string[] };
+    | { action: 'review'; configPath: string; proposalId: string; accept: string[]; reject: string[]; reviewer: string };
 
   /** Options for the plan command */
   planOptions?: {
@@ -107,7 +107,7 @@ export interface ParsedArgs {
  *   npm run qa -- requirements import --config <project-config-path> --document <documentId>
  *   npm run qa -- requirements list --config <project-config-path>
  *   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
- *   npm run qa -- requirements review --config <project-config-path> --proposal <id> [--accept <IDs>] [--reject <IDs>]
+ *   npm run qa -- requirements review --config <project-config-path> --proposal <id> --reviewer <name> [--accept <IDs>] [--reject <IDs>]
  *   npm run qa -- help
  *
  * @param args - Command line arguments (typically process.argv.slice(2))
@@ -163,7 +163,7 @@ export function parseArgs(args: string[]): ParsedArgs {
     if (reqAt !== -1) {
       const value = rest[reqAt + 1];
       rest.splice(reqAt, 2);
-      requirementIds = (value ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
+      requirementIds = parseIdList(value);
       if (!value || value.startsWith('-') || requirementIds.length === 0) {
         return { command: 'explore', errors: ['--requirement requires one or more requirement IDs (REQ-001[,REQ-002])'] };
       }
@@ -195,7 +195,7 @@ export function parseArgs(args: string[]): ParsedArgs {
     const rest = args.slice(2);
     if (action === 'review') {
       const values: Record<string, string | undefined> = {};
-      for (const flag of ['--proposal', '--accept', '--reject']) {
+      for (const flag of ['--proposal', '--accept', '--reject', '--reviewer']) {
         const at = rest.indexOf(flag);
         if (at === -1) continue;
         const value = rest[at + 1];
@@ -203,11 +203,12 @@ export function parseArgs(args: string[]): ParsedArgs {
         if (!value || value.startsWith('-')) return { command: 'requirements', errors: [`${flag} requires a value`] };
         values[flag] = value;
       }
-      const list = (v?: string) => (v ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
-      const accept = list(values['--accept']);
-      const reject = list(values['--reject']);
+      const accept = parseIdList(values['--accept']);
+      const reject = parseIdList(values['--reject']);
       const proposalId = values['--proposal'];
+      const reviewer = values['--reviewer'];
       if (!proposalId) return { command: 'requirements', errors: ['Missing required option: --proposal <id>'] };
+      if (!reviewer) return { command: 'requirements', errors: ['--reviewer requires a value'] };
       if (accept.length + reject.length === 0) return { command: 'requirements', errors: ['requirements review needs --accept or --reject IDs'] };
       const both = accept.filter((id) => reject.includes(id));
       if (both.length > 0) return { command: 'requirements', errors: [`Cannot both accept and reject: ${both.join(', ')}`] };
@@ -215,7 +216,7 @@ export function parseArgs(args: string[]): ParsedArgs {
       if (!parsed.runOptions) return { command: 'requirements', errors: parsed.errors };
       return {
         command: 'requirements',
-        requirementsOptions: { action, configPath: parsed.runOptions.configPath, proposalId, accept, reject },
+        requirementsOptions: { action, configPath: parsed.runOptions.configPath, proposalId, accept, reject, reviewer },
         errors: [],
       };
     }
@@ -254,7 +255,7 @@ export function parseArgs(args: string[]): ParsedArgs {
       const at = rest.indexOf(flag);
       const value = at === -1 ? undefined : rest[at + 1];
       if (at !== -1) rest.splice(at, 2);
-      const ids = (value ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
+      const ids = parseIdList(value);
       if (!value || value.startsWith('-') || ids.length === 0) {
         return { command: 'plan', errors: [`${flag} requires one or more comma-separated IDs`] };
       }
@@ -295,7 +296,7 @@ export function parseArgs(args: string[]): ParsedArgs {
       if (!values[flag] || values[flag]!.startsWith('-')) return { command: 'validate', errors: [`${flag} requires a value`] };
     }
     if (!values['--plan']) return { command: 'validate', errors: ['--plan requires a plan ID'] };
-    const scenarioIds = values['--scenario']?.split(',').map((id) => id.trim()).filter((id) => id !== '');
+    const scenarioIds = values['--scenario'] === undefined ? undefined : parseIdList(values['--scenario']);
     if (scenarioIds && scenarioIds.length === 0) return { command: 'validate', errors: ['--scenario requires one or more scenario IDs'] };
     const parsed = parseRunArgs(rest);
     if (!parsed.runOptions) return { command: 'validate', errors: parsed.errors };
@@ -314,7 +315,7 @@ export function parseArgs(args: string[]): ParsedArgs {
       }
       if (!values[flag] || values[flag]!.startsWith('-')) return { command, errors: [`${flag} requires a value`] };
     }
-    const scenarioIds = values['--scenario']!.split(',').map((id) => id.trim()).filter((id) => id !== '');
+    const scenarioIds = parseIdList(values['--scenario']);
     if (scenarioIds.length === 0) return { command, errors: ['--scenario requires one or more scenario IDs'] };
     const parsed = parseRunArgs(rest);
     if (!parsed.runOptions) return { command, errors: parsed.errors };
@@ -350,7 +351,7 @@ export function parseArgs(args: string[]): ParsedArgs {
       const decision = decisions[0]!.slice(2) as 'confirm' | 'keep' | 'retire';
       const [idFlag, otherFlag] = decision === 'confirm' ? ['--requirement', '--scenario'] : ['--scenario', '--requirement'];
       if (values[otherFlag]) return { command, errors: [`--${decision} takes ${idFlag}, not ${otherFlag}`] };
-      const ids = (values[idFlag] ?? '').split(',').map((id) => id.trim()).filter((id) => id !== '');
+      const ids = parseIdList(values[idFlag]);
       if (ids.length === 0) return { command, errors: [`--${decision} requires ${idFlag} with one or more IDs`] };
       review = { reviewer: values['--reviewer']!, reason: values['--reason']!, decision, ids };
     }
@@ -365,6 +366,14 @@ export function parseArgs(args: string[]): ParsedArgs {
     command: 'help',
     errors: [`Unknown command: ${command}`],
   };
+}
+
+/**
+ * Split a comma-separated ID list: trimmed, without empty items or repeats, in
+ * first-seen order (audit B11).
+ */
+function parseIdList(value: string | undefined): string[] {
+  return [...new Set((value ?? '').split(',').map((id) => id.trim()).filter((id) => id !== ''))];
 }
 
 /**
@@ -463,7 +472,7 @@ Usage:
   npm run qa -- requirements import --config <project-config-path> --document <documentId>
   npm run qa -- requirements list --config <project-config-path>
   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
-  npm run qa -- requirements review --config <project-config-path> --proposal <id> [--accept <IDs>] [--reject <IDs>]
+  npm run qa -- requirements review --config <project-config-path> --proposal <id> --reviewer <name> [--accept <IDs>] [--reject <IDs>]
   npm run qa -- plan --config <project-config-path> --requirements <IDs> --observations <exploration-IDs>
   npm run qa -- generate --config <project-config-path> --plan <plan-id> [--replace]
   npm run qa -- validate --config <project-config-path> --plan <plan-id> [--scenario <IDs>]
@@ -527,6 +536,7 @@ requirements Options:
                         propose). propose requires AI_ENABLED=true, the API key
                         in .env and config/ai-budget.json.
   --proposal <id>       Proposal ID from requirements/proposals/ (review only)
+  --reviewer <name>     Name of the person deciding (review only, required)
   --accept <IDs>        Comma-separated proposed IDs to accept (review only)
   --reject <IDs>        Comma-separated proposed IDs to reject (review only)
 

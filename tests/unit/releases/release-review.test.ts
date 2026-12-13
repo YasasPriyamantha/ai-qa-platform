@@ -226,6 +226,33 @@ describe('release review: rollback (criterion 4)', () => {
   }
 });
 
+describe('release review: repeated IDs on the command line (audit B11)', () => {
+  /** Parses the command line as the CLI does, then runs the command. */
+  const cli = (...args: string[]) => {
+    const parsed = parseArgs(['release', 'review', '--config', configPath, '--release', 'v2', '--reviewer', 'Dana', '--reason', 'Why', ...args]);
+    expect(parsed.errors).toEqual([]);
+    const options = parsed.releaseOptions;
+    if (options?.action !== 'review') throw new Error('expected release review options');
+    return executeReleaseReviewCommand(options);
+  };
+
+  it('retires a repeated scenario once and exits 0 without a raw error', () => {
+    const content = readFileSync(approvedFile('SCN-0001'));
+    expect(cli('--scenario', 'SCN-0001,SCN-0001', '--retire')).toBe(0);
+    expect(existsSync(approvedFile('SCN-0001'))).toBe(false);
+    expect(readFileSync(retiredFile('SCN-0001')).equals(content)).toBe(true);
+    expect(readJson(releaseFile()).reviews.map((r: { itemId: string; action: string }) => [r.itemId, r.action])).toEqual([['SCN-0001', 'retire']]);
+    expect(logs).not.toContain('ENOENT');
+    expect(logs.match(/SCN-0001: retired/g)).toHaveLength(1);
+  });
+
+  it('records one decision for a repeated ID with --keep and with --confirm', () => {
+    expect(cli('--scenario', 'SCN-0002,SCN-0002', '--keep')).toBe(0);
+    expect(cli('--requirement', 'REQ-A, REQ-A', '--confirm')).toBe(0);
+    expect(readJson(releaseFile()).reviews.map((r: { itemId: string; action: string }) => [r.itemId, r.action])).toEqual([['SCN-0002', 'keep'], ['REQ-A', 'confirm']]);
+  });
+});
+
 describe('release review: arguments', () => {
   const base = ['release', 'review', '--config', 'p.json', '--release', 'v2', '--reviewer', 'Dana', '--reason', 'Why'];
   it('parses exactly one decision with its ID flag', () => {

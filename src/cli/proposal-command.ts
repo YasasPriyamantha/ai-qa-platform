@@ -15,6 +15,7 @@ import { createOpenAIAdapter, type ProviderAdapter } from '../model-providers/in
 import { acceptProposedRequirement, loadRequirementRegistry, rejectProposedRequirement } from '../requirements/index.js';
 import { proposeRequirements } from '../requirements/proposer.js';
 import { loadAiSetup } from './ai-setup.js';
+import { isReviewerName } from './approve-command.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
@@ -95,9 +96,15 @@ export interface ReviewCommandOptions {
   readonly proposalId: string;
   readonly accept: readonly string[];
   readonly reject: readonly string[];
+  readonly reviewer: string;
 }
 
 export function executeReviewCommand(options: ReviewCommandOptions): number {
+  if (!isReviewerName(options.reviewer)) {
+    displayError('Requirements review refused: --reviewer must be a name on one line');
+    return EXIT_FAILURE;
+  }
+  const reviewer = options.reviewer.trim();
   let config;
   try {
     config = loadPhase2ProjectConfig(resolve(process.cwd(), options.configPath));
@@ -109,7 +116,7 @@ export function executeReviewCommand(options: ReviewCommandOptions): number {
   let failed = false;
   console.log('');
   for (const id of options.accept) {
-    const result = acceptProposedRequirement(config.projectId, options.proposalId, id, { reviewer: 'cli', projectServiceOptions });
+    const result = acceptProposedRequirement(config.projectId, options.proposalId, id, { reviewer, projectServiceOptions });
     if (result.success) console.log(`  ${id.padEnd(12)} accepted${result.wasRetry ? ' (already in the registry)' : ''}`);
     else {
       failed = true;
@@ -117,7 +124,7 @@ export function executeReviewCommand(options: ReviewCommandOptions): number {
     }
   }
   for (const id of options.reject) {
-    const result = rejectProposedRequirement(config.projectId, options.proposalId, id, { reviewer: 'cli', reason: 'Rejected in requirements review', projectServiceOptions });
+    const result = rejectProposedRequirement(config.projectId, options.proposalId, id, { reviewer, reason: 'Rejected in requirements review', projectServiceOptions });
     if (result.success) console.log(`  ${id.padEnd(12)} rejected`);
     else {
       failed = true;

@@ -165,7 +165,7 @@ describe('requirements review', () => {
     expect(await propose([item('CHK-001'), item('CHK-002')])).toBe(0);
     const { proposalId } = readProposal();
 
-    expect(executeReviewCommand({ configPath, proposalId, accept: ['CHK-001'], reject: ['CHK-002'] })).toBe(0);
+    expect(executeReviewCommand({ configPath, proposalId, accept: ['CHK-001'], reject: ['CHK-002'], reviewer: 'Dana' })).toBe(0);
 
     const registry = JSON.parse(readFileSync(registryPath(), 'utf-8'));
     expect(Object.keys(registry.requirements)).toEqual(['CHK-001']);
@@ -180,8 +180,33 @@ describe('requirements review', () => {
     expect(await propose([item('CHK-001')])).toBe(0);
     const { proposalId } = readProposal();
 
-    expect(executeReviewCommand({ configPath, proposalId, accept: ['CHK-009'], reject: [] })).toBe(1);
+    expect(executeReviewCommand({ configPath, proposalId, accept: ['CHK-009'], reject: [], reviewer: 'Dana' })).toBe(1);
     expect(out).toMatch(/CHK-009 +not accepted/);
     expect(existsSync(registryPath())).toBe(false);
+  });
+
+  it('records the trimmed --reviewer name on accepted and rejected items (audit B15)', async () => {
+    expect(await propose([item('CHK-001'), item('CHK-002')])).toBe(0);
+    const { proposalId } = readProposal();
+
+    expect(executeReviewCommand({ configPath, proposalId, accept: ['CHK-001'], reject: ['CHK-002'], reviewer: '  Dana Silva ' })).toBe(0);
+
+    const reviewers = readProposal().proposedRequirements.map((p: { proposedId: string; reviews: { action: string; reviewer: string }[] }) =>
+      [p.proposedId, p.reviews.at(-1)?.action, p.reviews.at(-1)?.reviewer]);
+    expect(reviewers).toEqual([['CHK-001', 'accept', 'Dana Silva'], ['CHK-002', 'reject', 'Dana Silva']]);
+  });
+
+  it('refuses a blank or multi-line reviewer and writes nothing (audit B15)', async () => {
+    expect(await propose([item('CHK-001')])).toBe(0);
+    const { proposalId } = readProposal();
+    const before = readFileSync(join(proposalsDir(), readdirSync(proposalsDir())[0]), 'utf-8');
+
+    for (const reviewer of ['', '   ', 'Dana\nEve', 'Dana\tSilva']) {
+      out = '';
+      expect(executeReviewCommand({ configPath, proposalId, accept: ['CHK-001'], reject: [], reviewer })).toBe(1);
+      expect(out).toContain('Requirements review refused: --reviewer must be a name on one line');
+    }
+    expect(existsSync(registryPath())).toBe(false);
+    expect(readFileSync(join(proposalsDir(), readdirSync(proposalsDir())[0]), 'utf-8')).toBe(before);
   });
 });

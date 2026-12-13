@@ -1001,6 +1001,11 @@ Tasks:
 - "Needs tests" needs an approved test at the requirement's current content version, so a requirement whose only test was kept with `release review --keep` after a change (for example an editorial one) stays listed until a test for the new version is approved. This follows DEC-043 §3 ("a current approved test"); accepted.
 - Any file named `<x>-report.md` in `releases/` counts as naming release `x`, so a hand-written file with that suffix blocks `release create` until it is renamed; accepted.
 
+**T7b done (2026-12-13):** CLI ID lists and the requirements reviewer (audit B11, B15). Every comma-separated ID list on the command line is split by one helper in `src/cli/args.ts` that trims, drops empty items and removes repeats in first-seen order, so `release review --scenario SCN-x,SCN-x --retire` retires once and exits 0, and `--keep` and `--confirm` record one decision per ID. `requirements review` requires `--reviewer <name>`, checked with the same rule as `approve` (one shared function), and records the trimmed name on accepted and rejected items instead of `cli`; records written earlier are not rewritten. An ID in both `--accept` and `--reject` was already refused; the message now names it once. Each change has a unit test that fails on the old code. The T3 pipeline test passes unchanged. B1 (the `propose` part) moves to Phase 9 item 1.
+
+**Known limitations (T7b):**
+- `requirements propose` on a changed document still makes the new version current, so requirements accepted from an earlier version of that document show as `missing, pending confirmation` at the next `release create`, and their tests are flagged as affected; a failure in one of those tests is then reported as 'affected by requirement change', not as a regression (audit B1, `propose` part). The plan's one-line fix ('propose must not advance the document version') does not work: `requirements propose` needs the new version in `documents.json` for its source check, and a requirement accepted from it would then be the one classified `missing`. The real question is what `missing` means for requirements from AI proposals, which cannot be found in a changed document automatically. Moved to Phase 9 item 1.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1021,7 +1026,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T7b (`requirements propose` must not advance the document version (B1), repeated IDs on the command line (B11), `requirements review --reviewer` (B15)) → T8 (one owner for plan files, plus approve fixes).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T8 (one owner for plan files, plus approve fixes).
 
 ## References
 

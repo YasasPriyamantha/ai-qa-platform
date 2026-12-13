@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -247,11 +247,11 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   - B7: write a placeholder record before Playwright starts.
   - B8: check reachability after `run --release`.
   - B10: an "output incomplete" run is recorded as partial.
-- **T7 Small fixes.** Split in two: T7a (done, 2026-12-13) and T7b. B1 (the `propose` part), B11 and B15 move to T7b.
-  - B1: `requirements propose` must not advance the document version. (T7b)
-  - B11: remove repeated IDs from the command line. (T7b)
+- **T7 Small fixes.** Split in two: T7a (done, 2026-12-13) and T7b (done, 2026-12-13). B1 (the `propose` part), B11 and B15 move to T7b.
+  - B1: `requirements propose` must not advance the document version. Moved to Phase 9 item 1 (see IMPLEMENTATION_PLAN, Known limitations (T7b)).
+  - B11: remove repeated IDs from the command line. (Done in T7b.)
   - B13: don't flag tests already planned at the new version. (Done in T7a.)
-  - B15: `requirements review --reviewer`. (T7b)
+  - B15: `requirements review --reviewer`. (Done in T7b.)
   - B16: label skipped tests correctly. (Done in T7a.)
   - Also, both done in T7a:
     - carry needs-tests forward, so a requirement with no approved test stays listed until it gets one (the other half of B3);
@@ -309,7 +309,7 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
 ## 3. Phases 9 and 10 (outline only)
 
 - **Phase 9: client features.**
-  1. Import the client's document format (screen requirements and user journeys; their `.md` files are the source). The automatic conversion was proven on all 210 criteria on 2026-12-11.
+  1. Import the client's document format (screen requirements and user journeys; their `.md` files are the source). The automatic conversion was proven on all 210 criteria on 2026-12-11. Also decide how `release create` treats requirements accepted from AI proposals when their document changes (audit B1, `propose` part, moved from T7b).
   2. Independent test material: a subagent writes a small multi-role product's documents in the client's format; another subagent builds that app from the documents, with a V1, a V2 and a secret list of planted bugs.
   3. Multi-role journeys: the test-writing half first (one browser session per role, captured values, row scoping, unique test data), then per-role exploration and planning.
   4. Score the platform against the secret bug list.

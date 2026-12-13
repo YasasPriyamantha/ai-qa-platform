@@ -186,11 +186,40 @@ describe('parseArgs requirements propose and review (Task Q5)', () => {
     expect(parseArgs(['requirements', 'propose', '--config', 'p.json', '--document', 'notes']).requirementsOptions)
       .toEqual({ action: 'propose', configPath: 'p.json', documentId: 'notes' });
     expect(parseArgs(['requirements', 'propose', '--config', 'p.json']).errors).toEqual(['Missing required option: --document <documentId>']);
-    expect(parseArgs(['requirements', 'review', '--config', 'p.json', '--proposal', 'prop-1', '--accept', 'REQ-1, REQ-2', '--reject', 'REQ-3']).requirementsOptions)
-      .toEqual({ action: 'review', configPath: 'p.json', proposalId: 'prop-1', accept: ['REQ-1', 'REQ-2'], reject: ['REQ-3'] });
-    expect(parseArgs(['requirements', 'review', '--config', 'p.json', '--proposal', 'prop-1']).errors).toEqual(['requirements review needs --accept or --reject IDs']);
-    expect(parseArgs(['requirements', 'review', '--config', 'p.json', '--accept', 'REQ-1']).errors).toEqual(['Missing required option: --proposal <id>']);
-    expect(parseArgs(['requirements', 'review', '--config', 'p.json', '--proposal', 'p', '--accept', 'REQ-1', '--reject', 'REQ-1']).errors).toEqual(['Cannot both accept and reject: REQ-1']);
+    expect(parseArgs(['requirements', 'review', '--config', 'p.json', '--proposal', 'prop-1', '--reviewer', 'Dana', '--accept', 'REQ-1, REQ-2', '--reject', 'REQ-3']).requirementsOptions)
+      .toEqual({ action: 'review', configPath: 'p.json', proposalId: 'prop-1', accept: ['REQ-1', 'REQ-2'], reject: ['REQ-3'], reviewer: 'Dana' });
+    expect(parseArgs(['requirements', 'review', '--config', 'p.json', '--proposal', 'prop-1', '--reviewer', 'Dana']).errors).toEqual(['requirements review needs --accept or --reject IDs']);
+    expect(parseArgs(['requirements', 'review', '--config', 'p.json', '--reviewer', 'Dana', '--accept', 'REQ-1']).errors).toEqual(['Missing required option: --proposal <id>']);
+    expect(parseArgs(['requirements', 'review', '--config', 'p.json', '--proposal', 'p', '--reviewer', 'Dana', '--accept', 'REQ-1', '--reject', 'REQ-1']).errors).toEqual(['Cannot both accept and reject: REQ-1']);
+  });
+
+  it('requires --reviewer for review (audit B15)', () => {
+    for (const reviewer of [[], ['--reviewer'], ['--reviewer', '--accept', 'REQ-1']]) {
+      const parsed = parseArgs(['requirements', 'review', '--config', 'p.json', '--proposal', 'p', '--accept', 'REQ-1', ...reviewer]);
+      expect(parsed.errors).toEqual(['--reviewer requires a value']);
+      expect(parsed.requirementsOptions).toBeUndefined();
+    }
+  });
+});
+
+describe('parseArgs ID lists (T7b, audit B11)', () => {
+  it('removes empty items and repeats, keeping first-seen order, in every ID list', () => {
+    const c = ['--config', 'p.json'];
+    expect(parseArgs(['approve', ...c, '--reviewer', 'Dana', '--scenario', 'SCN-0002, SCN-0001,,SCN-0002 ,SCN-0001']).decisionOptions?.scenarioIds)
+      .toEqual(['SCN-0002', 'SCN-0001']);
+    expect(parseArgs(['reject', ...c, '--reviewer', 'Dana', '--reason', 'r', '--scenario', 'SCN-0001,SCN-0001']).decisionOptions?.scenarioIds).toEqual(['SCN-0001']);
+    expect(parseArgs(['requirements', 'review', ...c, '--proposal', 'p', '--reviewer', 'Dana', '--accept', 'REQ-2,REQ-1,REQ-2', '--reject', 'REQ-3, REQ-3']).requirementsOptions)
+      .toMatchObject({ accept: ['REQ-2', 'REQ-1'], reject: ['REQ-3'] });
+    expect(parseArgs(['explore', ...c, '--requirement', 'REQ-1,REQ-1']).exploreOptions?.requirementIds).toEqual(['REQ-1']);
+    expect(parseArgs(['plan', ...c, '--requirements', 'REQ-1,REQ-1', '--observations', 'exp-1,exp-1']).planOptions)
+      .toMatchObject({ requirementIds: ['REQ-1'], explorationIds: ['exp-1'] });
+    expect(parseArgs(['validate', ...c, '--plan', 'plan-1', '--scenario', 'SCN-0001,SCN-0001']).validateOptions?.scenarioIds).toEqual(['SCN-0001']);
+  });
+
+  it('refuses an ID in both --accept and --reject, naming it once, so no review runs', () => {
+    const parsed = parseArgs(['requirements', 'review', '--config', 'p.json', '--proposal', 'p', '--reviewer', 'Dana', '--accept', 'REQ-1,REQ-1', '--reject', 'REQ-2,REQ-1']);
+    expect(parsed.errors).toEqual(['Cannot both accept and reject: REQ-1']);
+    expect(parsed.requirementsOptions).toBeUndefined();
   });
 });
 

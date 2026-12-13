@@ -44,9 +44,14 @@ export function readPlanFiles(workspace: string): Map<string, ScenarioSet> {
   return plans;
 }
 
+/** A reviewer name is not blank and is one line without control characters. */
+export function isReviewerName(name: string): boolean {
+  return /\S/.test(name) && !/[\x00-\x1f\x7f]/.test(name);
+}
+
 /** Load the project and the plans holding the requested scenarios, or the refusal message. */
 function loadPlans(options: DecisionCommandOptions, verb: string) {
-  if (!/\S/.test(options.reviewer) || /[\x00-\x1f\x7f]/.test(options.reviewer)) return `${verb} refused: --reviewer must be a name on one line`;
+  if (!isReviewerName(options.reviewer)) return `${verb} refused: --reviewer must be a name on one line`;
   let config;
   try {
     config = loadPhase2ProjectConfig(resolve(process.cwd(), options.configPath));
