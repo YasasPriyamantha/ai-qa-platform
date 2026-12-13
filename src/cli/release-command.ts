@@ -16,6 +16,7 @@ import { RELEASE_ID_PATTERN, RELEASE_RECORD, buildReleaseRecord, loadReleases, r
 import { buildReleaseReport, renderReleaseReport, runState } from '../releases/report.js';
 import type { TestScenario } from '../planning/scenario.js';
 import { approvedFileOf, listPlans, restorePlans, savePlans } from '../planning/plan-store.js';
+import { isReviewerName } from './approve-command.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
@@ -128,7 +129,7 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
  * A file whose plan cannot be written back stays in tests/retired/, and the message says so.
  */
 export function executeReleaseReviewCommand(options: ReleaseReviewOptions): number {
-  if (!/\S/.test(options.reviewer) || /[\x00-\x1f\x7f]/.test(options.reviewer)) return refuse('Review refused: --reviewer must be a name on one line');
+  if (!isReviewerName(options.reviewer)) return refuse('Review refused: --reviewer must be a name on one line');
   if (!/\S/.test(options.reason)) return refuse('Review refused: --reason is required');
   if (!RELEASE_ID_PATTERN.test(options.releaseId)) return refuse(`Review refused: invalid release ID "${options.releaseId}"`);
   let config;

@@ -201,7 +201,9 @@ describe('requirements review', () => {
     const { proposalId } = readProposal();
     const before = readFileSync(join(proposalsDir(), readdirSync(proposalsDir())[0]), 'utf-8');
 
-    for (const reviewer of ['', '   ', 'Dana\nEve', 'Dana\tSilva']) {
+    // U+0085 (a C1 control), U+2028 and U+2029 end a line too (T8b, A14).
+    const lineBreaks = [0x0085, 0x2028, 0x2029].map((c) => 'Dana' + String.fromCodePoint(c) + 'Eve');
+    for (const reviewer of ['', '   ', 'Dana\nEve', 'Dana\tSilva', ...lineBreaks]) {
       out = '';
       expect(executeReviewCommand({ configPath, proposalId, accept: ['CHK-001'], reject: [], reviewer })).toBe(1);
       expect(out).toContain('Requirements review refused: --reviewer must be a name on one line');

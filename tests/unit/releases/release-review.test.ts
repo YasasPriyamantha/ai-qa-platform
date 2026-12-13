@@ -165,6 +165,15 @@ describe('release review: refusals (criteria 1–3)', () => {
     expect(readFileSync(releaseFile(), 'utf-8')).toBe(before);
   });
 
+  it('refuses a reviewer with U+2029 inside the name and writes nothing (T8b, A14)', () => {
+    const before = [releaseFile(), planPath()].map((f) => readFileSync(f, 'utf-8'));
+    expect(review('retire', ['SCN-0001'], { reviewer: 'Dana' + String.fromCodePoint(0x2029) + 'Eve' })).toBe(1);
+    expect(logs).toContain('Review refused: --reviewer must be a name on one line');
+    expect([releaseFile(), planPath()].map((f) => readFileSync(f, 'utf-8'))).toEqual(before);
+    expect(existsSync(approvedFile('SCN-0001'))).toBe(true);
+    expect(existsSync(retiredFile('SCN-0001'))).toBe(false);
+  });
+
   it('retired is final for release review, approve and reject', () => {
     expect(review('retire', ['SCN-0001'])).toBe(0);
     // Make SCN-0001 pending again in the record to show that the plan status alone blocks it.

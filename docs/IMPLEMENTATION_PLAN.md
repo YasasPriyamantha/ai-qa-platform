@@ -1012,6 +1012,11 @@ Tasks:
 - Changing `testDirectory` after tests were approved makes every command that loads plans refuse until it is set back, because the recorded approved paths no longer match; there is no command to move the approved folder. Accepted; revisit in T11 if projects need to move their test folder.
 - Undo steps that touch test files (`approve` removing a file it wrote, `release review` moving a file back) still end with a raw error if the file system refuses; only failed plan write-backs are reported. Fix LATER.
 
+**T8b done (2026-12-13):** `approve` checks the candidate against the generator and reads it once (the second half of A7, A15), and reviewer names refuse line terminators (A14). The candidate file is read once per scenario, and the hash check, the new render check and the approved file all use those same bytes, so a file changed after the checks can no longer be approved. Like `validate`, `approve` renders each scenario from its own plan and refuses it when the plan no longer renders or the file differs from what the generator renders, even when the recorded hash matches the file. `isReviewerName` also refuses U+2028, U+2029 and the C1 controls U+0080–U+009F, which would end the `// Approved test` header line and turn the rest of it into code; `release review` now uses it instead of its own copy, so `approve`, `reject`, `release review` and `requirements review` refuse the same names. Format characters such as U+200D, used in Sinhala, are still allowed. Each change has a unit test that fails on the old code. The T3 pipeline test passes unchanged.
+
+**Known limitations (T8b):**
+- `approve`, like `validate`, does not rerun `generate`'s forbidden-pattern and TypeScript checks (out of scope for T8b). The render check narrows the gap to a hand-edited plan whose new rendering would fail those checks, with a candidate written by hand to match that rendering.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1032,7 +1037,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T8b (approve re-renders the candidate and reads it once, reviewer names refuse U+2028/U+2029).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T9 (CI and process hygiene).
 
 ## References
 

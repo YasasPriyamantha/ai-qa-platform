@@ -11,8 +11,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
-import { loadRequirementRegistry, type RequirementWithHistory } from '../requirements/index.js';
-import type { TestScenario } from '../planning/scenario.js';
+import { loadRequirementRegistry } from '../requirements/index.js';
+import type { ScenarioSet, TestScenario } from '../planning/scenario.js';
+import { renderScenario, type GenerateContext } from '../planning/generator.js';
 import { approvedFileOf, candidateFileOf, listPlans, savePlans } from '../planning/plan-store.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
@@ -30,9 +31,13 @@ const refuse = (title: string, details?: string) => {
   return EXIT_FAILURE;
 };
 
-/** A reviewer name is not blank and is one line without control characters. */
+/**
+ * A reviewer name is not blank and is one line: no C0 or C1 control character, no DEL and no U+2028 or U+2029,
+ * which end a line in JS/TS and would turn the rest of the approved file's header comment into code (A14).
+ * Format characters such as U+200D stay allowed: Sinhala and other scripts use them.
+ */
 export function isReviewerName(name: string): boolean {
-  return /\S/.test(name) && !/[\x00-\x1f\x7f]/.test(name);
+  return /\S/.test(name) && !/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(name);
 }
 
 /** Load the project and the plans holding the requested scenarios, or the refusal message. */
@@ -66,15 +71,21 @@ function describeCheck(step: TestScenario['steps'][number]): string {
   return `page URL is ${step.value}`;
 }
 
-/** Reasons a scenario cannot be approved (criterion 2); empty when it can. */
-function approvalBlockers(s: TestScenario, workspace: string, requirements: Record<string, RequirementWithHistory>, target: string): string[] {
+/**
+ * Reasons a scenario cannot be approved (criterion 2); empty when it can. `file` is the candidate file as read
+ * once (A15), or null when it is missing. Like `validate`, it must be exactly what the generator renders from
+ * the scenario's plan (A7).
+ */
+function approvalBlockers(s: TestScenario, set: ScenarioSet, file: Buffer | null, ctx: GenerateContext, target: string): string[] {
   const reasons: string[] = [];
   if (s.status !== 'validated') reasons.push(`status is ${s.status}, not validated`);
-  const candidate = join(workspace, candidateFileOf(s.scenarioId));
-  if (!s.candidateFile || !existsSync(candidate)) reasons.push(`candidate file ${s.candidateFile ?? '(none)'} is missing`);
-  else if (createHash('sha256').update(readFileSync(candidate)).digest('hex') !== s.validation?.candidateSha256) reasons.push('candidate file changed since validation; regenerate and validate it');
+  if (!file) reasons.push(`candidate file ${s.candidateFile ?? '(none)'} is missing`);
+  else if (createHash('sha256').update(file).digest('hex') !== s.validation?.candidateSha256) reasons.push('candidate file changed since validation; regenerate and validate it');
+  const rendered = renderScenario(s, set, ctx);
+  if (!('code' in rendered)) reasons.push(`the plan no longer renders (${rendered.reasons.join('; ')}); re-plan`);
+  else if (file && !file.equals(Buffer.from(rendered.code, 'utf-8'))) reasons.push('candidate file differs from what the generator renders from its plan; regenerate and validate it');
   for (const id of s.requirementIds) {
-    const r = requirements[id];
+    const r = ctx.requirements[id];
     if (!r || r.status !== 'active' || (r.history?.length ?? 0) + 1 !== s.requirementVersions[id]) reasons.push(`${id}: requirement changed since planning; re-plan`);
   }
   if (existsSync(target)) reasons.push(`${target} already exists`);
@@ -102,17 +113,22 @@ export function executeApproveCommand(options: DecisionCommandOptions): number {
     console.log('');
   }
 
+  // The context `validate` renders with; credential values do not change the rendered code.
+  const ctx: GenerateContext = { config, requirements, credentialValues: new Map<string, string>() };
   const now = new Date().toISOString();
   const updates = new Map<string, TestScenario>();
   const written = new Map<string, string>();
-  for (const { scenario: s } of found.values()) {
+  for (const { planPath, scenario: s } of found.values()) {
     const target = join(config.resolvedTestDirectory, `${s.scenarioId}.spec.ts`);
-    const reasons = approvalBlockers(s, config.projectWorkspace, requirements, target);
+    // Read once (A15): the checks and the approved file use these same bytes.
+    const candidatePath = join(config.projectWorkspace, candidateFileOf(s.scenarioId));
+    const file = s.candidateFile && existsSync(candidatePath) ? readFileSync(candidatePath) : null;
+    const reasons = approvalBlockers(s, plans.get(planPath)!, file, ctx, target);
     if (reasons.length > 0) {
       for (const reason of reasons) console.log(`  ${s.scenarioId}: not approved: ${reason}`);
       continue;
     }
-    const candidate = readFileSync(join(config.projectWorkspace, candidateFileOf(s.scenarioId)), 'utf-8');
+    const candidate = file!.toString('utf-8');
     const runIds = s.validation!.runs.map((r) => r.runId).join(', ');
     const header = `// Approved test (DEC-042): approved by ${options.reviewer.trim()} on ${now.slice(0, 10)} after validation runs ${runIds}. Do not edit; re-plan instead.`;
     const content = header + candidate.slice(candidate.indexOf('\n'));

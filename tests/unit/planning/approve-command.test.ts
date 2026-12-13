@@ -198,11 +198,15 @@ describe('approve: promotion and record (criteria 1, 3, 4)', { timeout: 60_000 }
 
 describe('approve: paths from the scenario ID, all-or-nothing plan saving (T8a: A7, B4)', { timeout: 30_000 }, () => {
   const secondPlanPath = () => join(workspace, 'specs', 'candidates', 'plan-v3b.json');
-  /** SCN-0001 stays in plan-v3; SCN-0002 moves to plan-v3b. */
+  /** SCN-0001 stays in plan-v3; SCN-0002 moves to plan-v3b, regenerated from it (the plan ID is in the code) and recorded validated. */
   function splitPlan(): void {
     const plan = readPlan();
     writeFileSync(planPath(), JSON.stringify({ ...plan, scenarios: [plan.scenarios[0]] }));
     writeFileSync(secondPlanPath(), JSON.stringify({ ...plan, planId: 'plan-v3b', scenarios: [plan.scenarios[1]] }));
+    expect(executeGenerateCommand({ configPath, planId: 'plan-v3b', replace: true, rootDir: root })).toBe(0);
+    const second = JSON.parse(readFileSync(secondPlanPath(), 'utf-8'));
+    second.scenarios[0].validation.candidateSha256 = sha(candidate('SCN-0002'));
+    writeFileSync(secondPlanPath(), JSON.stringify(second));
   }
   const scenarioIn = (path: string) => JSON.parse(readFileSync(path, 'utf-8')).scenarios[0];
   const idIn = (path: string) => (path === planPath() ? 'SCN-0001' : 'SCN-0002');
@@ -257,6 +261,47 @@ describe('approve: paths from the scenario ID, all-or-nothing plan saving (T8a: 
     expect(scenarioIn(second).status).toBe('validated');
     // The write-back of the first plan (write 3) was attempted and failed.
     expect(failWrite.calls).toEqual([first, second, first]);
+  });
+});
+
+describe('approve: the candidate is what the generator renders, read once; reviewer names (T8b: A7, A15, A14)', { timeout: 30_000 }, () => {
+  it('refuses a candidate edited after validation whose recorded hash matches the edited file', () => {
+    appendFileSync(candidate('SCN-0001'), '// edited by hand\n');
+    markValidated(['SCN-0001']);
+    expect(approve()).toBe(1);
+    expect(logs).toContain('SCN-0001: not approved: candidate file differs from what the generator renders from its plan; regenerate and validate it');
+    expect(logs).not.toContain('changed since validation');
+    expect(approvedFolder()).toEqual({ 'smoke.spec.ts': '// hand-written smoke test\n' });
+    expect(readPlan().scenarios[0].status).toBe('validated');
+  });
+
+  it('refuses a scenario whose plan no longer renders, with the candidate file and hash unchanged', () => {
+    const plan = readPlan();
+    plan.scenarios[0].steps[1].locatorSource = 'needs-observation';
+    writeFileSync(planPath(), JSON.stringify(plan));
+    expect(approve()).toBe(1);
+    expect(logs).toMatch(/SCN-0001: not approved: the plan no longer renders \(step 2: .*needs observation\); re-plan/);
+    expect(approvedFolder()).toEqual({ 'smoke.spec.ts': '// hand-written smoke test\n' });
+    expect(readPlan().scenarios[0].status).toBe('validated');
+  });
+
+  it('approve and reject refuse a reviewer with U+2028 inside the name and write nothing', () => {
+    const reviewer = 'Dana' + String.fromCodePoint(0x2028) + 'Eve';
+    const plan = readFileSync(planPath(), 'utf-8');
+    expect(executeApproveCommand({ configPath, scenarioIds: ['SCN-0001'], reviewer })).toBe(1);
+    expect(logs).toContain('Approval refused: --reviewer must be a name on one line');
+    expect(executeRejectCommand({ configPath, scenarioIds: ['SCN-0002'], reviewer, reason: 'Checks only the heading.' })).toBe(1);
+    expect(logs).toContain('Rejection refused: --reviewer must be a name on one line');
+    expect(approvedFolder()).toEqual({ 'smoke.spec.ts': '// hand-written smoke test\n' });
+    expect(readFileSync(planPath(), 'utf-8')).toBe(plan);
+  });
+
+  it('approves with a Sinhala name containing U+200D and writes that name into the header', () => {
+    const shri = String.fromCodePoint(0x0DC1, 0x0DCA, 0x200D, 0x0DBB, 0x0DD3);
+    expect(executeApproveCommand({ configPath, scenarioIds: ['SCN-0001'], reviewer: shri })).toBe(0);
+    const header = readFileSync(join(approvedDir(), 'SCN-0001.spec.ts'), 'utf-8').split('\n')[0];
+    expect(header).toContain(`approved by ${shri} on `);
+    expect(readPlan().scenarios[0].approval.reviewer).toBe(shri);
   });
 });
 
