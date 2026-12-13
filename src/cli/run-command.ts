@@ -39,6 +39,7 @@ import {
   displaySpawnFailure,
 } from './output.js';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
+import { PLATFORM_ROOT } from '../platform-root.js';
 import { RELEASE_ID_PATTERN, RELEASE_RECORD, loadReleases, releasePath, summarizeRun, type ReleaseRun } from '../releases/release.js';
 
 /**
@@ -104,11 +105,11 @@ function recordReleaseRun(workspace: string, releaseId: string, summary: Release
  * Execute the run command.
  *
  * @param configPath - Path to the project configuration file
- * @param rootDir - Directory holding the root .env (default: current directory)
+ * @param rootDir - Directory holding the root .env (default: the platform folder)
  * @param releaseId - Release to record the run in (`run --release`, DEC-043 §3.5); the release must exist
  * @returns Exit code (0 for success, non-zero for failure)
  */
-export async function executeRunCommand(configPath: string, rootDir: string = process.cwd(), releaseId?: string): Promise<number> {
+export async function executeRunCommand(configPath: string, rootDir: string = PLATFORM_ROOT, releaseId?: string): Promise<number> {
   // Resolve config path to absolute
   const absoluteConfigPath = isAbsolute(configPath)
     ? configPath

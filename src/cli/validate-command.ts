@@ -16,6 +16,7 @@ import { reconcileRunResult } from '../reporting/index.js';
 import type { ScenarioSet, ScenarioValidation } from '../planning/scenario.js';
 import { loadPlan, savePlan } from '../planning/plan-store.js';
 import { decideVerdict, preCheck, VALIDATION_RUNS, type Execution } from '../planning/validator.js';
+import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE, DEFAULT_TIMEOUT_MS, roleCredentialEnv } from './run-command.js';
 
@@ -24,7 +25,7 @@ export interface ValidateCommandOptions {
   readonly planId: string;
   /** Only these scenarios (default: all selectable ones). */
   readonly scenarioIds?: readonly string[];
-  /** Directory holding .env (default: current working directory). */
+  /** Directory holding .env (default: the platform folder). */
   readonly rootDir?: string;
 }
 
@@ -57,7 +58,7 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
   const final = set.scenarios.filter((s) => options.scenarioIds?.includes(s.scenarioId) && (s.status === 'approved' || s.status === 'rejected' || s.status === 'retired'));
   if (final.length > 0) return refuse(`already decided (approved, rejected and retired scenarios are final): ${final.map((s) => `${s.scenarioId} (${s.status})`).join(', ')}`);
 
-  const credentials = roleCredentialEnv(config.roles, options.rootDir ?? process.cwd());
+  const credentials = roleCredentialEnv(config.roles, options.rootDir ?? PLATFORM_ROOT);
   const ctx = { config, requirements, credentialValues: new Map<string, string>() };
   const now = new Date().toISOString();
   const results = new Map<string, ScenarioValidation>();

@@ -17,6 +17,7 @@ import {
   type LogPersistenceResult,
 } from './process-manager.js';
 import { createFilteredChildEnv } from '../provider-secrets/child-env-filter.js';
+import { PLATFORM_ROOT } from '../platform-root.js';
 
 /**
  * Result of creating a collision-safe run directory.
@@ -259,10 +260,10 @@ export async function runPlaywrightTests(
   const cliPath = resolvePlaywrightCli();
 
   // Build Playwright CLI arguments
-  // Always use the platform-owned config at the repository root
+  // Always use the platform-owned config in the platform folder, never one in the current folder (audit A16)
   const args: string[] = [
     'test',
-    '--config=playwright.config.ts',
+    '--config=' + join(PLATFORM_ROOT, 'playwright.config.ts'),
     ...(options.additionalArgs || []),
   ];
 
@@ -295,7 +296,7 @@ export async function runPlaywrightTests(
   const processResult = await launchPlaywrightProcess({
     cliPath,
     args,
-    cwd: process.cwd(),
+    cwd: PLATFORM_ROOT,
     env,
     timeoutMs: options.timeoutMs,
     onStdout: options.onStdout,

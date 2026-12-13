@@ -24,11 +24,10 @@ import {
 } from 'node:fs';
 import {
   resolve,
-  dirname,
   join,
   basename,
 } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { PLATFORM_ROOT } from '../platform-root.js';
 import { ConfigValidationError } from './config.js';
 import { validateConfigInMemory, isRelativePathContained } from './loader.js';
 import { loadPhase2ProjectConfig, validatePhase2Fields } from './phase2-loader.js';
@@ -137,20 +136,10 @@ export interface LoadedProject {
 
 /**
  * Get the default project-data root directory.
- * This is <platform-repository-root>/project-data.
- *
- * This function uses import.meta.url to find the platform root,
- * ensuring it works regardless of process.cwd().
+ * This is <platform-repository-root>/project-data, whatever the current folder is.
  */
 export function getDefaultProjectDataRoot(): string {
-  // Get the directory of this module (src/projects/ or dist/projects/)
-  const thisFile = fileURLToPath(import.meta.url);
-  const thisDir = dirname(thisFile);
-
-  // Navigate up to platform root (projects -> src/dist -> root)
-  const platformRoot = resolve(thisDir, '..', '..');
-
-  return join(platformRoot, 'project-data');
+  return join(PLATFORM_ROOT, 'project-data');
 }
 
 /**

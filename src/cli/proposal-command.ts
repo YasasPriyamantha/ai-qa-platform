@@ -16,13 +16,14 @@ import { acceptProposedRequirement, loadRequirementRegistry, rejectProposedRequi
 import { proposeRequirements } from '../requirements/proposer.js';
 import { loadAiSetup } from './ai-setup.js';
 import { isReviewerName } from './approve-command.js';
+import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
 export interface ProposeCommandOptions {
   readonly configPath: string;
   readonly documentId: string;
-  /** Directory holding .env and config/ (default: current working directory). */
+  /** Directory holding .env and config/ (default: the platform folder). */
   readonly rootDir?: string;
   /** Adapter override; tests inject a fake. Default: the OpenAI adapter. */
   readonly adapter?: ProviderAdapter;
@@ -49,7 +50,7 @@ export async function executeProposeCommand(options: ProposeCommandOptions): Pro
     return refuse('cannot read the requirement registry', (err as Error).message);
   }
 
-  const ai = loadAiSetup(options.rootDir ?? process.cwd());
+  const ai = loadAiSetup(options.rootDir ?? PLATFORM_ROOT);
   if (!ai.ok) return refuse(ai.title, ai.details);
   const { secretContext, provider, budget } = ai.setup;
 

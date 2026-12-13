@@ -14,8 +14,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { cleanupTempFile, generateTempPath } from '../documents/atomic-fs.js';
+import { PLATFORM_ROOT } from '../platform-root.js';
 import { validateBaseUrl } from '../projects/loader.js';
 import { PROJECT_DIRECTORIES, type ResolvedPhase2Config } from '../projects/index.js';
 import type { RequirementWithHistory } from '../requirements/index.js';
@@ -25,9 +25,6 @@ import type { ScenarioSet, TestScenario } from './scenario.js';
 
 /** Maximum candidate files written per run. */
 const MAX_FILES = 20;
-
-/** Platform root (from src/planning or dist/planning): its tsconfig.json and node_modules are used for the check. */
-const PLATFORM_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 const PLACEHOLDER = /^\{\{credential:([\w-]+)\.([\w-]+)\}\}$/;
 

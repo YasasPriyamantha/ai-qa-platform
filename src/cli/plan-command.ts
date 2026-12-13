@@ -14,6 +14,7 @@ import { isActionable, loadRequirementRegistry, type RequirementWithHistory } fr
 import { createOpenAIAdapter, type ProviderAdapter } from '../model-providers/index.js';
 import { loadObservation, planScenarios, type LoadedObservation } from '../planning/planner.js';
 import { loadAiSetup } from './ai-setup.js';
+import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
@@ -21,7 +22,7 @@ export interface PlanCommandOptions {
   readonly configPath: string;
   readonly requirementIds: readonly string[];
   readonly explorationIds: readonly string[];
-  /** Directory holding .env and config/ (default: current working directory). */
+  /** Directory holding .env and config/ (default: the platform folder). */
   readonly rootDir?: string;
   /** Adapter override; tests inject a fake. Default: the OpenAI adapter. */
   readonly adapter?: ProviderAdapter;
@@ -61,7 +62,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
     return refuse('cannot use the observation record', (err as Error).message);
   }
 
-  const ai = loadAiSetup(options.rootDir ?? process.cwd());
+  const ai = loadAiSetup(options.rootDir ?? PLATFORM_ROOT);
   if (!ai.ok) return refuse(ai.title, ai.details);
   const { secretContext, provider, budget } = ai.setup;
   const credentialPlaceholders = (config.roles ?? []).flatMap((role) =>

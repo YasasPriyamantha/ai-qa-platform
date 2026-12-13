@@ -11,6 +11,7 @@ import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths 
 import { loadRequirementRegistry } from '../requirements/index.js';
 import { getEnvSecret, parseEnvFile } from '../provider-secrets/index.js';
 import { generateCandidates } from '../planning/generator.js';
+import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
@@ -19,7 +20,7 @@ export interface GenerateCommandOptions {
   readonly planId: string;
   /** Overwrite existing candidate files. */
   readonly replace: boolean;
-  /** Directory holding .env (default: current working directory). */
+  /** Directory holding .env (default: the platform folder). */
   readonly rootDir?: string;
 }
 
@@ -41,7 +42,7 @@ export function executeGenerateCommand(options: GenerateCommandOptions): number 
     return refuse('cannot read the requirement registry', (err as Error).message);
   }
   // Credential values are read only to refuse any candidate that contains one (never written or printed).
-  const envFile = parseEnvFile(join(options.rootDir ?? process.cwd(), '.env'));
+  const envFile = parseEnvFile(join(options.rootDir ?? PLATFORM_ROOT, '.env'));
   const credentialValues = new Map<string, string>();
   for (const variable of (config.roles ?? []).flatMap((r) => Object.values(r.credentials))) {
     const value = envFile.success ? getEnvSecret(envFile.values, variable) : undefined;

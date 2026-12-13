@@ -24,6 +24,7 @@ import { ToolGateway } from '../mcp/tool-gateway.js';
 import { runExploration } from '../exploration/loop.js';
 import { newExplorationId, saveExplorationRecord, type ExplorationContext } from '../exploration/record.js';
 import { loadAiSetup } from './ai-setup.js';
+import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
@@ -36,7 +37,7 @@ export interface ExploreOptions {
   readonly configPath: string;
   /** Start page instead of the project's baseUrl; must pass the domain rule. */
   readonly startUrl?: string;
-  /** Directory holding .env and config/ (default: current working directory). */
+  /** Directory holding .env and config/ (default: the platform folder). */
   readonly rootDir?: string;
   /** Requirement IDs whose pages the exploration should reach. */
   readonly requirementIds?: readonly string[];
@@ -45,7 +46,7 @@ export interface ExploreOptions {
 }
 
 export async function executeExploreCommand(options: ExploreOptions): Promise<number> {
-  const rootDir = options.rootDir ?? process.cwd();
+  const rootDir = options.rootDir ?? PLATFORM_ROOT;
   const refuse = (title: string, details?: string) => {
     displayError(`Exploration refused: ${title}`, details);
     return EXIT_FAILURE;

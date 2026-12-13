@@ -795,10 +795,10 @@ export function loadBudgetConfigFromPath(path: string): BudgetConfigResult {
  * Budget configuration is loaded ONLY from config/ai-budget.json.
  * There is no fallback to .qa-platform/budget.json or any other location.
  *
- * @param baseDir - Base directory to search from (default: current working directory)
+ * @param baseDir - Base directory to search from (the platform folder; callers pass it)
  * @returns Budget configuration result
  */
-export function loadBudgetConfig(baseDir: string = process.cwd()): BudgetConfigResult {
+export function loadBudgetConfig(baseDir: string): BudgetConfigResult {
   const fullPath = join(baseDir, DEFAULT_BUDGET_CONFIG_PATH);
   if (existsSync(fullPath)) {
     return loadBudgetConfigFromPath(fullPath);

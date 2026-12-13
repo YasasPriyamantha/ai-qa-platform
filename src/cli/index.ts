@@ -71,7 +71,7 @@ async function main(): Promise<void> {
         return;
       }
 
-      const exitCode = await executeRunCommand(parsed.runOptions.configPath, process.cwd(), parsed.runOptions.releaseId);
+      const exitCode = await executeRunCommand(parsed.runOptions.configPath, undefined, parsed.runOptions.releaseId);
       process.exit(exitCode);
       break;
 

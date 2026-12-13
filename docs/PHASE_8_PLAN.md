@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -262,11 +262,11 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   - A15: read the candidate only once. (Done in T8b.)
   - A14: refuse U+2028 and U+2029 in reviewer names. (Done in T8b.)
   - B4: roll back fully when `approve` fails. (Done in T8a.)
-- **T9 CI and process hygiene.** Split in three: T9a (done, 2026-12-13), T9b and T9c.
+- **T9 CI and process hygiene.** Split in three: T9a (done, 2026-12-13), T9b (done, 2026-12-13) and T9c.
   - A6: remove inherited `PLAYWRIGHT_MCP_*` variables. (Done in T9a.)
   - A12: keep `.env` values hidden inside the context object. (Done in T9a.)
   - Redact `validate`'s "cannot start" message. (Done in T9a.)
-  - A16: resolve the config, `.env` and `config/` from the platform folder. (T9b)
+  - A16: resolve the config, `.env` and `config/` from the platform folder. (Done in T9b.)
   - A11: CI `permissions: contents: read`, and no saved token. (T9c)
   - A17: the demo app stops reading oversized requests. (T9c)
   - runner.test.ts must not write into tests/fixtures (AGENTS rule 7). (T9c)

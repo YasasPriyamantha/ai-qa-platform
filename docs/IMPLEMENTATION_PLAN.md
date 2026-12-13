@@ -1023,6 +1023,12 @@ Tasks:
 - `parseEnvFile`'s own result, which `run`, `generate` and `validate` read directly for role credentials (`src/cli/run-command.ts`, `src/cli/generate-command.ts`), is still plain data; none of them prints it; accepted.
 - A copy made by spreading or iterating the context's `envFile.values` (`{ ...values }`, `Object.entries`) shows the values again, because code that reads them must keep working; accepted.
 
+**T9b done (2026-12-13):** platform files always come from the platform folder (audit A16). `src/platform-root.ts` exports `PLATFORM_ROOT`, the folder above `src/` (`dist/` when built); `generate`'s TypeScript check and the default `project-data/` folder now use it instead of their own computations. The runner passes the platform's own `playwright.config.ts` by its full path and starts Playwright in the platform folder, so running `node <repo>/dist/cli/index.js run …` from another folder no longer executes that folder's `playwright.config.ts` with role credentials in its environment. `run`, `validate`, `plan`, `explore`, `generate`, `ai-check` and `requirements propose` read `.env` and `config/` from the platform folder unless a test passes another folder, and `loadBudgetConfig` now requires its folder. A relative `--config` path is still resolved from the current folder. Both changes have a unit test that fails on the old code. `ai-check` run from another folder prints the same lines as `npm run qa -- ai-check` from the platform folder. `run` started from a folder whose `playwright.config.ts` throws ran the Release Demo's 9 approved tests against demo V2, and all passed. The integration tests pass.
+
+**Known limitations (T9b):**
+- `.env` and `config/` are read from the platform folder. If the platform is ever installed as a package for other users, where their settings live must be decided (Phase 10).
+- Four unused defaults still depend on the current folder: `parseEnvFile`'s default path, `loadProvidersConfig`'s default, `createSecretResolutionContext(options = {})` and `DEFAULT_LEDGER_PATH`. Nothing calls them with the default; remove them with the dead code (T14, T15).
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1043,7 +1049,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T9b (A16: platform files come from the platform folder).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T9c (CI permissions, demo app limit, runner test writes, line endings).
 
 ## References
 

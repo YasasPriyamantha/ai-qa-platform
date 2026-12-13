@@ -37,6 +37,7 @@ import {
   type ProviderAdapter,
   type UsageValue,
 } from '../model-providers/index.js';
+import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
@@ -51,7 +52,7 @@ const AI_CHECK_SCHEMA = createCanonicalSchema({
 export interface AiCheckOptions {
   /** Send one live request. */
   readonly live: boolean;
-  /** Directory holding .env and config/ (default: current working directory). */
+  /** Directory holding .env and config/ (default: the platform folder). */
   readonly rootDir?: string;
   /** Adapter override; tests inject a mock. Default: the OpenAI adapter. */
   readonly adapter?: ProviderAdapter;
@@ -63,7 +64,7 @@ export interface AiCheckOptions {
  * @returns Exit code
  */
 export async function executeAiCheckCommand(options: AiCheckOptions): Promise<number> {
-  const rootDir = options.rootDir ?? process.cwd();
+  const rootDir = options.rootDir ?? PLATFORM_ROOT;
 
   let secretContext: SecretResolutionContext;
   try {
