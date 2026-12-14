@@ -1042,6 +1042,12 @@ Tasks:
 - Files under project-data/ are not normalized by Git. A platform-written file committed with CRLF by mistake keeps its CRLF bytes and breaks its hash. Check with `git ls-files --eol project-data | Select-String 'i/crlf'`: only requirement documents and their copies in documents/sources/ may be listed.
 - A requirement document saved with CRLF keeps its CRLF bytes in Git, so its hash is the same on every OS; saving it later with LF creates a new document version.
 
+**T10a done (2026-12-14):** the AI adapter is chosen from config and passed in (audit C item 10). `LifecycleContext` has a required `adapter`, and `executeRequest` sends the request through it; an adapter whose type differs from the provider's gets the same PROVIDER_NOT_FOUND error as before ("No adapter for …") and is not called. `globalAdapterRegistry` is deleted: the exploration loop, the planner, the proposer and `ai-check` pass their adapter with each request, so two AI operations in one process (the Phase 10 server) cannot swap adapters. The rule "only the openai-responses adapter is supported" is now only in `createAdapterForProvider` (`src/model-providers/adapter-for-provider.ts`). `loadAiSetup` returns its adapter, which explore, plan and `requirements propose` use unless a test passes one; `ai-check --live` uses it too and keeps its own message. A test that runs two requests at once with their own adapters, and a test that `loadAiSetup` returns the adapter, both fail on the old code.
+
+**Known limitations (T10a):**
+- The `AdapterRegistry` class (`adapter-interface.ts`) has no production use now, only its own tests. It is not in an audit C group; remove it with the dead code in T14.
+- `ai-check` still has its own copies of the setup checks (T10b).
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1062,7 +1068,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T10 (provider from config, no global adapter registry, A3, `ai-check` uses `loadAiSetup`).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T10b (`ai-check` uses the shared setup).
 
 ## References
 

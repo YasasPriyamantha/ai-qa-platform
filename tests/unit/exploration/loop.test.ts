@@ -14,7 +14,7 @@ import { runExploration, type ExplorationOptions } from '../../../src/exploratio
 import { EXPLORATION_SUMMARY_SCHEMA } from '../../../src/exploration/summary.js';
 import { saveExplorationRecord } from '../../../src/exploration/record.js';
 import { ToolGateway } from '../../../src/mcp/tool-gateway.js';
-import { createOpenAIAdapter, globalAdapterRegistry, type BudgetConfig } from '../../../src/model-providers/index.js';
+import { createOpenAIAdapter, type BudgetConfig } from '../../../src/model-providers/index.js';
 import { createSecretResolutionContext } from '../../../src/provider-secrets/index.js';
 
 const BUDGET: BudgetConfig = {
@@ -107,7 +107,6 @@ describe('runExploration', () => {
   });
 
   afterEach(() => {
-    globalAdapterRegistry.clear();
     rmSync(root, { recursive: true, force: true });
   });
 

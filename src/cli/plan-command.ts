@@ -11,7 +11,7 @@
 import { resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { isActionable, loadRequirementRegistry, type RequirementWithHistory } from '../requirements/index.js';
-import { createOpenAIAdapter, type ProviderAdapter } from '../model-providers/index.js';
+import type { ProviderAdapter } from '../model-providers/index.js';
 import { loadObservation, planScenarios, type LoadedObservation } from '../planning/planner.js';
 import { loadAiSetup } from './ai-setup.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
@@ -81,7 +81,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
       credentialPlaceholders,
       providerId: provider.providerId,
       modelId: provider.defaultModelId,
-      adapter: options.adapter ?? createOpenAIAdapter(),
+      adapter: options.adapter ?? ai.setup.adapter,
       secretContext,
       budgetConfig: budget,
     });

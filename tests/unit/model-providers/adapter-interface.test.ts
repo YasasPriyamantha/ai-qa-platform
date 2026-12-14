@@ -10,7 +10,6 @@ import {
   isAdapterSuccess,
   isAdapterError,
   AdapterRegistry,
-  globalAdapterRegistry,
   type AdapterContext,
   type AdapterResult,
 } from '../../../src/model-providers/adapter-interface.js';
@@ -351,23 +350,6 @@ describe('AdapterRegistry', () => {
 
     expect(registry.types()).toHaveLength(0);
     expect(registry.has('openai-responses')).toBe(false);
-  });
-});
-
-describe('globalAdapterRegistry', () => {
-  beforeEach(() => {
-    globalAdapterRegistry.clear();
-  });
-
-  it('is an instance of AdapterRegistry', () => {
-    expect(globalAdapterRegistry).toBeInstanceOf(AdapterRegistry);
-  });
-
-  it('can register and retrieve adapters', () => {
-    const adapter = createFakeAdapter('google-gemini', {});
-    globalAdapterRegistry.register(adapter);
-
-    expect(globalAdapterRegistry.get('google-gemini')).toBe(adapter);
   });
 });
 

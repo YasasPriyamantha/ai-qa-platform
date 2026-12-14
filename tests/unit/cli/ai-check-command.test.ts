@@ -12,7 +12,6 @@ import { executeAiCheckCommand } from '../../../src/cli/ai-check-command.js';
 import {
   ResponseBuilder,
   createObservedUsage,
-  globalAdapterRegistry,
   type AdapterContext,
   type AdapterResult,
   type ModelRequest,
@@ -69,7 +68,6 @@ describe('executeAiCheckCommand', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    globalAdapterRegistry.clear();
     rmSync(root, { recursive: true, force: true });
   });
 

@@ -19,7 +19,6 @@ import {
   DEFAULT_LIFECYCLE_CONFIG,
   estimateInputSize,
   executeRequest,
-  globalAdapterRegistry,
   isMalformedResponseError,
   toolResultMessage,
   userMessage,
@@ -198,7 +197,6 @@ export async function runExploration(options: ExplorationOptions): Promise<Explo
     return end(stopReason, { summary: checkEvidence(validation.data, evidence) });
   };
 
-  globalAdapterRegistry.register(options.adapter);
   try {
     for (;;) {
       let next = request(limit !== undefined);
@@ -208,6 +206,7 @@ export async function runExploration(options: ExplorationOptions): Promise<Explo
       }
       const outcome = await executeRequest(next, {
         secretContext: options.secretContext,
+        adapter: options.adapter,
         budgetConfig,
         budgetState,
         // One attempt per request, so the per-run counter counts every request sent.

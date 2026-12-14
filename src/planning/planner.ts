@@ -19,7 +19,6 @@ import {
   createInitialBudgetState,
   DEFAULT_LIFECYCLE_CONFIG,
   executeRequest,
-  globalAdapterRegistry,
   userMessage,
   type BudgetConfig,
   type ProviderAdapter,
@@ -205,7 +204,6 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
   const firstNumber = lastScenarioNumber(options) + 1;
   const maxOutputTokens = budgetConfig.maxOutputTokensPerRequest;
 
-  globalAdapterRegistry.register(options.adapter);
   const outcome = await executeRequest({
     providerId: options.providerId,
     modelId: options.modelId,
@@ -215,6 +213,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     options: { maxTokens: maxOutputTokens },
   }, {
     secretContext: options.secretContext,
+    adapter: options.adapter,
     budgetConfig,
     budgetState: createInitialBudgetState(budgetConfig.window),
     config: { ...DEFAULT_LIFECYCLE_CONFIG, maxAttempts: 1 },

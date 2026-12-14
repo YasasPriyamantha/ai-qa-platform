@@ -12,7 +12,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { executeExploreCommand } from '../../../src/cli/explore-command.js';
-import { createOpenAIAdapter, globalAdapterRegistry } from '../../../src/model-providers/index.js';
+import { createOpenAIAdapter } from '../../../src/model-providers/index.js';
 import { startSite, portOf } from './fixture-site.js';
 
 const API_KEY_SENTINEL = 'sk-test-SENTINEL-API-KEY-4f1c';
@@ -101,7 +101,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  globalAdapterRegistry.clear();
   rmSync(root, { recursive: true, force: true });
 });
 

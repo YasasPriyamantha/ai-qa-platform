@@ -18,7 +18,6 @@ import {
   createInitialBudgetState,
   DEFAULT_LIFECYCLE_CONFIG,
   executeRequest,
-  globalAdapterRegistry,
   userMessage,
   z,
   type BudgetConfig,
@@ -95,7 +94,6 @@ export async function proposeRequirements(options: ProposeOptions): Promise<Prop
   const lines = readFileSync(getSnapshotAbsolutePath(ingested.version, { workspace: options.projectWorkspace }), 'utf-8').replace(/\r?\n$/, '').split(/\r?\n/);
   const maxOutputTokens = budgetConfig.maxOutputTokensPerRequest;
 
-  globalAdapterRegistry.register(options.adapter);
   const outcome = await executeRequest({
     providerId: options.providerId,
     modelId: options.modelId,
@@ -110,6 +108,7 @@ export async function proposeRequirements(options: ProposeOptions): Promise<Prop
     options: { maxTokens: maxOutputTokens },
   }, {
     secretContext: options.secretContext,
+    adapter: options.adapter,
     budgetConfig,
     budgetState: createInitialBudgetState(budgetConfig.window),
     config: { ...DEFAULT_LIFECYCLE_CONFIG, maxAttempts: 1 },

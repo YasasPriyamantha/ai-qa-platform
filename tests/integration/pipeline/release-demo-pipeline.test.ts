@@ -26,7 +26,7 @@ import { executeValidateCommand } from '../../../src/cli/validate-command.js';
 import { executeApproveCommand } from '../../../src/cli/approve-command.js';
 import { executeRunCommand } from '../../../src/cli/run-command.js';
 import { executeReleaseCreateCommand, executeReleaseReportCommand, executeReleaseReviewCommand } from '../../../src/cli/release-command.js';
-import { createOpenAIAdapter, globalAdapterRegistry } from '../../../src/model-providers/index.js';
+import { createOpenAIAdapter } from '../../../src/model-providers/index.js';
 
 const REPO = process.cwd();
 const SOURCE_PROJECT = join(REPO, 'project-data', 'release-demo');
@@ -182,7 +182,6 @@ describe('Release Demo whole pipeline, V1 then V2 (T3)', () => {
   }, 60_000);
 
   afterAll(async () => {
-    globalAdapterRegistry.clear();
     await Promise.all(servers.map((s) => new Promise<void>((done) => { s.closeAllConnections(); s.close(() => done()); })));
     expect(servers.some((s) => s.listening)).toBe(false);
     if (root) rmSync(root, { recursive: true, force: true });

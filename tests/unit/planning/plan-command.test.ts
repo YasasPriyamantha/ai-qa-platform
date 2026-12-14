@@ -10,7 +10,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { executePlanCommand } from '../../../src/cli/plan-command.js';
-import { createOpenAIAdapter, globalAdapterRegistry } from '../../../src/model-providers/index.js';
+import { createOpenAIAdapter } from '../../../src/model-providers/index.js';
 
 const BUDGET = {
   maxTotalRequests: 5,
@@ -113,7 +113,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  globalAdapterRegistry.clear();
   rmSync(root, { recursive: true, force: true });
 });
 

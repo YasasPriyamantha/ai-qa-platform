@@ -363,11 +363,3 @@ export class AdapterRegistry {
     this.adapters.clear();
   }
 }
-
-/**
- * Global adapter registry.
- *
- * Adapters register themselves here during initialization.
- * The lifecycle uses this to look up adapters by type.
- */
-export const globalAdapterRegistry = new AdapterRegistry();

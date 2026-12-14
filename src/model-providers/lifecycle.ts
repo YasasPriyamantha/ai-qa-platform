@@ -16,8 +16,8 @@ import type { ModelResult } from './response.js';
 import type { ProviderError, RetrySafety } from './errors.js';
 import { ProviderErrors, isDefinitelySafeToRetry, requiresRetryDelay } from './errors.js';
 import type { ProviderConfig } from './types.js';
-import type { AdapterContext, AdapterResult } from './adapter-interface.js';
-import { isAdapterSuccess, globalAdapterRegistry } from './adapter-interface.js';
+import type { AdapterContext, AdapterResult, ProviderAdapter } from './adapter-interface.js';
+import { isAdapterSuccess } from './adapter-interface.js';
 import type { ObservedUsage, RequestUsageMetadata } from './usage.js';
 import { estimateInputSize, calculateOutputReservation, DEFAULT_ESTIMATION_CONFIG, type EstimationConfig } from './estimation.js';
 import type { BudgetConfig, BudgetState, ReservationRequest } from './budget.js';
@@ -79,6 +79,12 @@ export interface LifecycleContext {
    * Secret resolution context (for AI_ENABLED check and credentials).
    */
   readonly secretContext: SecretResolutionContext;
+
+  /**
+   * Adapter that sends the request. Passed in by the caller (no global registry), so
+   * operations in one process cannot swap adapters. Its type must match the provider's.
+   */
+  readonly adapter: ProviderAdapter;
 
   /**
    * Budget configuration.
@@ -618,10 +624,9 @@ export async function executeRequest(
   const providerConfig = gateResult.providerConfig!;
   const secret = gateResult.secret!;
 
-  // Get adapter
-  const adapter = globalAdapterRegistry.get(providerConfig.adapterType);
-  if (!adapter) {
-    // No adapter registered - return error
+  // The caller's adapter must be for this provider's adapter type
+  const { adapter } = context;
+  if (adapter.adapterType !== providerConfig.adapterType) {
     return {
       result: {
         success: false,

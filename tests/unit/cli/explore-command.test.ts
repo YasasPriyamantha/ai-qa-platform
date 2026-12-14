@@ -11,7 +11,7 @@ import { isAbsolute, join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { executeExploreCommand } from '../../../src/cli/explore-command.js';
 import { McpConnection } from '../../../src/mcp/playwright-mcp.js';
-import { globalAdapterRegistry, type ProviderAdapter } from '../../../src/model-providers/index.js';
+import type { ProviderAdapter } from '../../../src/model-providers/index.js';
 
 describe('executeExploreCommand refusals', () => {
   let root: string;
@@ -37,7 +37,6 @@ describe('executeExploreCommand refusals', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    globalAdapterRegistry.clear();
     rmSync(root, { recursive: true, force: true });
   });
 

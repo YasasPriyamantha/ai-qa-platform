@@ -229,7 +229,6 @@ export {
   isAdapterError,
   createFakeAdapter,
   AdapterRegistry,
-  globalAdapterRegistry,
 } from './adapter-interface.js';
 
 // Config conversion (Task 3.3a)
@@ -350,3 +349,6 @@ export {
 
 // OpenAI adapter (Task N3)
 export { createOpenAIAdapter } from './openai-adapter.js';
+
+// Adapter chosen from the provider config (Task T10a)
+export { createAdapterForProvider } from './adapter-for-provider.js';

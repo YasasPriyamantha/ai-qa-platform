@@ -3,17 +3,19 @@
  *
  * Loads `.env` and `config/ai-providers.json`, picks the first enabled provider
  * and loads `config/ai-budget.json`. Refuses unless AI is enabled, the API key
- * is present, the budget is valid and the adapter is openai-responses (DEC-039).
+ * is present, the budget is valid and the provider's adapter type is supported
+ * (createAdapterForProvider); the setup carries that adapter.
  */
 
 import { join } from 'node:path';
 import { createSecretResolutionContext, getEnabledProviders, getEnvSecret, type SecretResolutionContext } from '../provider-secrets/index.js';
-import { convertProviderConfigEntry, loadBudgetConfig, type BudgetConfig, type ProviderConfig } from '../model-providers/index.js';
+import { convertProviderConfigEntry, createAdapterForProvider, loadBudgetConfig, type BudgetConfig, type ProviderAdapter, type ProviderConfig } from '../model-providers/index.js';
 
 export interface AiSetup {
   readonly secretContext: SecretResolutionContext;
   readonly provider: ProviderConfig;
   readonly budget: BudgetConfig;
+  readonly adapter: ProviderAdapter;
 }
 
 export type AiSetupResult = { readonly ok: true; readonly setup: AiSetup } | { readonly ok: false; readonly title: string; readonly details?: string };
@@ -40,8 +42,7 @@ export function loadAiSetup(rootDir: string): AiSetupResult {
   }
   const budget = loadBudgetConfig(rootDir);
   if (!budget.success) return refuse('no valid budget', [budget.error.message, ...(budget.error.details ?? [])].join(' '));
-  if (provider.adapterType !== 'openai-responses') {
-    return refuse(`only the openai-responses adapter is supported, not ${provider.adapterType}`);
-  }
-  return { ok: true, setup: { secretContext, provider, budget: budget.config } };
+  const chosen = createAdapterForProvider(provider);
+  if (!chosen.ok) return refuse(chosen.reason);
+  return { ok: true, setup: { secretContext, provider, budget: budget.config, adapter: chosen.adapter } };
 }

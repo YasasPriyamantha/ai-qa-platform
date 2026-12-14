@@ -11,7 +11,7 @@
 import { dirname, resolve } from 'node:path';
 import { loadPhase2ProjectConfig, getProjectStoragePaths } from '../projects/index.js';
 import { ingestDocument, type IngestDocumentResult } from '../documents/index.js';
-import { createOpenAIAdapter, type ProviderAdapter } from '../model-providers/index.js';
+import type { ProviderAdapter } from '../model-providers/index.js';
 import { acceptProposedRequirement, loadRequirementRegistry, rejectProposedRequirement } from '../requirements/index.js';
 import { proposeRequirements } from '../requirements/proposer.js';
 import { loadAiSetup } from './ai-setup.js';
@@ -71,7 +71,7 @@ export async function executeProposeCommand(options: ProposeCommandOptions): Pro
       existingIds,
       providerId: provider.providerId,
       modelId: provider.defaultModelId,
-      adapter: options.adapter ?? createOpenAIAdapter(),
+      adapter: options.adapter ?? ai.setup.adapter,
       secretContext,
       budgetConfig: budget,
     });

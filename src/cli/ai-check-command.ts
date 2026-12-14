@@ -23,8 +23,7 @@ import {
   loadBudgetConfig,
   createInitialBudgetState,
   countRunRequest,
-  globalAdapterRegistry,
-  createOpenAIAdapter,
+  createAdapterForProvider,
   executeRequest,
   DEFAULT_LIFECYCLE_CONFIG,
   createCanonicalSchema,
@@ -127,16 +126,16 @@ export async function executeAiCheckCommand(options: AiCheckOptions): Promise<nu
     displayError('Live check refused: no valid budget', [budget.error.message, ...(budget.error.details ?? [])].join(' '));
     return EXIT_FAILURE;
   }
-  if (provider.adapterType !== 'openai-responses') {
+  const chosen = createAdapterForProvider(provider);
+  if (!chosen.ok) {
     displayError(`Live check supports only the openai-responses adapter, not ${provider.adapterType}`);
     return EXIT_FAILURE;
   }
+  const adapter = options.adapter ?? chosen.adapter;
 
   // Per-run budget state, kept in memory only. executeRequest() does not update it.
   let budgetState: BudgetState = createInitialBudgetState(budget.config.window);
   const maxOutputTokens = budget.config.maxOutputTokensPerRequest;
-
-  globalAdapterRegistry.register(options.adapter ?? createOpenAIAdapter());
 
   const request: ModelRequest = {
     providerId: provider.providerId,
@@ -150,6 +149,7 @@ export async function executeAiCheckCommand(options: AiCheckOptions): Promise<nu
   console.log('  Sending one live request...');
   const outcome = await executeRequest(request, {
     secretContext,
+    adapter,
     budgetConfig: budget.config,
     budgetState,
     // One bounded request: no automatic retries.

@@ -18,7 +18,7 @@ import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths 
 import { validateBaseUrl } from '../projects/loader.js';
 import { getEnvSecret } from '../provider-secrets/index.js';
 import { loadRequirementRegistry, type Requirement } from '../requirements/index.js';
-import { createOpenAIAdapter, type ProviderAdapter } from '../model-providers/index.js';
+import type { ProviderAdapter } from '../model-providers/index.js';
 import { buildPlaywrightMcpLaunch, McpConnection } from '../mcp/playwright-mcp.js';
 import { ToolGateway } from '../mcp/tool-gateway.js';
 import { runExploration } from '../exploration/loop.js';
@@ -157,7 +157,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
       startUrl,
       providerId: provider.providerId,
       modelId: provider.defaultModelId,
-      adapter: options.adapter ?? createOpenAIAdapter(),
+      adapter: options.adapter ?? ai.setup.adapter,
       secretContext,
       budgetConfig: b,
       gateway,

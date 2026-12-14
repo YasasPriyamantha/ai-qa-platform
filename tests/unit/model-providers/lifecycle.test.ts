@@ -4,7 +4,7 @@
  * Task 3.3a: Comprehensive lifecycle tests with fake adapters.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
   executeRequest,
   runRequestGate,
@@ -17,7 +17,6 @@ import {
 } from '../../../src/model-providers/lifecycle.js';
 import {
   createFakeAdapter,
-  globalAdapterRegistry,
 } from '../../../src/model-providers/adapter-interface.js';
 import { ProviderErrors, hasAmbiguousRetrySafety } from '../../../src/model-providers/errors.js';
 import { createObservedUsage, createUnknownObservedUsage } from '../../../src/model-providers/usage.js';
@@ -177,9 +176,25 @@ function createTestBudgetState(): BudgetState {
   };
 }
 
+// Default adapter for tests that never reach the adapter (gate tests). afterEach checks it
+// was never called: a default that throws would not fail a test, because a throw inside an
+// adapter becomes an UNKNOWN_ERROR result.
+const unusedAdapter = createFakeAdapter('openai-responses', {});
+const defaultExecute = vi.fn(unusedAdapter.execute);
+const defaultAdapter = { ...unusedAdapter, execute: defaultExecute };
+
+afterEach(() => {
+  try {
+    expect(defaultExecute).not.toHaveBeenCalled();
+  } finally {
+    defaultExecute.mockClear();
+  }
+});
+
 function createTestLifecycleContext(overrides?: Partial<LifecycleContext>): LifecycleContext {
   return {
     secretContext: createEnabledSecretContext(),
+    adapter: defaultAdapter,
     budgetConfig: createTestBudgetConfig(),
     budgetState: createTestBudgetState(),
     config: DEFAULT_LIFECYCLE_CONFIG,
@@ -440,10 +455,6 @@ describe('Request Gate', () => {
 });
 
 describe('Request Execution', () => {
-  beforeEach(() => {
-    globalAdapterRegistry.clear();
-  });
-
   describe('successful execution', () => {
     it('executes request successfully', async () => {
       const adapter = createFakeAdapter('openai-responses', {
@@ -453,9 +464,8 @@ describe('Request Execution', () => {
           outputTokens: 50,
         }),
       });
-      globalAdapterRegistry.register(adapter);
 
-      const context = createTestLifecycleContext();
+      const context = createTestLifecycleContext({ adapter });
       const result = await executeRequest(createTestRequest(), context);
 
       expect(result.result.success).toBe(true);
@@ -471,9 +481,8 @@ describe('Request Execution', () => {
           outputTokens: 50,
         }),
       });
-      globalAdapterRegistry.register(adapter);
 
-      const context = createTestLifecycleContext();
+      const context = createTestLifecycleContext({ adapter });
       const result = await executeRequest(createTestRequest(), context);
 
       expect(result.usageMetadata.observed).toBeDefined();
@@ -484,9 +493,8 @@ describe('Request Execution', () => {
       const adapter = createFakeAdapter('openai-responses', {
         response: createTestResponse(),
       });
-      globalAdapterRegistry.register(adapter);
 
-      const context = createTestLifecycleContext();
+      const context = createTestLifecycleContext({ adapter });
       const result = await executeRequest(createTestRequest(), context);
 
       expect(result.diagnostics.platformRequestId).toBeDefined();
@@ -500,9 +508,8 @@ describe('Request Execution', () => {
       const adapter = createFakeAdapter('openai-responses', {
         error: ProviderErrors.credentialsInvalid('test-provider'),
       });
-      globalAdapterRegistry.register(adapter);
 
-      const context = createTestLifecycleContext();
+      const context = createTestLifecycleContext({ adapter });
       const result = await executeRequest(createTestRequest(), context);
 
       expect(result.result.success).toBe(false);
@@ -516,9 +523,8 @@ describe('Request Execution', () => {
         // Use a not_retryable error to avoid retry delays
         error: ProviderErrors.credentialsInvalid('test-provider'),
       });
-      globalAdapterRegistry.register(adapter);
 
-      const context = createTestLifecycleContext();
+      const context = createTestLifecycleContext({ adapter });
       const result = await executeRequest(createTestRequest(), context);
 
       expect(result.diagnostics.attemptErrors).toContain('CREDENTIALS_INVALID');
@@ -547,10 +553,10 @@ describe('Request Execution', () => {
           };
         },
       });
-      globalAdapterRegistry.register(adapter);
 
       // Use fast retry delays
       const context = createTestLifecycleContext({
+        adapter,
         config: {
           ...DEFAULT_LIFECYCLE_CONFIG,
           baseRetryDelayMs: 10, // Very fast retry
@@ -576,9 +582,8 @@ describe('Request Execution', () => {
           };
         },
       });
-      globalAdapterRegistry.register(adapter);
 
-      const context = createTestLifecycleContext();
+      const context = createTestLifecycleContext({ adapter });
       const result = await executeRequest(createTestRequest(), context);
 
       expect(result.result.success).toBe(false);
@@ -598,9 +603,9 @@ describe('Request Execution', () => {
           };
         },
       });
-      globalAdapterRegistry.register(adapter);
 
       const context = createTestLifecycleContext({
+        adapter,
         config: {
           ...DEFAULT_LIFECYCLE_CONFIG,
           maxAttempts: 3,
@@ -623,9 +628,9 @@ describe('Request Execution', () => {
         respectAbortSignal: true,
         response: createTestResponse(),
       });
-      globalAdapterRegistry.register(adapter);
 
       const context = createTestLifecycleContext({
+        adapter,
         config: {
           ...DEFAULT_LIFECYCLE_CONFIG,
           defaultTimeoutMs: 50, // Very short timeout
@@ -645,9 +650,9 @@ describe('Request Execution', () => {
         respectAbortSignal: true,
         response: createTestResponse(),
       });
-      globalAdapterRegistry.register(adapter);
 
       const context = createTestLifecycleContext({
+        adapter,
         callerSignal: controller.signal,
       });
 
@@ -661,16 +666,44 @@ describe('Request Execution', () => {
     });
   });
 
-  describe('no adapter registered', () => {
-    it('returns error when no adapter for adapter type', async () => {
-      // Don't register any adapter
-      const context = createTestLifecycleContext();
+  describe('adapter of another type', () => {
+    it('returns PROVIDER_NOT_FOUND when the adapter type differs from the provider', async () => {
+      // test-provider is configured with openai-responses
+      const adapter = createFakeAdapter('anthropic-messages', { response: createTestResponse() });
+      const execute = vi.spyOn(adapter, 'execute');
+      const context = createTestLifecycleContext({ adapter });
       const result = await executeRequest(createTestRequest(), context);
 
       expect(result.result.success).toBe(false);
       if (!result.result.success) {
         expect(result.result.error.code).toBe('PROVIDER_NOT_FOUND');
+        expect(result.result.error.message).toContain('No adapter for openai-responses');
       }
+      expect(execute).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('adapter from the context', () => {
+    it('two requests started together each use their own adapter', async () => {
+      const responseA = createTestResponse();
+      const responseB = createTestResponse();
+      // A is slower than B, so the calls overlap and finish in reverse order.
+      const adapterA = createFakeAdapter('openai-responses', { response: responseA, delayMs: 60 });
+      const adapterB = createFakeAdapter('openai-responses', { response: responseB, delayMs: 10 });
+      const executeA = vi.spyOn(adapterA, 'execute');
+      const executeB = vi.spyOn(adapterB, 'execute');
+
+      const [resultA, resultB] = await Promise.all([
+        executeRequest(createTestRequest(), createTestLifecycleContext({ adapter: adapterA })),
+        executeRequest(createTestRequest(), createTestLifecycleContext({ adapter: adapterB })),
+      ]);
+
+      expect(resultA.result.success).toBe(true);
+      expect(resultB.result.success).toBe(true);
+      expect(executeA).toHaveBeenCalledTimes(1);
+      expect(executeB).toHaveBeenCalledTimes(1);
+      expect(resultA.result.success && resultA.result.response).toBe(responseA);
+      expect(resultB.result.success && resultB.result.response).toBe(responseB);
     });
   });
 
@@ -785,19 +818,15 @@ describe('Retry Safety Contract', () => {
 });
 
 describe('Timeout vs Cancellation differentiation', () => {
-  beforeEach(() => {
-    globalAdapterRegistry.clear();
-  });
-
   it('timeout sets timedOut=true, cancelledByCaller=false', async () => {
     const adapter = createFakeAdapter('openai-responses', {
       delayMs: 500,
       respectAbortSignal: true,
       response: createTestResponse(),
     });
-    globalAdapterRegistry.register(adapter);
 
     const context = createTestLifecycleContext({
+      adapter,
       config: {
         ...DEFAULT_LIFECYCLE_CONFIG,
         defaultTimeoutMs: 50, // Very short timeout
@@ -818,9 +847,9 @@ describe('Timeout vs Cancellation differentiation', () => {
       respectAbortSignal: true,
       response: createTestResponse(),
     });
-    globalAdapterRegistry.register(adapter);
 
     const context = createTestLifecycleContext({
+      adapter,
       callerSignal: controller.signal,
       config: {
         ...DEFAULT_LIFECYCLE_CONFIG,
@@ -853,10 +882,6 @@ describe('Timeout vs Cancellation differentiation', () => {
 });
 
 describe('Budget Default-Deny Requirement', () => {
-  beforeEach(() => {
-    globalAdapterRegistry.clear();
-  });
-
   it('BLOCKS request when no budget config provided', async () => {
     let adapterCalled = false;
     const adapter = createFakeAdapter('openai-responses', {
@@ -870,10 +895,10 @@ describe('Budget Default-Deny Requirement', () => {
         };
       },
     });
-    globalAdapterRegistry.register(adapter);
 
     // Context with NO budget config
     const context = createTestLifecycleContext({
+      adapter,
       budgetConfig: undefined,
       budgetState: undefined,
     });
@@ -901,10 +926,10 @@ describe('Budget Default-Deny Requirement', () => {
         };
       },
     });
-    globalAdapterRegistry.register(adapter);
 
     // Context with budget config but NO state
     const context = createTestLifecycleContext({
+      adapter,
       budgetConfig: createTestBudgetConfig(),
       budgetState: undefined,
     });
@@ -928,9 +953,8 @@ describe('Budget Default-Deny Requirement', () => {
         };
       },
     });
-    globalAdapterRegistry.register(adapter);
 
-    const context = createTestLifecycleContext();
+    const context = createTestLifecycleContext({ adapter });
 
     const result = await executeRequest(createTestRequest(), context);
 
@@ -940,10 +964,6 @@ describe('Budget Default-Deny Requirement', () => {
 });
 
 describe('Gate Blocks Adapter - Fail Fast', () => {
-  beforeEach(() => {
-    globalAdapterRegistry.clear();
-  });
-
   it('AI_ENABLED gate blocks before adapter is called', async () => {
     let adapterCalled = false;
     const adapter = createFakeAdapter('openai-responses', {
@@ -957,9 +977,9 @@ describe('Gate Blocks Adapter - Fail Fast', () => {
         };
       },
     });
-    globalAdapterRegistry.register(adapter);
 
     const context = createTestLifecycleContext({
+      adapter,
       secretContext: createDisabledSecretContext(),
     });
 
@@ -985,9 +1005,8 @@ describe('Gate Blocks Adapter - Fail Fast', () => {
         };
       },
     });
-    globalAdapterRegistry.register(adapter);
 
-    const context = createTestLifecycleContext();
+    const context = createTestLifecycleContext({ adapter });
     const request = createTestRequest({ providerId: 'unknown-provider' });
 
     const result = await executeRequest(request, context);
@@ -1012,9 +1031,9 @@ describe('Gate Blocks Adapter - Fail Fast', () => {
         };
       },
     });
-    globalAdapterRegistry.register(adapter);
 
     const context = createTestLifecycleContext({
+      adapter,
       secretContext: {
         ...createEnabledSecretContext(),
         secrets: new SecureSecretStore(), // Empty - no API key
@@ -1043,9 +1062,8 @@ describe('Gate Blocks Adapter - Fail Fast', () => {
         };
       },
     });
-    globalAdapterRegistry.register(adapter);
 
-    const context = createTestLifecycleContext();
+    const context = createTestLifecycleContext({ adapter });
     const request = createTestRequest({
       providerId: 'no-tools-provider',
       tools: [{ name: 'search', description: 'Search for info' }],
@@ -1073,10 +1091,10 @@ describe('Gate Blocks Adapter - Fail Fast', () => {
         };
       },
     });
-    globalAdapterRegistry.register(adapter);
 
     // Budget exhausted
     const context = createTestLifecycleContext({
+      adapter,
       budgetState: {
         ...createTestBudgetState(),
         requestCount: 100, // At limit
@@ -1094,10 +1112,6 @@ describe('Gate Blocks Adapter - Fail Fast', () => {
 });
 
 describe('Redaction and Safe Diagnostics - Sentinel Tests', () => {
-  beforeEach(() => {
-    globalAdapterRegistry.clear();
-  });
-
   // Unique sentinel values that should NEVER appear in public outputs
   const SENTINEL_API_KEY = 'sk-SENTINEL-API-KEY-6b4f8c2a9e1d';
   const SENTINEL_PROMPT = 'SENTINEL-USER-PROMPT-7a3e9f1c2b5d';
@@ -1131,9 +1145,9 @@ describe('Redaction and Safe Diagnostics - Sentinel Tests', () => {
       response: createTestResponse(),
       observedUsage: createObservedUsage({ inputTokens: 10, outputTokens: 5 }),
     });
-    globalAdapterRegistry.register(adapter);
 
     const context = createTestLifecycleContext({
+      adapter,
       secretContext: {
         ...createEnabledSecretContext(),
         secrets: new SecureSecretStore([
@@ -1161,9 +1175,8 @@ describe('Redaction and Safe Diagnostics - Sentinel Tests', () => {
       response: createTestResponse(),
       observedUsage: createObservedUsage({ inputTokens: 10, outputTokens: 5 }),
     });
-    globalAdapterRegistry.register(adapter);
 
-    const context = createTestLifecycleContext();
+    const context = createTestLifecycleContext({ adapter });
     const request = createTestRequest({
       messages: [
         { role: 'user', content: SENTINEL_PROMPT }, // Inject sentinel
@@ -1192,9 +1205,8 @@ describe('Redaction and Safe Diagnostics - Sentinel Tests', () => {
       },
       observedUsage: createObservedUsage({ inputTokens: 10, outputTokens: 5 }),
     });
-    globalAdapterRegistry.register(adapter);
 
-    const context = createTestLifecycleContext();
+    const context = createTestLifecycleContext({ adapter });
     const result = await executeRequest(createTestRequest(), context);
 
     // Verify the sentinel output is NOT in diagnostics
@@ -1206,9 +1218,8 @@ describe('Redaction and Safe Diagnostics - Sentinel Tests', () => {
       response: createTestResponse(),
       observedUsage: createObservedUsage({ inputTokens: 10, outputTokens: 5 }),
     });
-    globalAdapterRegistry.register(adapter);
 
-    const context = createTestLifecycleContext();
+    const context = createTestLifecycleContext({ adapter });
     const request: ModelRequest = {
       providerId: 'test-provider',
       messages: [
@@ -1244,9 +1255,9 @@ describe('Redaction and Safe Diagnostics - Sentinel Tests', () => {
     const adapter = createFakeAdapter('openai-responses', {
       error: ProviderErrors.credentialsInvalid('test-provider', 'Invalid API key format'),
     });
-    globalAdapterRegistry.register(adapter);
 
     const context = createTestLifecycleContext({
+      adapter,
       secretContext: {
         ...createEnabledSecretContext(),
         secrets: new SecureSecretStore([
@@ -1273,9 +1284,9 @@ describe('Redaction and Safe Diagnostics - Sentinel Tests', () => {
       response: createTestResponse(),
       observedUsage: createObservedUsage({ inputTokens: 10, outputTokens: 5 }),
     });
-    globalAdapterRegistry.register(adapter);
 
     const context = createTestLifecycleContext({
+      adapter,
       secretContext: {
         ...createEnabledSecretContext(),
         secrets: new SecureSecretStore([
@@ -1303,10 +1314,6 @@ describe('Redaction and Safe Diagnostics - Sentinel Tests', () => {
 });
 
 describe('Retry and Reservation Accounting (DEC-038)', () => {
-  beforeEach(() => {
-    globalAdapterRegistry.clear();
-  });
-
   describe('request accounting per attempt', () => {
     it('every outgoing retry attempt increments request accounting', async () => {
       let attemptCount = 0;
@@ -1328,9 +1335,9 @@ describe('Retry and Reservation Accounting (DEC-038)', () => {
           };
         },
       });
-      globalAdapterRegistry.register(adapter);
 
       const context = createTestLifecycleContext({
+        adapter,
         config: {
           ...DEFAULT_LIFECYCLE_CONFIG,
           maxAttempts: 3,
@@ -1373,10 +1380,10 @@ describe('Retry and Reservation Accounting (DEC-038)', () => {
           };
         },
       });
-      globalAdapterRegistry.register(adapter);
 
       // Start with almost exhausted budget
       const context = createTestLifecycleContext({
+        adapter,
         budgetConfig: {
           ...createTestBudgetConfig(),
           maxTotalRequests: 10,
@@ -1412,10 +1419,10 @@ describe('Retry and Reservation Accounting (DEC-038)', () => {
           };
         },
       });
-      globalAdapterRegistry.register(adapter);
 
       // Budget is already exhausted
       const context = createTestLifecycleContext({
+        adapter,
         budgetConfig: {
           ...createTestBudgetConfig(),
           maxTotalRequests: 1,
@@ -1464,9 +1471,9 @@ describe('Retry and Reservation Accounting (DEC-038)', () => {
           };
         },
       });
-      globalAdapterRegistry.register(adapter);
 
       const context = createTestLifecycleContext({
+        adapter,
         budgetConfig: createTestBudgetConfig(),
         budgetState: createTestBudgetState(),
         config: {
@@ -1508,11 +1515,10 @@ describe('Retry and Reservation Accounting (DEC-038)', () => {
       const openaiAdapter = createFakeAdapter('openai-responses', {
         error: ProviderErrors.providerUnavailable('OpenAI is down'),
       });
-      globalAdapterRegistry.register(openaiAdapter);
 
       // If we request 'test-provider' (which uses openai-responses adapter type),
       // and it fails, it should NOT fallback to any other provider
-      const context = createTestLifecycleContext();
+      const context = createTestLifecycleContext({ adapter: openaiAdapter });
       const request = createTestRequest({ providerId: 'test-provider' });
 
       const result = await executeRequest(request, context);
