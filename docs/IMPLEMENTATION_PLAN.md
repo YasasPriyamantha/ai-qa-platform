@@ -1071,6 +1071,16 @@ Tasks:
 - `loadProject` uses a given `workspace` with no containment or real-path check; the CLI trusts the config path, as `run`, `plan` and `release` do. Real-path checks are A10 (T11c).
 - `createProject` and `projectExists` still look only under `<projectDataRoot>/<projectId>` and ignore `workspace`; nothing in `src/` calls them.
 
+**T11c done (2026-12-14):** a project folder from somewhere else, for example a client's Git repository, can no longer make the platform write outside it through a link (A10). At the end of `loadProjectConfig`, which every command uses to load a project, each folder the platform writes to is checked: the configured `testDirectory` and `artifactDirectory`, and `documents`, `documents/sources`, `requirements`, `requirements/proposals`, `specs/candidates`, `tests/candidates`, `tests/retired`, `observations` and `releases`. If the folder exists, or else its nearest existing parent up to the project folder, its real path must be inside the real project folder; a broken link is refused. A refusal is a `ConfigValidationError` naming the folder, so the command stops before anything is written. Links that stay inside the project, and a project folder reached through a link, still work. This covers the T11b limitation about a given `workspace` for the folders the platform writes to; the project folder itself is still trusted by design. On the old code 14 of the 16 new tests fail: 13 loader tests, because nothing is thrown, and a `requirements import` CLI test, which returns 0.
+
+**Known limitations (T11c):**
+- Checked once, when a command loads the project; a link made while a command runs is not caught.
+- A link to a single file inside those folders is not checked; `release report` writes `releases/<id>-report.md` with a plain write that follows such a link (to decide in T18).
+- `src/documents/atomic-fs.ts` has a similar real-path check for document snapshots; merging the two is not scheduled (audit C maintainability item 8; to decide in T18).
+- The list of folders in `src/projects/loader.ts` must be updated when a command starts writing to a new folder.
+- Links between platform folders inside the project (for example `tests/candidates` → `tests/approved`) are still allowed and get past the lexical overlap checks in `generate` and `release review --retire`.
+- A user who deliberately links `artifacts` to another drive is now refused; there is no setting to allow it.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1091,7 +1101,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T11c (A10: real-path checks on the folders the platform writes to; A13: role variables must start with the project's prefix).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T11d (A13: role variables must start with the project's prefix).
 
 ## References
 

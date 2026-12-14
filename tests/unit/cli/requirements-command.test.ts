@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { executeRequirementsCommand } from '../../../src/cli/requirements-command.js';
@@ -156,5 +156,19 @@ describe('executeRequirementsCommand', () => {
     expect(executeRequirementsCommand({ action: 'import', configPath, documentId: 'other' })).toBe(1);
     expect(errors).toMatch(/'other' is not declared/);
     expect(existsSync(registryPath())).toBe(false);
+  });
+
+  it('refuses to import when the requirements folder links outside the project, and writes nothing (T11c)', () => {
+    // The target must exist: a broken link would also fail on the old code, for another reason.
+    const outside = join(root, 'outside');
+    mkdirSync(outside);
+    symlinkSync(outside, join(workspace, 'requirements'), 'junction');
+    writeDoc(req('REQ-001', 'Login', 'The inventory page is shown.'));
+
+    expect(importDoc()).toBe(1);
+    expect(errors).toContain('Cannot load project configuration');
+    expect(errors).toContain('requirements');
+    expect(readdirSync(outside)).toEqual([]);
+    expect(existsSync(join(workspace, 'documents'))).toBe(false);
   });
 });

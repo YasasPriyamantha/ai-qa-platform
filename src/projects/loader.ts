@@ -10,8 +10,8 @@
  * - Path containment uses shared helpers from path-safety.ts
  */
 
-import { readFileSync, statSync, existsSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { readFileSync, statSync, existsSync, lstatSync, realpathSync } from 'node:fs';
+import { resolve, dirname, join, relative } from 'node:path';
 import {
   ExecutionConfig,
   ResolvedConfig,
@@ -25,6 +25,10 @@ import {
   isRelativePathContained as isRelativePathContainedShared,
 } from './path-safety.js';
 import { validateProjectIdFormat } from './validation.js';
+
+// Folders commands write to, besides testDirectory and artifactDirectory: add one here when a command starts writing to a new folder.
+const WRITTEN_FOLDERS = ['documents', 'documents/sources', 'requirements', 'requirements/proposals',
+  'specs/candidates', 'tests/candidates', 'tests/retired', 'observations', 'releases'];
 
 /**
  * Validate configuration structure and non-filesystem rules.
@@ -126,6 +130,13 @@ export function loadProjectConfig(configPath: string): ResolvedConfig {
 
   // Validate test directory exists
   validateDirectoryExists(resolvedTestDirectory, 'testDirectory');
+
+  // A10: no folder the platform writes to may lead outside the project folder through a link
+  checkFolderStaysInside(resolvedTestDirectory, projectWorkspace, 'testDirectory');
+  checkFolderStaysInside(resolvedArtifactDirectory, projectWorkspace, 'artifactDirectory');
+  for (const folder of WRITTEN_FOLDERS) {
+    checkFolderStaysInside(resolve(projectWorkspace, folder), projectWorkspace, folder);
+  }
 
   return {
     ...config,
@@ -433,6 +444,38 @@ function resolveAndContain(
   }
 
   return resolved;
+}
+
+/**
+ * Refuse a folder whose real path, or that of its nearest existing parent up to
+ * the project folder, is outside the real project folder. A broken link is refused.
+ */
+function checkFolderStaysInside(folder: string, workspace: string, field: string): void {
+  let path = folder;
+  while (!entryExists(path) && isPathContained(dirname(path), workspace)) path = dirname(path);
+  let realPath: string;
+  try {
+    realPath = realpathSync(path);
+  } catch {
+    throw new ConfigValidationError(`Folder is a link that cannot be resolved: ${path}`, field, folder);
+  }
+  const realWorkspace = realpathSync(workspace);
+  if (!isPathContained(realPath, realWorkspace)) {
+    const leadsTo = join(realPath, relative(path, folder));
+    throw new ConfigValidationError(
+      `Folder leads outside the project folder: ${leadsTo} (project folder: ${realWorkspace})`, field, folder);
+  }
+}
+
+/** lstat, so a broken link exists. ENOENT and ENOTDIR (a file where a folder would be) mean nothing; other errors count as something, which realpathSync then refuses. */
+function entryExists(path: string): boolean {
+  try {
+    lstatSync(path);
+    return true;
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return code !== 'ENOENT' && code !== 'ENOTDIR';
+  }
 }
 
 

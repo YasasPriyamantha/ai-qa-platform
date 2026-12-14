@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { writeFileSync, mkdirSync, rmSync, existsSync, mkdtempSync, realpathSync, symlinkSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { loadProjectConfig } from '../../../src/projects/loader.js';
 import { ConfigValidationError } from '../../../src/projects/config.js';
@@ -601,5 +601,92 @@ describe('Windows path handling', () => {
         rmSync(tempDir, { recursive: true, force: true });
       }
     }
+  });
+});
+
+describe('real-path checks on project folders (T11c)', () => {
+  // On Windows a junction needs no administrator rights; on Linux the type is ignored and a symbolic link is made.
+  let temp: string;
+  let project: string;
+  let outside: string;
+  let configPath: string;
+
+  beforeEach(() => {
+    temp = mkdtempSync(join(tmpdir(), 'qa-t11c-'));
+    project = join(temp, 'project');
+    outside = join(temp, 'outside');
+    mkdirSync(join(project, 'tests', 'approved'), { recursive: true });
+    mkdirSync(outside);
+    configPath = join(project, 'project.config.json');
+    writeFileSync(configPath, JSON.stringify({
+      projectId: 'test-project', name: 'Test Project', baseUrl: 'https://example.com/', environment: 'demo',
+      allowedDomains: ['example.com'], testDirectory: 'tests/approved', artifactDirectory: 'artifacts',
+    }));
+  });
+
+  afterEach(() => {
+    rmSync(temp, { recursive: true, force: true });
+  });
+
+  function loadError(): ConfigValidationError {
+    try {
+      loadProjectConfig(configPath);
+    } catch (err) {
+      expect(err).toBeInstanceOf(ConfigValidationError);
+      return err as ConfigValidationError;
+    }
+    throw new Error('loadProjectConfig did not throw');
+  }
+
+  it.each([
+    ['tests/approved', 'testDirectory'],
+    ['artifacts', 'artifactDirectory'],
+    ['documents', 'documents'],
+    ['documents/sources', 'documents/sources'],
+    ['requirements', 'requirements'],
+    ['requirements/proposals', 'requirements/proposals'],
+    ['specs/candidates', 'specs/candidates'],
+    ['tests/candidates', 'tests/candidates'],
+    ['tests/retired', 'tests/retired'],
+    ['observations', 'observations'],
+    ['releases', 'releases'],
+  ])('refuses %s when it links to a folder outside the project (field %s)', (folder, field) => {
+    const linkPath = join(project, folder);
+    if (folder === 'tests/approved') rmSync(linkPath, { recursive: true });
+    mkdirSync(dirname(linkPath), { recursive: true });
+    symlinkSync(outside, linkPath, 'junction');
+
+    const err = loadError();
+    expect(err.field).toBe(field);
+    expect(err.message).toContain(field);
+    expect(err.message).toContain(realpathSync(outside));
+  });
+
+  it('refuses specs/candidates when it does not exist yet and specs links outside', () => {
+    symlinkSync(outside, join(project, 'specs'), 'junction');
+    expect(loadError().field).toBe('specs/candidates');
+  });
+
+  it('refuses releases when it is a broken link', () => {
+    const gone = join(temp, 'gone');
+    mkdirSync(gone);
+    symlinkSync(gone, join(project, 'releases'), 'junction');
+    rmSync(gone, { recursive: true });
+
+    const err = loadError();
+    expect(err.field).toBe('releases');
+    expect(err.message).toContain('cannot be resolved');
+  });
+
+  it('loads when artifacts links to a folder inside the project', () => {
+    mkdirSync(join(project, 'build', 'artifacts'), { recursive: true });
+    symlinkSync(join(project, 'build', 'artifacts'), join(project, 'artifacts'), 'junction');
+    expect(loadProjectConfig(configPath).resolvedArtifactDirectory).toBe(join(project, 'artifacts'));
+  });
+
+  it('loads a project folder reached through a link, keeping the link as projectWorkspace', () => {
+    const projectLink = join(temp, 'project-link');
+    symlinkSync(project, projectLink, 'junction');
+    expect(loadProjectConfig(join(projectLink, 'project.config.json')).projectWorkspace).toBe(projectLink);
   });
 });
