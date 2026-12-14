@@ -45,13 +45,19 @@ interface ResponsesClient {
   };
 }
 
+/** OpenAI's official API address (DEC-047). */
+export const OPENAI_OFFICIAL_BASE_URL = 'https://api.openai.com/v1';
+
 /**
  * Create the OpenAI Responses API adapter.
  *
  * @param createClient - Optional client factory (tests inject a fake; default is the real SDK client)
+ * @param baseURL - The address the API key is sent to; always passed to the client, so the SDK
+ *   never falls back to OPENAI_BASE_URL. providerConfig.baseUrl is not used (DEC-047).
  */
 export function createOpenAIAdapter(
-  createClient: (options: ClientOptions) => ResponsesClient = (options) => new OpenAI(options)
+  createClient: (options: ClientOptions) => ResponsesClient = (options) => new OpenAI(options),
+  baseURL: string = OPENAI_OFFICIAL_BASE_URL
 ): ProviderAdapter {
   const continuations = new ContinuationStateRegistry();
 
@@ -73,7 +79,7 @@ export function createOpenAIAdapter(
 
       const client = createClient({
         apiKey: context.apiKey,
-        baseURL: context.providerConfig.baseUrl,
+        baseURL,
         maxRetries: 0,
       });
 

@@ -4,7 +4,7 @@
  * The SDK client is injected; no network calls are made.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import OpenAI, {
   APIConnectionError,
   APIConnectionTimeoutError,
@@ -123,6 +123,18 @@ describe('OpenAI adapter: text replies', () => {
       reasoningTokens: { known: true, value: 3 },
     });
     expect(result.sdkRetriesDisabled).toBe(true);
+  });
+
+  it('sends to the official address and ignores providerConfig.baseUrl (DEC-047)', async () => {
+    const { adapter, clientOptions } = fakeClient(apiResponse({ output: [textMessage('x')] as never }));
+    const configContext: AdapterContext = {
+      ...context,
+      providerConfig: { ...context.providerConfig, baseUrl: 'https://config.invalid/v1' },
+    };
+
+    ok(await adapter.execute(baseRequest(), configContext));
+
+    expect(clientOptions[0]).toMatchObject({ baseURL: 'https://api.openai.com/v1' });
   });
 
   it('reports usage as unknown when the response has no usage', async () => {
@@ -346,6 +358,23 @@ describe('OpenAI adapter: real SDK client with stubbed fetch (no network)', () =
   function sdkAdapter(fetchImpl: typeof fetch) {
     return createOpenAIAdapter((opts) => new OpenAI({ ...opts, fetch: fetchImpl }));
   }
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('sends the request to the official address, not to an inherited OPENAI_BASE_URL (DEC-047)', async () => {
+    vi.stubEnv('OPENAI_BASE_URL', 'https://decoy.invalid/v1');
+    const body = apiResponse({ output: [textMessage('hi')] as never });
+    const fetchStub = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    );
+
+    ok(await sdkAdapter(fetchStub as unknown as typeof fetch).execute(baseRequest(), context));
+
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(String(fetchStub.mock.calls[0][0])).toBe('https://api.openai.com/v1/responses');
+  });
 
   it('makes exactly one HTTP attempt on a 500 because SDK retries are disabled', async () => {
     const fetchStub = vi.fn(async () =>

@@ -143,6 +143,26 @@ describe('executeAiCheckCommand', () => {
     expect(output).not.toContain(TEST_KEY);
   });
 
+  it('shows the address the API key is sent to and where it came from, without --live (DEC-047)', async () => {
+    const env = ['AI_ENABLED=true', `OPENAI_API_KEY=${TEST_KEY}`];
+    writeEnv(root, env);
+    writeBudget(root);
+    expect(await executeAiCheckCommand({ live: false, rootDir: root })).toBe(0);
+    expect(output).toContain('  API key:     OPENAI_API_KEY present\n  Endpoint:    https://api.openai.com/v1 (official)\n');
+
+    output = '';
+    writeEnv(root, [...env, 'AI_PROVIDER_OPENAI_BASE_URL=https://proxy.example/v1']);
+    expect(await executeAiCheckCommand({ live: false, rootDir: root })).toBe(0);
+    expect(output).toContain('  Endpoint:    https://proxy.example/v1 (from .env AI_PROVIDER_OPENAI_BASE_URL)\n');
+
+    output = '';
+    writeEnv(root, [...env, 'AI_PROVIDER_OPENAI_BASE_URL=http://proxy.example/v1']);
+    expect(await executeAiCheckCommand({ live: false, rootDir: root })).toBe(0);
+    expect(output).toContain(
+      '  Endpoint:    not usable (AI_PROVIDER_OPENAI_BASE_URL in .env must be an https:// address without a user name, password, query or fragment)\n'
+    );
+  });
+
   it('shared setup: --live refuses with the title and details of loadAiSetup, the status alone exits 0', async () => {
     const cases: Array<[string, (dir: string) => void]> = [
       ['AI disabled', (dir) => { writeEnv(dir, ['AI_ENABLED=false', `OPENAI_API_KEY=${TEST_KEY}`]); writeBudget(dir); }],
@@ -152,6 +172,15 @@ describe('executeAiCheckCommand', () => {
         writeEnv(dir, ['AI_ENABLED=true', `OPENAI_API_KEY=${TEST_KEY}`]);
         writeBudget(dir);
         setProvider(dir, { adapterType: 'anthropic-messages' });
+      }],
+      ['baseUrl in config', (dir) => {
+        writeEnv(dir, ['AI_ENABLED=true', `OPENAI_API_KEY=${TEST_KEY}`]);
+        writeBudget(dir);
+        setProvider(dir, { baseUrl: 'https://proxy.example/v1' });
+      }],
+      ['http:// address in .env', (dir) => {
+        writeEnv(dir, ['AI_ENABLED=true', `OPENAI_API_KEY=${TEST_KEY}`, 'AI_PROVIDER_OPENAI_BASE_URL=http://proxy.example/v1']);
+        writeBudget(dir);
       }],
     ];
     for (const [name, prepare] of cases) {

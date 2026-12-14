@@ -62,7 +62,7 @@ export async function executeAiCheckCommand(options: AiCheckOptions): Promise<nu
     displayError(`AI check refused: ${inspected.title}`, inspected.details);
     return EXIT_FAILURE;
   }
-  const { secretContext, provider, keyPresent, budget } = inspected.facts;
+  const { secretContext, provider, keyPresent, budget, adapter: endpoint } = inspected.facts;
   const { enablement } = secretContext;
 
   console.log('');
@@ -72,6 +72,7 @@ export async function executeAiCheckCommand(options: AiCheckOptions): Promise<nu
   console.log(`  Model:       ${provider.defaultModelId}`);
   console.log(`  AI enabled:  ${enablement.enabled ? 'yes' : 'no'} (${enablement.reason})`);
   console.log(`  API key:     ${provider.apiKeyEnvVar} ${keyPresent ? 'present' : 'missing'}`);
+  console.log(`  Endpoint:    ${endpoint.ok ? `${endpoint.baseURL} (${endpoint.baseURLSource})` : `not usable (${endpoint.reason})`}`);
   if (budget.success) {
     printBudget(budget.config);
   } else {

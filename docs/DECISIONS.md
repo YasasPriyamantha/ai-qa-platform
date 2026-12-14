@@ -1290,3 +1290,26 @@ Diagnostics never contain:
 - Every push and pull request runs the whole-pipeline test and the real-browser tests.
 - The job installs both Chromium builds, the runner's and Playwright MCP's (DEC-040 item 1).
 - The approved-test jobs are unchanged: CI runs only the projects' approved tests (DEC-042 item 9). The candidates that the integration tests validate are created by the tests in temporary folders.
+
+## DEC-047 — Where the AI API Key May Be Sent
+
+**Status:** Accepted
+
+**Date:** 2026-12-14
+
+**Context:** Audit A3 (`docs/audit/A-security.md`, finding 3): `config/ai-providers.json` is committed, and the config loader accepted any `baseUrl`, which the OpenAI adapter passed to the SDK. With no `baseUrl`, the SDK read `OPENAI_BASE_URL` from the process environment. So a commit, or a shell setting, could send the API key to any site. On 2026-12-14 the user chose this rule over "official address only" (safest, but no proxy) and "any HTTPS address in config" (HTTPS alone does not stop a wrong destination).
+
+**Decision:**
+
+1. **The API key goes only to the adapter's official HTTPS address** (openai-responses: `https://api.openai.com/v1`), **or to an `https://` address the user sets in their own `.env`** as `AI_PROVIDER_<ID>_BASE_URL`, without a user name, password, query or fragment. `<ID>` is the provider ID in upper case, with every character other than A–Z and 0–9 changed to `_`. Only `.env` is read for it, not the process environment.
+2. **`config/ai-providers.json` may not set `baseUrl`;** a provider that sets it is refused.
+3. **An inherited `OPENAI_BASE_URL` is never used:** the adapter always passes its address to the SDK.
+4. **`ai-check` shows the address and where it came from** (official, or the `.env` variable).
+
+**Supersedes in part:** DEC-036 Task 3.5a "configured per endpoint" (and, for its address, DEC-034's "configurable OpenAI-compatible adapter"): any adapter's non-official address comes only from `.env`.
+
+**Consequences:**
+
+- A commit cannot change where the key is sent; only the user's own `.env`, which Git never commits, can.
+- An address that is not valid in `.env`, or a `baseUrl` in the config, stops explore, plan, requirements propose and `ai-check --live` before any request (the adapter refusal of the shared AI setup).
+- Each later adapter (the Anthropic adapter after Phase 9) adds its own official address.

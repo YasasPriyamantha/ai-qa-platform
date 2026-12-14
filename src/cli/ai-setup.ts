@@ -3,9 +3,10 @@
  *
  * Two steps. inspectAiSetup loads `.env` and `config/ai-providers.json`, picks the first
  * enabled provider, loads `config/ai-budget.json` and asks createAdapterForProvider for the
- * provider's adapter; it refuses only if there is no provider to check. checkAiFacts refuses
- * unless AI is enabled, the API key is present, the budget is valid and the adapter type is
- * supported, in that order. loadAiSetup is both steps; the setup carries the adapter.
+ * provider's adapter and the address the key is sent to (DEC-047); it refuses only if there is
+ * no provider to check. checkAiFacts refuses unless AI is enabled, the API key is present, the
+ * budget is valid and the adapter and its address can be used, in that order. loadAiSetup is
+ * both steps; the setup carries the adapter.
  */
 
 import { join } from 'node:path';
@@ -51,7 +52,7 @@ export function inspectAiSetup(rootDir: string): { readonly ok: true; readonly f
   const provider = converted.config;
   const { envFile } = secretContext;
   const keyPresent = envFile.success && getEnvSecret(envFile.values, provider.apiKeyEnvVar) !== undefined;
-  return { ok: true, facts: { secretContext, provider, keyPresent, budget: loadBudgetConfig(rootDir), adapter: createAdapterForProvider(provider) } };
+  return { ok: true, facts: { secretContext, provider, keyPresent, budget: loadBudgetConfig(rootDir), adapter: createAdapterForProvider(provider, envFile.values) } };
 }
 
 /** Step 2: the first refusal, in the order AI enabled, API key, budget, adapter; or the ready setup. */

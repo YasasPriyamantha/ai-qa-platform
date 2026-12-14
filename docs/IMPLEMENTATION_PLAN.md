@@ -1049,6 +1049,13 @@ Tasks:
 
 **T10b done (2026-12-14):** `ai-check` uses the shared AI setup (audit C maintainability item 3). `src/cli/ai-setup.ts` has two steps: `inspectAiSetup` gathers the secret context, the first enabled provider, whether its key is present, the budget result and the adapter choice, and refuses only if the provider config cannot be loaded or no provider is enabled; `checkAiFacts` returns the first refusal (AI enabled, API key, budget, adapter) or the setup. `loadAiSetup` is both steps, with the same refusals as before; explore, plan and `requirements propose` still call it. `ai-check` prints its status lines from the facts (the offline output is unchanged) and, with `--live`, refuses with `checkAiFacts`'s title before any request, so it refuses exactly when the other AI commands would, for the same reason. `runRequestGate` still checks again inside each request (DEC-038). Changed `ai-check` messages: "Cannot load AI provider configuration" is now "AI check refused: cannot load AI provider configuration"; "No enabled provider in config/ai-providers.json" (and "Invalid provider configuration", which could not happen) is now "AI check refused: no valid enabled provider in config/ai-providers.json"; "Live check supports only the openai-responses adapter, not <type>" is now "Live check refused: only the openai-responses adapter is supported, not <type>". Two tests that compare `ai-check`'s refusals with `loadAiSetup`'s fail on the old code.
 
+**T10c done (2026-12-14):** the OpenAI key goes only to the official address or to an address the user sets in `.env` (audit A3, DEC-047). `createOpenAIAdapter` takes its base URL (default `https://api.openai.com/v1`) and always passes it to the SDK, so the SDK never reads an inherited `OPENAI_BASE_URL`; `providerConfig.baseUrl` is ignored. `createAdapterForProvider` decides the address: a `baseUrl` in `config/ai-providers.json` is refused; else `AI_PROVIDER_<ID>_BASE_URL` from `.env` (never the process environment) is used if it is an `https://` address without a user name, password, query or fragment, and refused otherwise; else the official address. These refusals are the adapter refusal of the shared setup, so explore, plan, `requirements propose` and `ai-check --live` stop before any request. `ai-check` prints `Endpoint:` after the `API key:` line, with the address and its source (`official` or `from .env AI_PROVIDER_<ID>_BASE_URL`), or `not usable (<reason>)`. `.env.example` shows the optional variable, commented out. Seven tests fail on the old code, among them a real SDK client with a stubbed `fetch` and `OPENAI_BASE_URL` set to a decoy, and a request through the adapter from `inspectAiSetup` that goes to the `.env` address it reports.
+
+**Known limitations (T10c):**
+- The OpenAI SDK still reads other settings from the shell: `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID`, `OPENAI_CUSTOM_HEADERS`, `OPENAI_LOG`, `OPENAI_ADMIN_KEY` and `OPENAI_WEBHOOK_SECRET`. None of them changes the address. Out of scope for T10c.
+- The config loader drops a `baseUrl` that is not a string (for example a number) instead of refusing it; the key then goes to the official address.
+- `docs/AUTHENTICATION_AND_CREDENTIALS.md` does not list `AI_PROVIDER_<ID>_BASE_URL` yet (docs drift, T17).
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1069,7 +1076,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T10c (A3: AI endpoint rules).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T11 (projects can live anywhere: A10, A13, the folder-name rule, test files in an outside folder can find `@playwright/test`, acceptance test).
 
 ## References
 

@@ -60,9 +60,7 @@ export interface ProviderConfigBase {
   readonly defaultModelId: string;
 
   /**
-   * Optional base URL for API requests.
-   * Required for OpenAI-compatible endpoints that aren't OpenAI.
-   * Must be a valid URL without trailing slash.
+   * Refused if set (DEC-047): the address comes from AI_PROVIDER_<ID>_BASE_URL in .env, else the official one.
    */
   readonly baseUrl?: string;
 

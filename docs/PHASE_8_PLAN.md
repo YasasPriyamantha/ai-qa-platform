@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14; T10c done, 2026-12-14).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -271,9 +271,9 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   - A17: the demo app stops reading oversized requests. (Done in T9c.)
   - runner.test.ts must not write into tests/fixtures (AGENTS rule 7). (Done in T9c.)
   - Text files are stored as LF on every OS and project-data/ is kept byte for byte (.gitattributes), so a Windows checkout does not break `requirements import`, validate and approve. (Done in T9d.)
-- **T10 AI provider from config.** Split in three: T10a (done, 2026-12-14), T10b (done, 2026-12-14) and T10c.
+- **T10 AI provider from config.** Split in three: T10a (done, 2026-12-14), T10b (done, 2026-12-14) and T10c (done, 2026-12-14).
   - The adapter is chosen from `config/ai-providers.json` and passed in explicitly; no global registry (C item 10). (Done in T10a.)
-  - A3: endpoint rules (HTTPS only, never the inherited `OPENAI_BASE_URL`, and `ai-check` shows the endpoint). (T10c)
+  - A3: the key goes only to the official address or to an `https://` address in `.env` (DEC-047); `config/ai-providers.json` may not set `baseUrl`; the inherited `OPENAI_BASE_URL` is never used; `ai-check` shows the address. (Done in T10c.)
   - `ai-check` reuses the shared setup (C item 3). (Done in T10b.)
   - This prepares the Anthropic adapter (DEC-045 item 4).
 - **T11 Projects can live anywhere.**

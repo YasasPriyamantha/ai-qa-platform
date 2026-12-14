@@ -28,7 +28,7 @@ import type { ProviderConfigBase, CapabilityState } from '../model-providers/typ
  * - providerId: Unique identifier
  * - adapterType: API protocol adapter
  * - defaultModelId: Default model for this provider
- * - baseUrl?: Optional API base URL
+ * - baseUrl?: Refused if set (DEC-047); set AI_PROVIDER_<ID>_BASE_URL in .env instead
  * - apiKeyEnvVar: Environment variable name for API key
  * - displayName?: Human-readable name
  * - enabled?: Whether provider is active (default: true)

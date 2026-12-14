@@ -5,11 +5,11 @@
  * .env with a test key. No network calls are made.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { appendFileSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { loadAiSetup } from '../../../src/cli/ai-setup.js';
+import { inspectAiSetup, loadAiSetup } from '../../../src/cli/ai-setup.js';
 
 describe('loadAiSetup', () => {
   let root: string;
@@ -23,6 +23,7 @@ describe('loadAiSetup', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -42,5 +43,63 @@ describe('loadAiSetup', () => {
 
     rmSync(join(root, 'config', 'ai-budget.json'));
     expect(loadAiSetup(root)).toMatchObject({ ok: false, title: 'no valid budget' });
+  });
+
+  it('refuses a baseUrl in config/ai-providers.json (DEC-047)', () => {
+    const configPath = join(root, 'config', 'ai-providers.json');
+    const config = JSON.parse(readFileSync(configPath, 'utf-8'));
+    config.providers[0].baseUrl = 'https://proxy.example/v1';
+    writeFileSync(configPath, JSON.stringify(config));
+
+    expect(loadAiSetup(root)).toEqual({
+      ok: false,
+      title: 'config/ai-providers.json may not set baseUrl; set AI_PROVIDER_OPENAI_BASE_URL in .env instead',
+    });
+  });
+
+  it('refuses an AI_PROVIDER_OPENAI_BASE_URL in .env that is not https://', () => {
+    appendFileSync(join(root, '.env'), 'AI_PROVIDER_OPENAI_BASE_URL=http://proxy.example/v1\n');
+
+    expect(loadAiSetup(root)).toEqual({
+      ok: false,
+      title: 'AI_PROVIDER_OPENAI_BASE_URL in .env must be an https:// address without a user name, password, query or fragment',
+    });
+  });
+
+  it('sends the request to the https:// address set in .env, the address it reports', async () => {
+    appendFileSync(join(root, '.env'), 'AI_PROVIDER_OPENAI_BASE_URL=https://proxy.example/v1\n');
+    const inspected = inspectAiSetup(root);
+    if (!inspected.ok) throw new Error(inspected.title);
+    const { facts } = inspected;
+
+    expect(facts.adapter).toMatchObject({
+      ok: true,
+      baseURL: 'https://proxy.example/v1',
+      baseURLSource: 'from .env AI_PROVIDER_OPENAI_BASE_URL',
+    });
+    if (!facts.adapter.ok) throw new Error(facts.adapter.reason);
+
+    const fetchStub = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      new Response(JSON.stringify({ id: 'r', object: 'response', status: 'completed', output: [] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    vi.stubGlobal('fetch', fetchStub);
+    await facts.adapter.adapter.execute(
+      { providerId: 'openai', messages: [{ role: 'user', content: 'Hi' }] },
+      {
+        providerConfig: facts.provider,
+        apiKey: 'sk-test',
+        signal: new AbortController().signal,
+        isCancellation: false,
+        options: {},
+        platformRequestId: 'p1',
+        attemptNumber: 1,
+      }
+    );
+
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(String(fetchStub.mock.calls[0][0])).toMatch(/^https:\/\/proxy\.example\/v1\//);
   });
 });
