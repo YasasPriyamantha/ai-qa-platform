@@ -5,7 +5,9 @@
  *
  * Works only in a temporary copy of project-data/release-demo (V1 document, no candidates), in a temporary
  * folder with no node_modules: the test files find @playwright/test only through the NODE_PATH the runner
- * sets, as for a project folder outside the repository (Task T11a). `plan` uses the
+ * sets, as for a project folder outside the repository (Task T11a). The copy's folder is named
+ * client-copy-of-release-demo, not after the project ID release-demo: every command must work on a
+ * folder with another name (Task T11b). `plan` uses the
  * OpenAI adapter on a fake client that returns a fixed scenario set from
  * tests/fixtures/release-demo-pipeline/ (the technique of tests/unit/planning/plan-command.test.ts),
  * so there is no live AI. The demo app runs in this process on a random localhost port; switching the
@@ -177,7 +179,7 @@ describe('Release Demo whole pipeline, V1 then V2 (T3)', () => {
     copyFileSync(join(REPO, 'config', 'ai-providers.json'), join(root, 'config', 'ai-providers.json'));
     writeFileSync(join(root, 'config', 'ai-budget.json'), JSON.stringify(BUDGET));
     writeFileSync(join(root, '.env'), 'AI_ENABLED=true\nOPENAI_API_KEY=sk-fake-t3-pipeline\nRELEASE_DEMO_USERNAME=release_tester\nRELEASE_DEMO_PASSWORD=rt-pass-2026\n');
-    workspace = join(root, 'project-data', 'release-demo');
+    workspace = join(root, 'client-copy-of-release-demo');
     mkdirSync(join(workspace, 'docs'), { recursive: true });
     mkdirSync(join(workspace, 'tests', 'approved'), { recursive: true });
     configPath = join(workspace, 'project.config.json');

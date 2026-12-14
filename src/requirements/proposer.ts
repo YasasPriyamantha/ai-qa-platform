@@ -11,7 +11,6 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { dirname } from 'node:path';
 import {
   countRunRequest,
   createCanonicalSchema,
@@ -163,7 +162,7 @@ export async function proposeRequirements(options: ProposeOptions): Promise<Prop
     sourceDocumentId: documentId,
     sourceContentHash: contentHash,
     proposedRequirements: proposed,
-    projectServiceOptions: { projectDataRoot: dirname(options.projectWorkspace) },
+    projectServiceOptions: { workspace: options.projectWorkspace },
   });
   return {
     stopReason: saved.success ? 'completed' : 'save_failed',

@@ -1333,6 +1333,66 @@ describe('projectId/workspace identity', () => {
   });
 });
 
+describe('loadProject with the project folder given (T11b)', () => {
+  let tempDir: string;
+  let workspace: string;
+
+  beforeEach(() => {
+    tempDir = join(tmpdir(), `qa-workspace-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    // The folder name is not the project ID, and 'green-trees' is not a folder under the repository's project-data/.
+    workspace = join(tempDir, 'client-folder');
+    mkdirSync(join(workspace, 'tests', 'approved'), { recursive: true });
+    mkdirSync(join(workspace, 'artifacts'));
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  const writeConfig = (projectId: string) =>
+    writeFileSync(join(workspace, 'project.config.json'), JSON.stringify({
+      projectId, name: 'Green Trees', baseUrl: 'https://example.com/', environment: 'demo',
+      allowedDomains: ['example.com'], testDirectory: 'tests/approved', artifactDirectory: 'artifacts',
+    }));
+
+  const thrown = (fn: () => unknown): ProjectServiceError => {
+    try {
+      fn();
+    } catch (err) {
+      return err as ProjectServiceError;
+    }
+    throw new Error('expected an error');
+  };
+
+  it('loads a project whose folder name differs from its project ID', () => {
+    writeConfig('green-trees');
+
+    const result = loadProject('green-trees', { workspace });
+
+    expect(result.config.projectId).toBe('green-trees');
+    expect(result.storagePaths.workspace).toBe(workspace);
+  });
+
+  it('refuses with PROJECT_ID_MISMATCH when the config holds another project ID', () => {
+    writeConfig('other-project');
+
+    const err = thrown(() => loadProject('green-trees', { workspace }));
+
+    expect(err.code).toBe('PROJECT_ID_MISMATCH');
+    expect(err.message).toContain(`expected 'green-trees' but ${join(workspace, 'project.config.json')} contains 'other-project'`);
+  });
+
+  it('refuses a relative or empty workspace with INVALID_PROJECT_ID', () => {
+    writeConfig('green-trees');
+
+    for (const relative of ['client-folder', '']) {
+      const err = thrown(() => loadProject('green-trees', { workspace: relative }));
+      expect(err.code, relative).toBe('INVALID_PROJECT_ID');
+      expect(err.message).toBe('Project workspace must be an absolute path');
+    }
+  });
+});
+
 describe('default project-data root', () => {
   it('should return path containing project-data', () => {
     const root = getDefaultProjectDataRoot();

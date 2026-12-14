@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14; T10c done, 2026-12-14; T11a done, 2026-12-14).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14; T10c done, 2026-12-14; T11a done, 2026-12-14; T11b done, 2026-12-14).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -276,10 +276,10 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   - A3: the key goes only to the official address or to an `https://` address in `.env` (DEC-047); `config/ai-providers.json` may not set `baseUrl`; the inherited `OPENAI_BASE_URL` is never used; `ai-check` shows the address. (Done in T10c.)
   - `ai-check` reuses the shared setup (C item 3). (Done in T10b.)
   - This prepares the Anthropic adapter (DEC-045 item 4).
-- **T11 Projects can live anywhere.** Split in three: T11a (done, 2026-12-14), T11b and T11c.
+- **T11 Projects can live anywhere.** Split in three: T11a (done, 2026-12-14), T11b (done, 2026-12-14) and T11c.
   - A10: real-path checks on every folder the platform writes to. (T11c)
   - A13: role variables must start with the project's prefix. (T11c)
-  - C item 5: remove the rule that a folder name must equal its project ID. (T11b)
+  - C item 5: remove the rule that a folder name must equal its project ID. (Done in T11b.)
   - Test files in an outside folder can find `@playwright/test`. (Done in T11a.)
   - Acceptance test: a project in a folder outside the repository runs the full pipeline. (Done in T11a.)
 - **T12 Browser boundary: design** (a decision document, which you approve). It covers:

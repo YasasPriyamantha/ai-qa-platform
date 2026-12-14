@@ -9,7 +9,7 @@
  */
 
 import { existsSync, rmSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { loadPhase2ProjectConfig, getProjectStoragePaths } from '../projects/index.js';
 import { ingestDocument, loadDocumentRegistry, atomicWriteRegistry, type DocumentRegistry } from '../documents/index.js';
 import {
@@ -68,7 +68,7 @@ function importDocument(
   const result = importRequirements(projectId, {
     documentId,
     contentHash,
-    projectServiceOptions: { projectDataRoot: dirname(workspace) },
+    projectServiceOptions: { workspace },
   });
   if (!result.success) {
     printImportFailure(result, restoreDocumentRegistry(documentsRegistryPath, before));

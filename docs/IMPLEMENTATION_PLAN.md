@@ -1064,6 +1064,13 @@ Tasks:
 - A tsconfig `paths` alias to `@playwright/test/index.mjs` would cover both cases, but CommonJS test files would then need Node 22.12 or later (to `require` an ES module), and the user runs Node 22.11.
 - `NODE_PATH` points at `<platform>/node_modules`; an install where npm puts `@playwright/test` elsewhere is not supported.
 
+**T11b done (2026-12-14):** a project folder's name no longer has to equal its project ID (C item 5). `loadProject` takes an optional `workspace`, the project folder itself: it is used as given, and the config's `projectId` must equal the `projectId` argument (the folder name is not compared); without it nothing changes. `requirements import`, `requirements propose` and `requirements review` pass the folder of the config they loaded, as `run`, `plan` and `release` already did. The whole-pipeline test now uses a folder named `client-copy-of-release-demo`; on the old code its 9 tests fail, first at V1 import with "Project 'release-demo' not found at …". Three `loadProject` unit tests and a `requirements propose`/`review` CLI test also fail on the old code.
+
+**Known limitations (T11b):**
+- The requirements and proposals functions still read and validate the project config again (C item 5); they now find it through the folder the CLI passes.
+- `loadProject` uses a given `workspace` with no containment or real-path check; the CLI trusts the config path, as `run`, `plan` and `release` do. Real-path checks are A10 (T11c).
+- `createProject` and `projectExists` still look only under `<projectDataRoot>/<projectId>` and ignore `workspace`; nothing in `src/` calls them.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1084,7 +1091,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T11b (a project folder's name no longer has to equal its project ID).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T11c (A10: real-path checks on the folders the platform writes to; A13: role variables must start with the project's prefix).
 
 ## References
 

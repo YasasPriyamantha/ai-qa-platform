@@ -12,7 +12,8 @@
  * - Configuration is validated BEFORE creating workspace (in-memory first)
  * - Never overwrites existing projects (atomic filesystem operations)
  * - Failed creation cleans up only the newly created workspace
- * - Config projectId must match the workspace directory name
+ * - Config projectId must match the workspace directory name, or the projectId
+ *   argument when loadProject is given the project folder itself (T11b)
  */
 
 import {
@@ -85,6 +86,13 @@ export interface ProjectServiceOptions {
    * Must be an absolute path.
    */
   projectDataRoot?: string;
+
+  /**
+   * Absolute path of an already-located project folder, whose name need not
+   * equal the project ID (T11b). Only loadProject reads it; when it is set,
+   * projectDataRoot is ignored.
+   */
+  workspace?: string;
 }
 
 /**
@@ -465,14 +473,15 @@ export function createProject(
  *
  * This function:
  * 1. Validates the project ID
- * 2. Resolves the workspace path
+ * 2. Resolves the workspace path: options.workspace as given, or <projectDataRoot>/<projectId>
  * 3. Verifies the workspace and config exist
  * 4. Validates the configuration using the Phase 2 loader
- * 5. Verifies config.projectId matches the directory name
+ * 5. Verifies config.projectId matches the directory name, or, when
+ *    options.workspace is given, the projectId argument (the folder name is not compared)
  * 6. Returns the loaded project with resolved paths
  *
  * @param projectId - The project ID to load
- * @param options - Service options (e.g., custom project-data root)
+ * @param options - Service options (e.g., custom project-data root, or the project folder itself)
  * @returns The loaded project
  * @throws ProjectServiceError for validation or filesystem failures
  */
@@ -483,18 +492,19 @@ export function loadProject(
   // Validate project ID first
   validateProjectId(projectId);
 
-  // Resolve project-data root
+  // The project folder itself when given (T11b); otherwise the project-data root
+  const givenWorkspace = options?.workspace;
   const projectDataRoot = options?.projectDataRoot ?? getDefaultProjectDataRoot();
-  if (!isAbsolutePath(projectDataRoot)) {
+  if (!isAbsolutePath(givenWorkspace ?? projectDataRoot)) {
     throw new ProjectServiceError(
-      'Project data root must be an absolute path',
+      `${givenWorkspace === undefined ? 'Project data root' : 'Project workspace'} must be an absolute path`,
       'INVALID_PROJECT_ID',
       projectId
     );
   }
 
-  // Resolve workspace path with containment check
-  const workspace = resolveProjectWorkspace(projectId, projectDataRoot);
+  // Use the given folder as it is, or resolve the workspace path with containment check
+  const workspace = givenWorkspace ?? resolveProjectWorkspace(projectId, projectDataRoot);
 
   // Check if workspace exists
   if (!existsSync(workspace)) {
@@ -569,9 +579,18 @@ export function loadProject(
     );
   }
 
-  // Verify projectId in config matches the directory name
+  // A given folder: config.projectId must match the projectId argument
+  if (givenWorkspace !== undefined && config.projectId !== projectId) {
+    throw new ProjectServiceError(
+      `Project ID mismatch: expected '${projectId}' but ${configPath} contains '${config.projectId}'`,
+      'PROJECT_ID_MISMATCH',
+      projectId
+    );
+  }
+
+  // Otherwise: config.projectId must match the directory name
   const directoryName = basename(workspace);
-  if (config.projectId !== directoryName) {
+  if (givenWorkspace === undefined && config.projectId !== directoryName) {
     throw new ProjectServiceError(
       `Project ID mismatch: directory is '${directoryName}' but config contains '${config.projectId}'`,
       'PROJECT_ID_MISMATCH',

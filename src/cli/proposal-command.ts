@@ -8,7 +8,7 @@
  *          listed IDs; only accepted items reach the registry.
  */
 
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { loadPhase2ProjectConfig, getProjectStoragePaths } from '../projects/index.js';
 import { ingestDocument, type IngestDocumentResult } from '../documents/index.js';
 import type { ProviderAdapter } from '../model-providers/index.js';
@@ -113,7 +113,7 @@ export function executeReviewCommand(options: ReviewCommandOptions): number {
     displayError('Cannot load project configuration', (err as Error).message);
     return EXIT_FAILURE;
   }
-  const projectServiceOptions = { projectDataRoot: dirname(config.projectWorkspace) };
+  const projectServiceOptions = { workspace: config.projectWorkspace };
   let failed = false;
   console.log('');
   for (const id of options.accept) {

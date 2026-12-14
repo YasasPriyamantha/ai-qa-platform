@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { executeProposeCommand, executeReviewCommand } from '../../../src/cli/proposal-command.js';
@@ -209,5 +209,23 @@ describe('requirements review', () => {
     }
     expect(existsSync(registryPath())).toBe(false);
     expect(readFileSync(join(proposalsDir(), readdirSync(proposalsDir())[0]), 'utf-8')).toBe(before);
+  });
+});
+
+describe('a project folder whose name is not the project ID (T11b)', () => {
+  it('propose saves a proposal and review accepts a requirement in that folder', async () => {
+    // No folder named after the project ID 'demo' exists any more.
+    renameSync(workspace, join(root, 'checkout-portal'));
+    workspace = join(root, 'checkout-portal');
+    configPath = join(workspace, 'project.config.json');
+
+    expect(await propose([item('CHK-001')]), out).toBe(0);
+    const { proposalId } = readProposal();
+    expect(executeReviewCommand({ configPath, proposalId, accept: ['CHK-001'], reject: [], reviewer: 'Dana' }), out).toBe(0);
+
+    expect(existsSync(join(root, 'checkout-portal', 'requirements', 'proposals', `${proposalId}.json`))).toBe(true);
+    const registry = JSON.parse(readFileSync(join(root, 'checkout-portal', 'requirements', 'registry.json'), 'utf-8'));
+    expect(Object.keys(registry.requirements)).toEqual(['CHK-001']);
+    expect(existsSync(join(root, 'demo'))).toBe(false);
   });
 });
