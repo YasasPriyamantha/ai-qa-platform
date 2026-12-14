@@ -5,10 +5,11 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mkdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { executeAiCheckCommand } from '../../../src/cli/ai-check-command.js';
+import { loadAiSetup } from '../../../src/cli/ai-setup.js';
 import {
   ResponseBuilder,
   createObservedUsage,
@@ -19,6 +20,24 @@ import {
 } from '../../../src/model-providers/index.js';
 
 const TEST_KEY = 'sk-test-ai-check-secret-value';
+
+function makeRoot(): string {
+  const root = join(tmpdir(), `qa-ai-check-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  mkdirSync(join(root, 'config'), { recursive: true });
+  copyFileSync(
+    join(process.cwd(), 'config', 'ai-providers.json'),
+    join(root, 'config', 'ai-providers.json')
+  );
+  return root;
+}
+
+/** Makes the platform's provider, with these changes, the only provider in the config. */
+function setProvider(root: string, changes: Record<string, unknown>): void {
+  const path = join(root, 'config', 'ai-providers.json');
+  const config = JSON.parse(readFileSync(path, 'utf-8'));
+  config.providers = [{ ...config.providers[0], ...changes }];
+  writeFileSync(path, JSON.stringify(config));
+}
 
 function writeEnv(root: string, lines: string[]): void {
   writeFileSync(join(root, '.env'), lines.join('\n') + '\n');
@@ -54,12 +73,7 @@ describe('executeAiCheckCommand', () => {
   let output: string;
 
   beforeEach(() => {
-    root = join(tmpdir(), `qa-ai-check-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-    mkdirSync(join(root, 'config'), { recursive: true });
-    copyFileSync(
-      join(process.cwd(), 'config', 'ai-providers.json'),
-      join(root, 'config', 'ai-providers.json')
-    );
+    root = makeRoot();
     output = '';
     const capture = (...args: unknown[]) => { output += args.join(' ') + '\n'; };
     vi.spyOn(console, 'log').mockImplementation(capture);
@@ -127,5 +141,48 @@ describe('executeAiCheckCommand', () => {
     expect(output).toMatch(/Duration:\s+\d+ms/);
     expect(output).toContain('1/1 requests');
     expect(output).not.toContain(TEST_KEY);
+  });
+
+  it('shared setup: --live refuses with the title and details of loadAiSetup, the status alone exits 0', async () => {
+    const cases: Array<[string, (dir: string) => void]> = [
+      ['AI disabled', (dir) => { writeEnv(dir, ['AI_ENABLED=false', `OPENAI_API_KEY=${TEST_KEY}`]); writeBudget(dir); }],
+      ['key missing', (dir) => { writeEnv(dir, ['AI_ENABLED=true']); writeBudget(dir); }],
+      ['budget file missing', (dir) => { writeEnv(dir, ['AI_ENABLED=true', `OPENAI_API_KEY=${TEST_KEY}`]); }],
+      ['unsupported adapter', (dir) => {
+        writeEnv(dir, ['AI_ENABLED=true', `OPENAI_API_KEY=${TEST_KEY}`]);
+        writeBudget(dir);
+        setProvider(dir, { adapterType: 'anthropic-messages' });
+      }],
+    ];
+    for (const [name, prepare] of cases) {
+      const dir = makeRoot();
+      try {
+        prepare(dir);
+        const adapter = mockAdapter();
+        expect(await executeAiCheckCommand({ live: false, rootDir: dir }), name).toBe(0);
+
+        output = '';
+        expect(await executeAiCheckCommand({ live: true, rootDir: dir, adapter }), name).toBe(1);
+        expect(adapter.execute, name).not.toHaveBeenCalled();
+        const setup = loadAiSetup(dir);
+        if (setup.ok) throw new Error(`${name}: loadAiSetup did not refuse`);
+        expect(output, name).toContain(`  Live check refused: ${setup.title}\n`);
+        if (setup.details) expect(output, name).toContain(`  Details: ${setup.details}\n`);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it('shared setup: no enabled provider refuses with the loadAiSetup title, also without --live', async () => {
+    writeEnv(root, ['AI_ENABLED=true', `OPENAI_API_KEY=${TEST_KEY}`]);
+    writeBudget(root);
+    setProvider(root, { enabled: false });
+
+    const setup = loadAiSetup(root);
+    if (setup.ok) throw new Error('loadAiSetup did not refuse');
+    expect(setup.title).toBe('no valid enabled provider in config/ai-providers.json');
+    expect(await executeAiCheckCommand({ live: false, rootDir: root })).toBe(1);
+    expect(output).toContain(`  AI check refused: ${setup.title}\n`);
   });
 });

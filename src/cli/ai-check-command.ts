@@ -9,21 +9,14 @@
  * with the OpenAI adapter and validates the reply locally. Limits come from
  * config/ai-budget.json and are tracked per run in memory; the usage ledger is
  * not used.
+ *
+ * The status and the refusals come from the shared AI setup (ai-setup.ts), so
+ * --live refuses exactly when explore, plan and requirements propose would.
  */
 
-import { join } from 'node:path';
 import {
-  createSecretResolutionContext,
-  getEnabledProviders,
-  getEnvSecret,
-  type SecretResolutionContext,
-} from '../provider-secrets/index.js';
-import {
-  convertProviderConfigEntry,
-  loadBudgetConfig,
   createInitialBudgetState,
   countRunRequest,
-  createAdapterForProvider,
   executeRequest,
   DEFAULT_LIFECYCLE_CONFIG,
   createCanonicalSchema,
@@ -37,6 +30,7 @@ import {
   type UsageValue,
 } from '../model-providers/index.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
+import { checkAiFacts, inspectAiSetup } from './ai-setup.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
@@ -63,34 +57,13 @@ export interface AiCheckOptions {
  * @returns Exit code
  */
 export async function executeAiCheckCommand(options: AiCheckOptions): Promise<number> {
-  const rootDir = options.rootDir ?? PLATFORM_ROOT;
-
-  let secretContext: SecretResolutionContext;
-  try {
-    secretContext = createSecretResolutionContext({
-      envFilePath: join(rootDir, '.env'),
-      providerConfigPath: join(rootDir, 'config', 'ai-providers.json'),
-    });
-  } catch (err) {
-    displayError('Cannot load AI provider configuration', (err as Error).message);
+  const inspected = inspectAiSetup(options.rootDir ?? PLATFORM_ROOT);
+  if (!inspected.ok) {
+    displayError(`AI check refused: ${inspected.title}`, inspected.details);
     return EXIT_FAILURE;
   }
-
-  const entry = getEnabledProviders(secretContext.providerConfig)[0];
-  if (!entry) {
-    displayError('No enabled provider in config/ai-providers.json');
-    return EXIT_FAILURE;
-  }
-  const converted = convertProviderConfigEntry(entry);
-  if (!converted.success || !converted.config) {
-    displayError('Invalid provider configuration', converted.errors.join('; '));
-    return EXIT_FAILURE;
-  }
-  const provider = converted.config;
-
-  const { enablement, envFile } = secretContext;
-  const keyPresent = envFile.success && getEnvSecret(envFile.values, provider.apiKeyEnvVar) !== undefined;
-  const budget = loadBudgetConfig(rootDir);
+  const { secretContext, provider, keyPresent, budget } = inspected.facts;
+  const { enablement } = secretContext;
 
   console.log('');
   console.log('  AI check');
@@ -114,32 +87,21 @@ export async function executeAiCheckCommand(options: AiCheckOptions): Promise<nu
   }
 
   // Refuse before any network call.
-  if (!enablement.enabled) {
-    displayError('Live check refused: AI is disabled', 'Set AI_ENABLED=true in .env.');
+  const checked = checkAiFacts(inspected.facts);
+  if (!checked.ok) {
+    displayError(`Live check refused: ${checked.title}`, checked.details);
     return EXIT_FAILURE;
   }
-  if (!keyPresent) {
-    displayError('Live check refused: API key missing', `Set ${provider.apiKeyEnvVar} in .env.`);
-    return EXIT_FAILURE;
-  }
-  if (!budget.success) {
-    displayError('Live check refused: no valid budget', [budget.error.message, ...(budget.error.details ?? [])].join(' '));
-    return EXIT_FAILURE;
-  }
-  const chosen = createAdapterForProvider(provider);
-  if (!chosen.ok) {
-    displayError(`Live check supports only the openai-responses adapter, not ${provider.adapterType}`);
-    return EXIT_FAILURE;
-  }
-  const adapter = options.adapter ?? chosen.adapter;
+  const { setup } = checked;
+  const adapter = options.adapter ?? setup.adapter;
 
   // Per-run budget state, kept in memory only. executeRequest() does not update it.
-  let budgetState: BudgetState = createInitialBudgetState(budget.config.window);
-  const maxOutputTokens = budget.config.maxOutputTokensPerRequest;
+  let budgetState: BudgetState = createInitialBudgetState(setup.budget.window);
+  const maxOutputTokens = setup.budget.maxOutputTokensPerRequest;
 
   const request: ModelRequest = {
-    providerId: provider.providerId,
-    modelId: provider.defaultModelId,
+    providerId: setup.provider.providerId,
+    modelId: setup.provider.defaultModelId,
     instructions: 'You are a connectivity check. Reply only with the JSON object {"status":"ok"}.',
     messages: [userMessage('Connectivity check.')],
     structuredOutput: { schema: AI_CHECK_SCHEMA },
@@ -148,9 +110,9 @@ export async function executeAiCheckCommand(options: AiCheckOptions): Promise<nu
 
   console.log('  Sending one live request...');
   const outcome = await executeRequest(request, {
-    secretContext,
+    secretContext: setup.secretContext,
     adapter,
-    budgetConfig: budget.config,
+    budgetConfig: setup.budget,
     budgetState,
     // One bounded request: no automatic retries.
     config: { ...DEFAULT_LIFECYCLE_CONFIG, maxAttempts: 1 },
@@ -162,7 +124,7 @@ export async function executeAiCheckCommand(options: AiCheckOptions): Promise<nu
   if (!outcome.result.success) {
     const { error } = outcome.result;
     displayError(`Live check failed: ${error.code}`, error.message);
-    printRunUsage(budgetState, budget.config);
+    printRunUsage(budgetState, setup.budget);
     return EXIT_FAILURE;
   }
 
@@ -173,7 +135,7 @@ export async function executeAiCheckCommand(options: AiCheckOptions): Promise<nu
       'Live check failed: reply did not match the expected schema',
       (validation.errors ?? []).map((e) => `${e.path.join('.') || '(root)'}: ${e.message}`).join('; ')
     );
-    printRunUsage(budgetState, budget.config);
+    printRunUsage(budgetState, setup.budget);
     return EXIT_FAILURE;
   }
 
@@ -187,7 +149,7 @@ export async function executeAiCheckCommand(options: AiCheckOptions): Promise<nu
     `  Usage:       input ${formatUsage(observed?.inputTokens)}, output ${formatUsage(observed?.outputTokens)}, ` +
     `total ${formatUsage(observed?.totalTokens)}, reasoning ${formatUsage(observed?.reasoningTokens)}`
   );
-  printRunUsage(budgetState, budget.config);
+  printRunUsage(budgetState, setup.budget);
   console.log('');
   return EXIT_SUCCESS;
 }

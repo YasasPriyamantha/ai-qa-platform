@@ -1046,7 +1046,8 @@ Tasks:
 
 **Known limitations (T10a):**
 - The `AdapterRegistry` class (`adapter-interface.ts`) has no production use now, only its own tests. It is not in an audit C group; remove it with the dead code in T14.
-- `ai-check` still has its own copies of the setup checks (T10b).
+
+**T10b done (2026-12-14):** `ai-check` uses the shared AI setup (audit C maintainability item 3). `src/cli/ai-setup.ts` has two steps: `inspectAiSetup` gathers the secret context, the first enabled provider, whether its key is present, the budget result and the adapter choice, and refuses only if the provider config cannot be loaded or no provider is enabled; `checkAiFacts` returns the first refusal (AI enabled, API key, budget, adapter) or the setup. `loadAiSetup` is both steps, with the same refusals as before; explore, plan and `requirements propose` still call it. `ai-check` prints its status lines from the facts (the offline output is unchanged) and, with `--live`, refuses with `checkAiFacts`'s title before any request, so it refuses exactly when the other AI commands would, for the same reason. `runRequestGate` still checks again inside each request (DEC-038). Changed `ai-check` messages: "Cannot load AI provider configuration" is now "AI check refused: cannot load AI provider configuration"; "No enabled provider in config/ai-providers.json" (and "Invalid provider configuration", which could not happen) is now "AI check refused: no valid enabled provider in config/ai-providers.json"; "Live check supports only the openai-responses adapter, not <type>" is now "Live check refused: only the openai-responses adapter is supported, not <type>". Two tests that compare `ai-check`'s refusals with `loadAiSetup`'s fail on the old code.
 
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
@@ -1068,7 +1069,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T10b (`ai-check` uses the shared setup).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T10c (A3: AI endpoint rules).
 
 ## References
 
