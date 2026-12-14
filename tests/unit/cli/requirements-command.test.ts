@@ -171,4 +171,19 @@ describe('executeRequirementsCommand', () => {
     expect(readdirSync(outside)).toEqual([]);
     expect(existsSync(join(workspace, 'documents'))).toBe(false);
   });
+
+  it('refuses a project whose role names another project\'s variable, without printing its name (T11d)', () => {
+    const config = JSON.parse(readFileSync(configPath, 'utf-8'));
+    writeFileSync(configPath, JSON.stringify({
+      ...config,
+      roles: [{ roleId: 'user', name: 'User', credentials: { username: 'DEMO_USERNAME', password: 'SAUCEDEMO_STANDARD_USER_PASSWORD' } }],
+    }));
+    writeDoc(req('REQ-001', 'Login', 'The inventory page is shown.'));
+
+    expect(importDoc()).toBe(1);
+    expect(errors).toContain('Cannot load project configuration');
+    expect(errors).toMatch(/\bDEMO_/);
+    expect(errors).not.toContain('SAUCEDEMO');
+    expect(existsSync(registryPath())).toBe(false);
+  });
 });

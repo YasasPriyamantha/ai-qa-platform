@@ -115,6 +115,8 @@ Use a consistent naming pattern for credential variables:
 <PROJECT>_<ROLE>_<CREDENTIAL>
 ```
 
+The `<PROJECT>` part is required and checked (DEC-048): it is the project ID in upper case with each `-` changed to `_`. A project whose role credentials name any other variable is refused when it is loaded.
+
 Examples:
 - `SAUCEDEMO_STANDARD_USER_USERNAME`
 - `SAUCEDEMO_STANDARD_USER_PASSWORD`

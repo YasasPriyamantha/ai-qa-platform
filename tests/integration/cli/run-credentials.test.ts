@@ -51,7 +51,7 @@ describe('run: role credentials (V1)', () => {
     mkdirSync(join(workspace, 'project', 'tests', 'approved'), { recursive: true });
     writeFileSync(join(workspace, 'project', 'tests', 'approved', 'credentials.spec.ts'), SPEC);
     writeFileSync(join(workspace, 'project', 'project.config.json'), JSON.stringify({
-      projectId: 'v1-credentials',
+      projectId: 'v1',
       name: 'V1 Credentials',
       baseUrl: 'http://localhost',
       environment: 'local',

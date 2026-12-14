@@ -604,6 +604,29 @@ export function loadPhase2ProjectConfig(configPath: string): ResolvedPhase2Confi
     }
   }
 
+  // DEC-048: role credential names must start with the project's prefix.
+  // The error never names the variable, in case a secret was pasted there.
+  const projectPrefix = phase1Config.projectId.toUpperCase().replace(/-/g, '_') + '_';
+  if (phase2Fields.roles?.length && /^[0-9]/.test(phase1Config.projectId)) {
+    throw new ConfigValidationError(
+      'The project ID starts with a digit, so no variable name can start with its prefix. ' +
+      'Change the project ID to use roles (DEC-048).',
+      'roles',
+      '[REDACTED]'
+    );
+  }
+  for (const [i, role] of (phase2Fields.roles ?? []).entries()) {
+    for (const [key, name] of Object.entries(role.credentials)) {
+      if (!name.startsWith(projectPrefix)) {
+        throw new ConfigValidationError(
+          `Role credential variable names must start with the project's prefix ${projectPrefix} (DEC-048)`,
+          `roles[${i}].credentials.${key}`,
+          '[REDACTED]'
+        );
+      }
+    }
+  }
+
   // Return combined configuration
   return {
     ...phase1Config,

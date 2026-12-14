@@ -382,8 +382,8 @@ describe('createProject', () => {
             roleId: 'admin',
             name: 'Administrator',
             credentials: {
-              username: 'ADMIN_USER',
-              password: 'ADMIN_PASS',
+              username: 'PHASE2_PROJECT_ADMIN_USER',
+              password: 'PHASE2_PROJECT_ADMIN_PASS',
             },
           },
         ],
@@ -631,7 +631,7 @@ describe('loadProject', () => {
         {
           roleId: 'user',
           name: 'Standard User',
-          credentials: { username: 'USER_NAME' },
+          credentials: { username: 'PHASE2_PROJECT_USER_NAME' },
         },
       ],
       documents: [
@@ -1499,7 +1499,7 @@ describe('loadProject return shape', () => {
           {
             roleId: 'admin',
             name: 'Admin',
-            credentials: { username: 'ADMIN_USER' },
+            credentials: { username: 'PHASE2_SHAPE_ADMIN_USER' },
           },
         ],
         documents: [

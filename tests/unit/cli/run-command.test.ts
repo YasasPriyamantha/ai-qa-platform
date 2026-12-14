@@ -541,8 +541,8 @@ describe('executeRunCommand - Phase 2 configuration validation (DEC-032)', () =>
       writeConfig({
         ...validPhase1Config,
         roles: [
-          { roleId: 'admin', name: 'Admin 1', credentials: { u: 'USER1' } },
-          { roleId: 'ADMIN', name: 'Admin 2', credentials: { u: 'USER2' } }, // Invalid: uppercase and duplicate
+          { roleId: 'admin', name: 'Admin 1', credentials: { u: 'PHASE2_TEST_USER1' } },
+          { roleId: 'ADMIN', name: 'Admin 2', credentials: { u: 'PHASE2_TEST_USER2' } }, // Invalid: uppercase and duplicate
         ],
       });
 
@@ -690,8 +690,8 @@ describe('executeRunCommand - Phase 2 configuration validation (DEC-032)', () =>
             roleId: 'admin',
             name: 'Admin',
             credentials: {
-              username: 'ADMIN_USER_NOT_SET',
-              password: 'ADMIN_PASS_NOT_SET',
+              username: 'PHASE2_TEST_ADMIN_USER_NOT_SET',
+              password: 'PHASE2_TEST_ADMIN_PASS_NOT_SET',
             },
             storageStatePath: '.auth/admin.json',
           },
@@ -743,13 +743,13 @@ describe('executeRunCommand - Phase 2 configuration validation (DEC-032)', () =>
           {
             roleId: 'admin',
             name: 'Admin',
-            credentials: { username: 'ADMIN_USER', password: 'ADMIN_PASS' },
+            credentials: { username: 'PHASE2_TEST_ADMIN_USER', password: 'PHASE2_TEST_ADMIN_PASS' },
             storageStatePath: '.auth/admin.json',
           },
           {
             roleId: 'customer',
             name: 'Customer',
-            credentials: { username: 'CUST_USER' },
+            credentials: { username: 'PHASE2_TEST_CUST_USER' },
           },
         ],
         documents: [
@@ -773,8 +773,8 @@ describe('executeRunCommand - Phase 2 configuration validation (DEC-032)', () =>
             roleId: 'standard_user',
             name: 'Standard User',
             credentials: {
-              username: 'SAUCEDEMO_USERNAME',
-              password: 'SAUCEDEMO_PASSWORD', // Valid: env var name, not literal
+              username: 'PHASE2_TEST_USERNAME',
+              password: 'PHASE2_TEST_PASSWORD', // Valid: env var name, not literal
             },
           },
         ],
@@ -799,8 +799,8 @@ describe('executeRunCommand - Phase 2 configuration validation (DEC-032)', () =>
             roleId: 'standard_user',
             name: 'Standard User',
             credentials: {
-              username: 'SAUCEDEMO_USERNAME',
-              password: 'SAUCEDEMO_PASSWORD',
+              username: 'PHASE2_TEST_USERNAME',
+              password: 'PHASE2_TEST_PASSWORD',
             },
             password: SECRET_VALUE, // Invalid: extra property with literal secret
           },

@@ -145,16 +145,16 @@ describe('loadPhase2ProjectConfig', () => {
             name: 'Administrator',
             description: 'Admin user with full access',
             credentials: {
-              username: 'ADMIN_USERNAME',
-              password: 'ADMIN_PASSWORD',
+              username: 'TEST_PROJECT_ADMIN_USERNAME',
+              password: 'TEST_PROJECT_ADMIN_PASSWORD',
             },
           },
           {
             roleId: 'customer',
             name: 'Customer',
             credentials: {
-              username: 'CUSTOMER_USERNAME',
-              password: 'CUSTOMER_PASSWORD',
+              username: 'TEST_PROJECT_CUSTOMER_USERNAME',
+              password: 'TEST_PROJECT_CUSTOMER_PASSWORD',
             },
           },
         ],
@@ -166,8 +166,8 @@ describe('loadPhase2ProjectConfig', () => {
       expect(result.roles![0].name).toBe('Administrator');
       expect(result.roles![0].description).toBe('Admin user with full access');
       expect(result.roles![0].credentials).toEqual({
-        username: 'ADMIN_USERNAME',
-        password: 'ADMIN_PASSWORD',
+        username: 'TEST_PROJECT_ADMIN_USERNAME',
+        password: 'TEST_PROJECT_ADMIN_PASSWORD',
       });
       expect(result.roles![1].roleId).toBe('customer');
       expect(result.roles![1].storageStatePath).toBeUndefined();
@@ -181,7 +181,7 @@ describe('loadPhase2ProjectConfig', () => {
             roleId: 'admin',
             name: 'Administrator',
             credentials: {
-              username: 'ADMIN_USER',
+              username: 'TEST_PROJECT_ADMIN_USER',
             },
             storageStatePath: '.auth/admin-state.json',
           },
@@ -225,7 +225,7 @@ describe('loadPhase2ProjectConfig', () => {
           {
             roleId: 'user',
             name: 'Standard User',
-            credentials: { username: 'USER_NAME', password: 'USER_PASS' },
+            credentials: { username: 'TEST_PROJECT_USER_NAME', password: 'TEST_PROJECT_USER_PASS' },
           },
         ],
         documents: [
@@ -614,6 +614,7 @@ describe('loadPhase2ProjectConfig', () => {
     it('should accept valid environment variable names', () => {
       writeConfig({
         ...validPhase1Config,
+        projectId: 'saucedemo',
         roles: [
           {
             roleId: 'admin',
@@ -718,6 +719,83 @@ describe('loadPhase2ProjectConfig', () => {
         // Error should not contain the rejected value
         expect((err as ConfigValidationError).message).not.toContain('secret_sauce');
       }
+    });
+  });
+
+  describe('role variables must start with the project prefix (T11d)', () => {
+    function loadError(): unknown {
+      try {
+        loadPhase2ProjectConfig(configPath);
+      } catch (err) {
+        return err;
+      }
+      return undefined;
+    }
+
+    it('refuses another project\'s variable without printing its name', () => {
+      writeConfig({
+        ...validPhase1Config,
+        projectId: 'green-trees',
+        roles: [{
+          roleId: 'admin',
+          name: 'Admin',
+          credentials: { username: 'SAUCEDEMO_STANDARD_USER_USERNAME', password: 'GREEN_TREES_ADMIN_PASSWORD' },
+        }],
+      });
+
+      const err = loadError();
+      expect(err).toBeInstanceOf(ConfigValidationError);
+      expect((err as ConfigValidationError).field).toBe('roles[0].credentials.username');
+      expect((err as ConfigValidationError).value).toBe('[REDACTED]');
+      expect((err as ConfigValidationError).message).toContain('GREEN_TREES_');
+      expect((err as ConfigValidationError).message).not.toContain('SAUCEDEMO');
+    });
+
+    it('loads names that start with the prefix and returns them unchanged', () => {
+      writeConfig({
+        ...validPhase1Config,
+        projectId: 'green-trees',
+        roles: [{
+          roleId: 'admin',
+          name: 'Admin',
+          credentials: { username: 'GREEN_TREES_ADMIN_USERNAME', password: 'GREEN_TREES_ADMIN_PASSWORD' },
+        }],
+      });
+
+      const result = loadPhase2ProjectConfig(configPath);
+      expect(result.roles![0].credentials).toEqual({
+        username: 'GREEN_TREES_ADMIN_USERNAME',
+        password: 'GREEN_TREES_ADMIN_PASSWORD',
+      });
+    });
+
+    it('refuses roles in a project whose ID starts with a digit', () => {
+      writeConfig({
+        ...validPhase1Config,
+        projectId: '2024-portal',
+        roles: [{
+          roleId: 'admin',
+          name: 'Admin',
+          credentials: { username: 'PORTAL_USERNAME', password: 'PORTAL_PASSWORD' },
+        }],
+      });
+
+      const err = loadError();
+      expect(err).toBeInstanceOf(ConfigValidationError);
+      expect((err as ConfigValidationError).field).toBe('roles');
+      expect((err as ConfigValidationError).message).toContain('starts with a digit');
+    });
+
+    it('still refuses a built-in AI provider key that starts with the prefix (DEC-035)', () => {
+      writeConfig({
+        ...validPhase1Config,
+        projectId: 'openai',
+        roles: [{ roleId: 'admin', name: 'Admin', credentials: { password: 'OPENAI_API_KEY' } }],
+      });
+
+      const err = loadError();
+      expect(err).toBeInstanceOf(ConfigValidationError);
+      expect((err as ConfigValidationError).message).toContain('built-in AI provider key');
     });
   });
 });
@@ -1264,8 +1342,8 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
           roleId: 'admin',
           name: 'Admin',
           credentials: {
-            username: 'NON_EXISTENT_ENV_VAR_1',
-            password: 'NON_EXISTENT_ENV_VAR_2',
+            username: 'TEST_PROJECT_NON_EXISTENT_ENV_VAR_1',
+            password: 'TEST_PROJECT_NON_EXISTENT_ENV_VAR_2',
           },
         },
       ],
@@ -1274,8 +1352,8 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
     // Should not throw even though the env vars don't exist
     const result = loadPhase2ProjectConfig(configPath);
     expect(result.roles).toHaveLength(1);
-    expect(result.roles![0].credentials.username).toBe('NON_EXISTENT_ENV_VAR_1');
-    expect(result.roles![0].credentials.password).toBe('NON_EXISTENT_ENV_VAR_2');
+    expect(result.roles![0].credentials.username).toBe('TEST_PROJECT_NON_EXISTENT_ENV_VAR_1');
+    expect(result.roles![0].credentials.password).toBe('TEST_PROJECT_NON_EXISTENT_ENV_VAR_2');
   });
 
   it('should validate role ID format', () => {
@@ -1285,7 +1363,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
         {
           roleId: '123invalid', // Invalid: starts with digit
           name: 'Admin',
-          credentials: { username: 'ADMIN_USER' },
+          credentials: { username: 'TEST_PROJECT_ADMIN_USER' },
         },
       ],
     });
@@ -1375,23 +1453,23 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
           name: 'Administrator',
           description: 'Full access admin',
           credentials: {
-            username: 'ADMIN_USER',
-            password: 'ADMIN_PASS',
+            username: 'TEST_PROJECT_ADMIN_USER',
+            password: 'TEST_PROJECT_ADMIN_PASS',
           },
         },
         {
           roleId: 'standard_user',
           name: 'Standard User',
           credentials: {
-            username: 'STANDARD_USER',
-            password: 'STANDARD_PASS',
+            username: 'TEST_PROJECT_STANDARD_USER',
+            password: 'TEST_PROJECT_STANDARD_PASS',
           },
         },
         {
           roleId: 'guest',
           name: 'Guest User',
           credentials: {
-            session_token: 'GUEST_TOKEN',
+            session_token: 'TEST_PROJECT_GUEST_TOKEN',
           },
         },
       ],
@@ -1433,7 +1511,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
         {
           roleId: 'admin',
           name: 'Admin',
-          credentials: { username: 'ADMIN_USER' },
+          credentials: { username: 'TEST_PROJECT_ADMIN_USER' },
           storageStatePath: '.auth/admin-state.json',
         },
       ],
@@ -1451,7 +1529,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
           {
             roleId: 'standard_user',
             name: 'Standard User',
-            credentials: { username: 'USER' },
+            credentials: { username: 'TEST_PROJECT_USER' },
             storageStatePath: '.auth/standard_user.json',
           },
         ],
@@ -1678,6 +1756,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
     it('should accept API_TOKEN (valid env var, not AI_PROVIDER_ prefix)', () => {
       writeConfig({
         ...validPhase1Config,
+        projectId: 'api',
         roles: [
           {
             roleId: 'admin',
@@ -1694,6 +1773,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
     it('should accept API_SECRET (valid env var, not AI_PROVIDER_ prefix)', () => {
       writeConfig({
         ...validPhase1Config,
+        projectId: 'api',
         roles: [
           {
             roleId: 'admin',
@@ -1710,6 +1790,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
     it('should accept SAUCEDEMO_PASSWORD (valid project credential)', () => {
       writeConfig({
         ...validPhase1Config,
+        projectId: 'saucedemo',
         roles: [
           {
             roleId: 'admin',
@@ -1731,6 +1812,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
     it('should accept SECRET_KEY', () => {
       writeConfig({
         ...validPhase1Config,
+        projectId: 'secret',
         roles: [
           {
             roleId: 'admin',
@@ -1747,6 +1829,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
     it('should accept TOKEN_ADMIN', () => {
       writeConfig({
         ...validPhase1Config,
+        projectId: 'token',
         roles: [
           {
             roleId: 'admin',
@@ -1763,6 +1846,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
     it('should accept BEARER_TOKEN', () => {
       writeConfig({
         ...validPhase1Config,
+        projectId: 'bearer',
         roles: [
           {
             roleId: 'admin',
@@ -1779,6 +1863,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
     it('should accept API_KEY', () => {
       writeConfig({
         ...validPhase1Config,
+        projectId: 'api',
         roles: [
           {
             roleId: 'admin',
@@ -1795,6 +1880,7 @@ describe('loadPhase2ProjectConfig - project loading without credentials', () => 
     it('should accept SK_LIVE_KEY', () => {
       writeConfig({
         ...validPhase1Config,
+        projectId: 'sk',
         roles: [
           {
             roleId: 'admin',
@@ -1950,13 +2036,13 @@ describe('sensitive property detection - compound names (Task 2.12)', () => {
         {
           roleId: 'admin',
           name: 'Admin',
-          credentials: { password: 'ADMIN_PASSWORD' },
+          credentials: { password: 'TEST_PROJECT_ADMIN_PASSWORD' },
         },
       ],
     });
 
     const result = loadPhase2ProjectConfig(configPath);
-    expect(result.roles![0].credentials.password).toBe('ADMIN_PASSWORD');
+    expect(result.roles![0].credentials.password).toBe('TEST_PROJECT_ADMIN_PASSWORD');
   });
 });
 

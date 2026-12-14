@@ -1313,3 +1313,26 @@ Diagnostics never contain:
 - A commit cannot change where the key is sent; only the user's own `.env`, which Git never commits, can.
 - An address that is not valid in `.env`, or a `baseUrl` in the config, stops explore, plan, requirements propose and `ai-check --live` before any request (the adapter refusal of the shared AI setup).
 - Each later adapter (the Anthropic adapter after Phase 9) adds its own official address.
+
+## DEC-048 — Role Credential Names Start with the Project's Prefix
+
+**Status:** Accepted
+
+**Date:** 2026-12-14
+
+**Context:** Audit A13 (`docs/audit/A-security.md`, finding 13): all projects share the root `.env` (and `run` and `validate` also fall back to the inherited environment). A project's role credentials could name any variable there, including another project's passwords, which `explore`, `validate` and `run` would then type into that project's site. Only AI provider names were blocked (DEC-032, DEC-035).
+
+**Decision:**
+
+1. Each role credential variable name must start with the project's prefix: the project ID in upper case, with each `-` changed to `_`, followed by `_`. Example: project `release-demo` has the prefix `RELEASE_DEMO_`, so `RELEASE_DEMO_PASSWORD` is allowed and `SAUCEDEMO_STANDARD_USER_PASSWORD` is not.
+2. `loadPhase2ProjectConfig` checks it after the DEC-032 and DEC-035 checks, which stay, so every command refuses such a project when it loads it. The error names the field and the prefix, not the variable name, so a secret pasted into the config by mistake is not printed.
+3. A project whose ID starts with a digit cannot have roles, because no variable name can start with a digit; its configuration is refused with a message that says so.
+
+**Amends:** DEC-032 and DEC-035 (adds a rule; their blocks stay).
+
+**Consequences:**
+
+- One project's configuration can no longer use another project's credentials, except where one project ID is another followed by `-` and more: project `shop` may name `SHOP_ADMIN_PASSWORD`, which project `shop-admin` would also use.
+- A project can still name a variable that belongs to no project but starts with its prefix (project `github` could name `GITHUB_TOKEN`); only AI provider keys are blocked by name.
+- A local project whose names do not follow the rule is refused until its names are changed in both `project.config.json` and `.env`. Candidate and approved tests generated with the old names keep them; after renaming, generate, validate and approve them again (approved files are never edited by hand).
+- The committed projects (`release-demo`, `saucedemo`, `the-internet`) and the CI secrets already follow it.

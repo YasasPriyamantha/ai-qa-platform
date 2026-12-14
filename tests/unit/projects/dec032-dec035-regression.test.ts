@@ -249,7 +249,7 @@ describe('DEC-032/DEC-035 Regression Tests', () => {
         roles: [{
           roleId: 'admin',
           name: 'Admin',
-          credentials: { username: 'ADMIN_USER' },
+          credentials: { username: 'SAUCEDEMO_ADMIN_USER' },
           storageStatePath: '.auth/admin.json',
         }],
       });
@@ -263,7 +263,7 @@ describe('DEC-032/DEC-035 Regression Tests', () => {
         roles: [{
           roleId: 'admin',
           name: 'Admin',
-          credentials: { username: 'ADMIN_USER' },
+          credentials: { username: 'SAUCEDEMO_ADMIN_USER' },
           storageStatePath: 'outside/admin.json',
         }],
       });
@@ -276,7 +276,7 @@ describe('DEC-032/DEC-035 Regression Tests', () => {
         roles: [{
           roleId: 'admin',
           name: 'Admin',
-          credentials: { username: 'ADMIN_USER' },
+          credentials: { username: 'SAUCEDEMO_ADMIN_USER' },
           storageStatePath: '/absolute/.auth/admin.json',
         }],
       });
@@ -289,7 +289,7 @@ describe('DEC-032/DEC-035 Regression Tests', () => {
         roles: [{
           roleId: 'Invalid Role', // spaces not allowed
           name: 'Admin',
-          credentials: { username: 'ADMIN_USER' },
+          credentials: { username: 'SAUCEDEMO_ADMIN_USER' },
         }],
       });
       expect(() => loadPhase2ProjectConfig(configPath)).toThrow(ConfigValidationError);

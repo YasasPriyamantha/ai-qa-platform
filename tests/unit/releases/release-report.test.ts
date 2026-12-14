@@ -285,17 +285,17 @@ describe('run --release (criterion 1)', () => {
   });
 
   it('refuses missing role credentials before running and records nothing; plain run only warns (audit B5)', async () => {
-    writeFileSync(configPath, JSON.stringify({ ...readJson(configPath), roles: [{ roleId: 'tester', name: 'Tester', credentials: { username: 'T6_UNSET_USERNAME' } }] }));
+    writeFileSync(configPath, JSON.stringify({ ...readJson(configPath), roles: [{ roleId: 'tester', name: 'Tester', credentials: { username: 'DEMO_T6_UNSET_USERNAME' } }] }));
     writeRelease('v2', null, []);
     const before = readFileSync(releaseFile('v2'), 'utf-8');
     mockRun([suite('SCN-0001.spec.ts', 'expected')], 0);
     expect(await executeRunCommand(configPath, root, 'v2')).toBe(1);
     expect(runPlaywrightTests).not.toHaveBeenCalled();
-    expect(logs).toContain('Run refused: role credential variables not set in .env or the environment: T6_UNSET_USERNAME');
+    expect(logs).toContain('Run refused: role credential variables not set in .env or the environment: DEMO_T6_UNSET_USERNAME');
     expect(readFileSync(releaseFile('v2'), 'utf-8')).toBe(before);
     expect(await executeRunCommand(configPath, root)).toBe(0);
     expect(runPlaywrightTests).toHaveBeenCalledTimes(1);
-    expect(logs).toContain('Warning: role credential variables not set in .env or the environment: T6_UNSET_USERNAME');
+    expect(logs).toContain('Warning: role credential variables not set in .env or the environment: DEMO_T6_UNSET_USERNAME');
   });
 
   it('refuses a release that already has a newer release, naming it, and records nothing (audit B6)', async () => {

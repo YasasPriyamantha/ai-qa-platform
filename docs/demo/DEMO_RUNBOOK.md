@@ -54,7 +54,7 @@ There is no project-creation command. Copy the shape of `project-data/the-intern
 ## 3. Credentials
 
 - Values go only in the root `.env` (Git-ignored). `explore` reads only `.env`, never the shell environment; `run` and `validate` read `.env` first.
-- Name the variables with the project's own prefix, such as `<PREFIX>_<ROLE>_USERNAME` and `<PREFIX>_<ROLE>_PASSWORD`. `project.config.json` holds only these names.
+- Name the variables with the project's own prefix: `<PREFIX>` is the project ID in upper case with each `-` changed to `_` (project `green-trees` → `GREEN_TREES`), so the names look like `<PREFIX>_<ROLE>_USERNAME` and `<PREFIX>_<ROLE>_PASSWORD`. A config with any other name is refused (DEC-048), and a project ID that starts with a digit cannot have roles. `project.config.json` holds only these names.
 - `.env` is read with Node's `util.parseEnv`: an unquoted value ends at the first `#` (`Pass#123` becomes `Pass`), and a backslash does not escape a quote. So:
   - a value containing `#`: wrap it in double quotes, `KEY="Pass#123"`;
   - a value that also contains `"`: use single quotes, `KEY='Pa"ss#1'`;

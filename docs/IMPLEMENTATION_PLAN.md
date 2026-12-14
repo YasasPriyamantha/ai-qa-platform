@@ -1081,6 +1081,14 @@ Tasks:
 - Links between platform folders inside the project (for example `tests/candidates` → `tests/approved`) are still allowed and get past the lexical overlap checks in `generate` and `release review --retire`.
 - A user who deliberately links `artifacts` to another drive is now refused; there is no setting to allow it.
 
+**T11d done (2026-12-14):** one project's configuration can no longer use another project's credentials from the shared `.env` (A13, DEC-048). At the end of `loadPhase2ProjectConfig`, after the DEC-032/DEC-035 and `storageStatePath` checks, which stay, every role credential variable name must start with the project's prefix: the project ID in upper case, with each `-` changed to `_`, followed by `_` (`release-demo` → `RELEASE_DEMO_`). The first name that does not is refused with a `ConfigValidationError` that names the field (`roles[<i>].credentials.<key>`) and the prefix, never the variable name, and has `[REDACTED]` as its value; a project ID that starts with a digit cannot have roles. Every command that loads a project gets the rule before any browser types a credential; no file under `src/cli/` changed. The committed projects and the CI secrets already follow it. 42 existing tests needed a fixture change: 36 (32 unit, 4 integration) broke only because of a fixture name, and 6 refusal tests were renamed so that each is again refused only by its own check. On the old code 3 of the 5 new tests fail: two loader tests, because nothing is thrown, and a `requirements import` CLI test, which returns 0.
+
+**Known limitations (T11d):**
+- Project IDs that extend each other (`shop` and `shop-admin`) can still name each other's variables in one direction (accepted, DEC-048).
+- A project can still name a non-project variable that starts with its prefix (project `github` and `GITHUB_TOKEN`); only AI provider keys are blocked by name (accepted, DEC-048).
+- A project ID that starts with a digit, or a project ID `ai-provider` or starting with `ai-provider-`, cannot have roles (accepted, DEC-048).
+- Some older refusal tests (`AI_PROVIDER_` names, mixed-case or invalid names) now fail for two reasons, their own and the prefix; their names cannot be made to fit (to review in T18).
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1101,7 +1109,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T11d (A13: role variables must start with the project's prefix).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T12 (browser boundary: a design decision for the user to approve).
 
 ## References
 

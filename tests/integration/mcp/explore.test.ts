@@ -209,12 +209,12 @@ describe('explore (real Playwright MCP, local fixture site, fake model)', () => 
   it('interactive mode logs in with credential placeholders and reaches the page behind the login; the credential is never stored or sent', async () => {
     const USERNAME = 'fixture-USERNAME-SENTINEL-8d2c';
     const PASSWORD = 'fixture-PASSWORD-SENTINEL-31b7'; // the fixture login page accepts only these
-    writeFileSync(join(root, '.env'), `AI_ENABLED=true\nOPENAI_API_KEY=${API_KEY_SENTINEL}\nFIXTURE_MEMBER_USER=${USERNAME}\nFIXTURE_MEMBER_PASSWORD=${PASSWORD}\n`);
+    writeFileSync(join(root, '.env'), `AI_ENABLED=true\nOPENAI_API_KEY=${API_KEY_SENTINEL}\nFIXTURE_SITE_MEMBER_USER=${USERNAME}\nFIXTURE_SITE_MEMBER_PASSWORD=${PASSWORD}\n`);
     const config = JSON.parse(readFileSync(configPath, 'utf-8'));
     writeFileSync(configPath, JSON.stringify({
       ...config,
       exploration: { mode: 'interactive' },
-      roles: [{ roleId: 'member', name: 'Member', credentials: { username: 'FIXTURE_MEMBER_USER', password: 'FIXTURE_MEMBER_PASSWORD' } }],
+      roles: [{ roleId: 'member', name: 'Member', credentials: { username: 'FIXTURE_SITE_MEMBER_USER', password: 'FIXTURE_SITE_MEMBER_PASSWORD' } }],
     }));
     mkdirSync(join(root, 'project', 'requirements'), { recursive: true });
     writeFileSync(join(root, 'project', 'requirements', 'registry.json'), JSON.stringify({
@@ -278,7 +278,7 @@ describe('explore (real Playwright MCP, local fixture site, fake model)', () => 
       expect(text, file).not.toContain(PASSWORD);
       expect(text, file).not.toContain(USERNAME);
     }
-    expect(process.env.FIXTURE_MEMBER_PASSWORD).toBeUndefined();
+    expect(process.env.FIXTURE_SITE_MEMBER_PASSWORD).toBeUndefined();
     expectNoSecrets(dir);
   }, 120_000);
 });

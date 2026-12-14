@@ -15,7 +15,7 @@ vi.mock('../../../src/test-execution/index.js', async (importOriginal) => ({
   ...(await importOriginal<object>()), runPlaywrightTests: vi.fn(),
 }));
 
-const VARIABLE = 'T9B_DECOY_PASSWORD';
+const VARIABLE = 'T9B_RUN_DECOY_PASSWORD';
 const SENTINEL = 't9b-decoy-sentinel';
 
 let temp: string;

@@ -42,7 +42,7 @@ beforeEach(() => {
   writeFileSync(configPath, JSON.stringify({
     projectId: 'demo', name: 'Demo', baseUrl: 'https://www.example.com/', environment: 'demo',
     allowedDomains: ['www.example.com'], testDirectory: 'tests/approved', artifactDirectory: 'artifacts',
-    roles: [{ roleId: 'user', name: 'User', credentials: { username: 'V2_TEST_USER' } }],
+    roles: [{ roleId: 'user', name: 'User', credentials: { username: 'DEMO_V2_TEST_USER' } }],
   }));
   writeFileSync(join(workspace, 'requirements', 'registry.json'), JSON.stringify({
     schemaVersion: '1.0', updatedAt: new Date().toISOString(), requirements: {
@@ -63,7 +63,7 @@ beforeEach(() => {
   logs = '';
   vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
   vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
-  vi.stubEnv('V2_TEST_USER', '');
+  vi.stubEnv('DEMO_V2_TEST_USER', '');
   // SCN-0003 has no expected result, so generate skips it and it has no candidate file.
   expect(executeGenerateCommand({ configPath, planId: 'plan-v2', replace: false, rootDir: root })).toBe(0);
 });
@@ -81,7 +81,7 @@ describe('validate: checks before running', { timeout: 30_000 }, () => {
 
     expect(logs).toContain('Ignored:    SCN-0003 (not generated)');
     expect(logs).toContain('SCN-0001: blocked: file differs from what the generator renders from its plan; regenerate it');
-    expect(logs).toContain('SCN-0002: blocked: credential variables not set in .env or the environment: V2_TEST_USER');
+    expect(logs).toContain('SCN-0002: blocked: credential variables not set in .env or the environment: DEMO_V2_TEST_USER');
     expect(logs).not.toContain('Execution');
     const [s1, s2, s3] = readPlan().scenarios;
     expect(s1).toMatchObject({ status: 'blocked', validation: { verdict: 'blocked', runs: [], candidateSha256: expect.stringMatching(/^[0-9a-f]{64}$/) } });

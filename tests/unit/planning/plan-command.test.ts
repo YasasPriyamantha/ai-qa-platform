@@ -274,7 +274,7 @@ describe('plan', () => {
   });
 
   it('requires a sign-in with the requirement\'s own role only for a scenario that quotes its expected result (S5)', async () => {
-    writeFileSync(configPath, readFileSync(configPath, 'utf-8').replace('"roles":[', '"roles":[{"roleId":"admin","name":"Admin","credentials":{"username":"ADMIN_USER","password":"ADMIN_PASSWORD"}},'));
+    writeFileSync(configPath, readFileSync(configPath, 'utf-8').replace('"roles":[', '"roles":[{"roleId":"admin","name":"Admin","credentials":{"username":"DEMO_ADMIN_USER","password":"DEMO_ADMIN_PASSWORD"}},'));
     writeRegistry({ 'REQ-001': requirement('REQ-001', {
       role: 'admin', expectedResult: 'The message `Welcome, administrator` is shown.',
       negativeCases: [{ condition: 'Unknown username', expectedOutcome: 'signing in as `unknown-user` shows the message `Your username is invalid!`.' }],

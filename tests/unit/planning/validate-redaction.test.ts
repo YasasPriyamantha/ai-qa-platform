@@ -42,7 +42,7 @@ beforeEach(() => {
   writeFileSync(configPath, JSON.stringify({
     projectId: 'demo', name: 'Demo', baseUrl: 'https://www.example.com/', environment: 'demo',
     allowedDomains: ['www.example.com'], testDirectory: 'tests/approved', artifactDirectory: 'artifacts',
-    roles: [{ roleId: 'user', name: 'User', credentials: { password: 'S2_TEST_PASSWORD' } }],
+    roles: [{ roleId: 'user', name: 'User', credentials: { password: 'DEMO_S2_TEST_PASSWORD' } }],
   }));
   writeFileSync(join(workspace, 'requirements', 'registry.json'), JSON.stringify({
     schemaVersion: '1.0', updatedAt: new Date().toISOString(), requirements: {
@@ -64,7 +64,7 @@ beforeEach(() => {
   logs = '';
   vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
   vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
-  vi.stubEnv('S2_TEST_PASSWORD', PASSWORD);
+  vi.stubEnv('DEMO_S2_TEST_PASSWORD', PASSWORD);
   expect(executeGenerateCommand({ configPath, planId: 'plan-s2', replace: false, rootDir: root })).toBe(0);
 });
 
