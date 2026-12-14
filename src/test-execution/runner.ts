@@ -6,7 +6,7 @@
  */
 
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import type { ResolvedConfig } from '../projects/config.js';
 import { ENV_TEST_SET, type TestSet } from '../projects/environment.js';
 import { generateRunId } from './run-id.js';
@@ -286,6 +286,9 @@ export async function runPlaywrightTests(
     // but the built-in names and AI_PROVIDER_* prefix cover all current cases
     additions: {
       ...options.extraEnv,
+      // Test files in a project folder outside the platform find @playwright/test in the platform's
+      // node_modules (T11a); after extraEnv, so a role variable cannot replace it.
+      NODE_PATH: join(PLATFORM_ROOT, 'node_modules') + (process.env.NODE_PATH ? delimiter + process.env.NODE_PATH : ''),
       QA_PROJECT_CONFIG_PATH: config.configPath,
       QA_RUN_DIR: runDirectory,
       [ENV_TEST_SET]: options.testSet ?? 'approved',

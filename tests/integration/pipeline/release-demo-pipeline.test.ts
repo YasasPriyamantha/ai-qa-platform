@@ -3,8 +3,9 @@
  * import → plan → generate → validate → approve → release create → run --release → release report,
  * for V1 and then V2, which must catch a planted regression.
  *
- * Works only in a temporary copy of project-data/release-demo (V1 document, no candidates), with the
- * repository node_modules linked in, as tests/integration/cli/validate.test.ts does. `plan` uses the
+ * Works only in a temporary copy of project-data/release-demo (V1 document, no candidates), in a temporary
+ * folder with no node_modules: the test files find @playwright/test only through the NODE_PATH the runner
+ * sets, as for a project folder outside the repository (Task T11a). `plan` uses the
  * OpenAI adapter on a fake client that returns a fixed scenario set from
  * tests/fixtures/release-demo-pipeline/ (the technique of tests/unit/planning/plan-command.test.ts),
  * so there is no live AI. The demo app runs in this process on a random localhost port; switching the
@@ -14,8 +15,9 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createServer, type RequestListener, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -147,6 +149,11 @@ describe('Release Demo whole pipeline, V1 then V2 (T3)', () => {
     repositoryBefore = [...fingerprint(SOURCE_PROJECT), ...fingerprint(DEMO_APP)];
 
     root = mkdtempSync(join(tmpdir(), 'qa-t3-pipeline-'));
+    // T11a: @playwright/test must not be found from the temporary folder (a node_modules above it, or a global
+    // or inherited copy): that would hide whether the test files find it through the runner's NODE_PATH.
+    let found = '';
+    try { found = createRequire(join(root, 'probe.cjs')).resolve('@playwright/test'); } catch (err) { if ((err as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw err; }
+    expect(found, `@playwright/test must not be found from ${root}, but it resolves to ${found}`).toBe('');
     const demo = await loadDemo(join(DEMO_APP, 'server.mjs'));
     handlers.v1 = demo.createDemoHandler('v1');
     handlers.v2 = demo.createDemoHandler('v2');
@@ -165,8 +172,7 @@ describe('Release Demo whole pipeline, V1 then V2 (T3)', () => {
     await listen('::1', port).catch(() => undefined); // no IPv6 loopback: IPv4 only, as server.mjs does
     baseUrl = `http://localhost:${port}`;
 
-    // The temporary platform root (.env, config/, node_modules) and the project copy: V1 document, no candidates.
-    symlinkSync(resolve(REPO, 'node_modules'), join(root, 'node_modules'), 'junction');
+    // The temporary platform root (.env, config/; no node_modules) and the project copy: V1 document, no candidates.
     mkdirSync(join(root, 'config'));
     copyFileSync(join(REPO, 'config', 'ai-providers.json'), join(root, 'config', 'ai-providers.json'));
     writeFileSync(join(root, 'config', 'ai-budget.json'), JSON.stringify(BUDGET));

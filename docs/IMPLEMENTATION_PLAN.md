@@ -966,7 +966,7 @@ Tasks:
 - An execution recorded as `infrastructure_error` because the target went down still prints `Execution n/3: failed` and keeps `failed` in its run folder (only the plan record and the verdict line give the reason), and a target that is back up when the check runs is not detected; accepted.
 - The reachability check reuses an open keep-alive connection, so a partial outage (new connections refused, existing ones served) is not detected; fix in Phase 8.
 
-**Found while verifying S7:** a project folder outside the repository cannot run tests, because its test files cannot resolve `@playwright/test`; covered by Phase 8 task T11.
+**Found while verifying S7:** a project folder outside the repository cannot run tests, because its test files cannot resolve `@playwright/test`; covered by Phase 8 task T11; fixed in T11a.
 
 ## 12. Phase 8 — Stabilise and complete the platform
 
@@ -1056,6 +1056,14 @@ Tasks:
 - The config loader drops a `baseUrl` that is not a string (for example a number) instead of refusing it; the key then goes to the official address.
 - `docs/AUTHENTICATION_AND_CREDENTIALS.md` does not list `AI_PROVIDER_<ID>_BASE_URL` yet (docs drift, T17).
 
+**T11a done (2026-12-14):** test files in a project folder outside the repository can find `@playwright/test` (found while verifying S7). The runner gives the Playwright process `NODE_PATH` set to the platform's `node_modules`, followed by the parent's `NODE_PATH` when it has one. It is set after the role variables, so a role variable named `NODE_PATH` cannot replace it. Playwright's worker processes inherit it, so `validate`, `run` and `run --release` run a project's tests with no link or copy in the project folder. Test files inside the repository load as ES modules, which ignore `NODE_PATH`, so nothing changes for them. The whole-pipeline test no longer links `node_modules` into its temporary folder, and first checks that `@playwright/test` cannot be found from that folder. On the old code 7 of its 9 tests fail: validate finds no tests, and `run --release` prints "Cannot find module '@playwright/test'". Two runner unit tests also fail on the old code.
+
+**Known limitations (T11a):**
+- A project folder whose own or a parent folder's package.json says `"type": "module"`: its test files load as ES modules, which ignore `NODE_PATH`, so they still cannot find `@playwright/test`.
+- A project folder inside a tree whose `node_modules` already has `@playwright/test`: Node finds that copy before `NODE_PATH`, so the tests use it instead of the platform's.
+- A tsconfig `paths` alias to `@playwright/test/index.mjs` would cover both cases, but CommonJS test files would then need Node 22.12 or later (to `require` an ES module), and the user runs Node 22.11.
+- `NODE_PATH` points at `<platform>/node_modules`; an install where npm puts `@playwright/test` elsewhere is not supported.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1076,7 +1084,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T11 (projects can live anywhere: A10, A13, the folder-name rule, test files in an outside folder can find `@playwright/test`, acceptance test).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T11b (a project folder's name no longer has to equal its project ID).
 
 ## References
 
