@@ -214,6 +214,7 @@ describe('explore (real Playwright MCP, local fixture site, fake model)', () => 
     writeFileSync(configPath, JSON.stringify({
       ...config,
       exploration: { mode: 'interactive' },
+      signInPages: ['/login.html'], // the fixture logs in at /login.html, which is not its baseUrl (DEC-049)
       roles: [{ roleId: 'member', name: 'Member', credentials: { username: 'FIXTURE_SITE_MEMBER_USER', password: 'FIXTURE_SITE_MEMBER_PASSWORD' } }],
     }));
     mkdirSync(join(root, 'project', 'requirements'), { recursive: true });
@@ -279,6 +280,45 @@ describe('explore (real Playwright MCP, local fixture site, fake model)', () => 
       expect(text, file).not.toContain(USERNAME);
     }
     expect(process.env.FIXTURE_SITE_MEMBER_PASSWORD).toBeUndefined();
+    expectNoSecrets(dir);
+  }, 120_000);
+
+  it('refuses a credential placeholder on a page that is not a sign-in page; the value is never typed, sent or stored (Task T13)', async () => {
+    const PASSWORD = 'fixture-PASSWORD-SENTINEL-31b7';
+    writeFileSync(join(root, '.env'), `AI_ENABLED=true\nOPENAI_API_KEY=${API_KEY_SENTINEL}\nFIXTURE_SITE_MEMBER_PASSWORD=${PASSWORD}\n`);
+    const config = JSON.parse(readFileSync(configPath, 'utf-8'));
+    // No signInPages: the only sign-in page is baseUrl (/), so /login.html is not one.
+    writeFileSync(configPath, JSON.stringify({
+      ...config,
+      exploration: { mode: 'interactive' },
+      roles: [{ roleId: 'member', name: 'Member', credentials: { password: 'FIXTURE_SITE_MEMBER_PASSWORD' } }],
+    }));
+    mkdirSync(join(root, 'project', 'requirements'), { recursive: true });
+    writeFileSync(join(root, 'project', 'requirements', 'registry.json'), JSON.stringify({
+      schemaVersion: '1.0', updatedAt: new Date().toISOString(),
+      requirements: { 'REQ-001': { requirementId: 'REQ-001', status: 'active', title: 'Member login', description: 'A member logs in.', expectedResult: 'The Members Area is shown.' } },
+    }));
+    const passwordRef = (body: { input: Output[] }) => {
+      const latest = body.input.filter((i) => i.type === 'function_call_output').map((i) => String(i.output)).reverse().find((t) => t.startsWith('Evidence ID:'));
+      const match = latest?.match(/textbox "Password" \[ref=(e\d+)\]/);
+      if (!match) throw new Error('no Password textbox in the latest snapshot');
+      return match[1];
+    };
+
+    const { dir, record } = await explore([
+      [call('c1', 'browser_navigate', { url: `${base}/login.html` })],
+      [call('c2', 'browser_snapshot')],
+      (body) => [call('c3', 'browser_type', { target: passwordRef(body), text: '{{credential:member.password}}' })],
+      [call('c4', 'browser_snapshot')],
+      answer({ pages: [], blockers: [] }),
+    ], { startUrl: `${base}/login.html`, requirementIds: ['REQ-001'] });
+
+    expect(record.toolCalls.map((c: { error: boolean }) => c.error)).toEqual([false, false, true, false]);
+    expect(requestBodies[3]).toContain(`credential placeholders are typed only on a sign-in page (DEC-049): ${base}/login.html is not a sign-in page`);
+    expect(requestBodies[0]).toContain(`Type them only on these sign-in pages: ${base}/`);
+    expect(record.toolCalls[2].arguments.text).toBe('{{credential:member.password}}');
+    for (const body of requestBodies) expect(body).not.toContain(PASSWORD);
+    for (const file of filesUnder(dir)) expect(readFileSync(file, 'utf-8'), file).not.toContain(PASSWORD);
     expectNoSecrets(dir);
   }, 120_000);
 });

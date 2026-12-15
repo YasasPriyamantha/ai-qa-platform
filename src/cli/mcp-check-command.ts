@@ -28,7 +28,7 @@ export async function executeMcpCheckCommand(configPath: string): Promise<number
   const outputDir = await mkdtemp(join(tmpdir(), 'qa-mcp-check-'));
   try {
     const connection = await McpConnection.connect(
-      buildPlaywrightMcpLaunch({ allowedDomains: config.allowedDomains, outputDir, baseEnv: process.env })
+      buildPlaywrightMcpLaunch({ allowedDomains: config.allowedDomains, requestHosts: config.exploration?.requestHosts, outputDir, baseEnv: process.env })
     );
     try {
       const server = connection.serverVersion;

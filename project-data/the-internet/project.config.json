@@ -4,6 +4,7 @@
   "baseUrl": "https://the-internet.herokuapp.com",
   "environment": "demo",
   "allowedDomains": ["the-internet.herokuapp.com"],
+  "signInPages": ["/login"],
   "testDirectory": "tests/approved",
   "artifactDirectory": "artifacts",
   "documents": [

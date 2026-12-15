@@ -21,7 +21,7 @@
 
 import { readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { loadProjectConfig } from './loader.js';
+import { loadProjectConfig, validateBareHostname, validateBaseUrl } from './loader.js';
 import { ConfigValidationError } from './config.js';
 import { isRelativePathContained } from './path-safety.js';
 import type {
@@ -400,6 +400,7 @@ export interface ValidatedPhase2Fields {
   documents?: DocumentReference[];
   description?: string;
   exploration?: ExplorationSettings;
+  signInPages?: string[];
 }
 
 /**
@@ -538,6 +539,8 @@ const KNOWN_CONFIG_FIELDS = new Set([
   'description',
   // Phase 5 (Task Q2)
   'exploration',
+  // Phase 8 (Task T13, DEC-049)
+  'signInPages',
 ]);
 
 /**
@@ -558,8 +561,9 @@ export function validatePhase2Fields(rawConfig: Record<string, unknown>): Valida
   const documents = validateDocuments(rawConfig);
   const description = validateDescription(rawConfig);
   const exploration = validateExploration(rawConfig);
+  const signInPages = validateSignInPages(rawConfig);
 
-  return { roles, documents, description, ...(exploration ? { exploration } : {}) };
+  return { roles, documents, description, ...(exploration ? { exploration } : {}), ...(signInPages ? { signInPages } : {}) };
 }
 
 /**
@@ -1118,7 +1122,7 @@ function validateExploration(raw: Record<string, unknown>): ExplorationSettings 
   if (typeof exploration !== 'object' || Array.isArray(exploration)) {
     throw new ConfigValidationError('Must be an object', 'exploration', exploration);
   }
-  const { mode = 'read-only', ...rest } = exploration as Record<string, unknown>;
+  const { mode = 'read-only', requestHosts, ...rest } = exploration as Record<string, unknown>;
   const unknown = Object.keys(rest)[0];
   if (unknown !== undefined) {
     throw new ConfigValidationError(`Unknown property '${unknown}'`, `exploration.${unknown}`);
@@ -1126,7 +1130,37 @@ function validateExploration(raw: Record<string, unknown>): ExplorationSettings 
   if (mode !== 'read-only' && mode !== 'interactive') {
     throw new ConfigValidationError(`Must be "read-only" or "interactive"`, 'exploration.mode', mode);
   }
-  return { mode };
+  if (requestHosts === undefined) return { mode };
+  if (!Array.isArray(requestHosts)) throw new ConfigValidationError('Must be an array of host names', 'exploration.requestHosts', requestHosts);
+  requestHosts.forEach((host, i) => {
+    if (typeof host !== 'string' || host.trim() === '') throw new ConfigValidationError(`Domain at index ${i} must be a non-empty string`, 'exploration.requestHosts', host);
+    validateBareHostname(host, i, 'exploration.requestHosts');
+  });
+  return { mode, requestHosts };
+}
+
+/**
+ * Validate the optional signInPages (DEC-049): a non-empty array of paths that start with a single `/`,
+ * or full addresses that pass the baseUrl rule. Reads allowedDomains, which the Phase 1 checks validated.
+ */
+function validateSignInPages(raw: Record<string, unknown>): string[] | undefined {
+  const pages = raw.signInPages;
+  if (pages === undefined) return undefined;
+  if (!Array.isArray(pages) || pages.length === 0) throw new ConfigValidationError('Must be a non-empty array of paths or addresses', 'signInPages', pages);
+  pages.forEach((page, i) => {
+    const field = `signInPages[${i}]`;
+    if (typeof page !== 'string') throw new ConfigValidationError('Must be a string', field, page);
+    if (page.startsWith('/')) {
+      if (/^\/[/\\]/.test(page)) throw new ConfigValidationError('A path must start with a single "/"', field, page);
+      return;
+    }
+    try {
+      validateBaseUrl(page, raw.allowedDomains as string[]);
+    } catch (err) {
+      throw new ConfigValidationError((err as Error).message.replace(/^baseUrl: /, ''), field, page);
+    }
+  });
+  return pages as string[];
 }
 
 /**

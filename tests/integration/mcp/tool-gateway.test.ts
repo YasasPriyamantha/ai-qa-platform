@@ -13,7 +13,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildPlaywrightMcpLaunch, McpConnection } from '../../../src/mcp/playwright-mcp.js';
-import { ToolGateway } from '../../../src/mcp/tool-gateway.js';
+import { ToolGateway, type GatewayCallOutcome, type ToolGatewayOptions } from '../../../src/mcp/tool-gateway.js';
 import { descendants, isAlive, stillAliveAfterWait } from './process-tree.js';
 import { startSite, portOf } from './fixture-site.js';
 
@@ -37,16 +37,26 @@ afterEach(async () => { await rm(outputDir, { recursive: true, force: true }); }
 /**
  * Open a real MCP session with a gateway, run `body`, then close and confirm
  * that the server and every process it started (Chromium included) are gone.
+ * `raw` receives each unfiltered server result, to show what the gateway withheld (Task T13).
  */
-async function withGateway(body: (gateway: ToolGateway) => Promise<void>): Promise<void> {
+async function withGateway(body: (gateway: ToolGateway, raw: string[]) => Promise<void>, extra: Partial<ToolGatewayOptions> = {}): Promise<void> {
   const connection = await McpConnection.connect(
     buildPlaywrightMcpLaunch({ allowedDomains: ['localhost'], outputDir, baseEnv: process.env })
   );
   const pid = connection.pid!;
   let children: number[] = [];
+  const raw: string[] = [];
+  const recorder = {
+    listTools: () => connection.listTools(),
+    callTool: async (...args: Parameters<McpConnection['callTool']>) => {
+      const result = await connection.callTool(...args);
+      raw.push(JSON.stringify(result));
+      return result;
+    },
+  };
   try {
-    const gateway = await ToolGateway.create(connection, { allowedDomains: ['localhost'], maxToolCalls: 20, callTimeoutMs: 30_000 });
-    await body(gateway);
+    const gateway = await ToolGateway.create(recorder, { allowedDomains: ['localhost'], maxToolCalls: 20, callTimeoutMs: 30_000, signInPages: [`${base}/`], ...extra });
+    await body(gateway, raw);
     children = descendants(pid);
   } finally {
     await connection.close();
@@ -124,4 +134,74 @@ describe('ToolGateway (real Playwright MCP, local fixture site)', () => {
       expect(gateway.stopReason).toBeUndefined();
     });
   }, 90_000);
+
+  describe('browser boundary: off-site text never reaches the model (Task T13, DEC-049)', () => {
+    /** Every tool result and evidence text the gateway handed out. */
+    const shown = (outcomes: GatewayCallOutcome[]) => JSON.stringify(outcomes.map((o) => [o.result.content, o.evidence?.text ?? '']));
+    /** The element reference of the first line matching `pattern` in a result. */
+    const refOf = (outcome: GatewayCallOutcome, pattern: RegExp) => {
+      const line = text(outcome).split('\n').find((l) => pattern.test(l));
+      const ref = line && /\[ref=([^\]]+)\]/.exec(line)?.[1];
+      if (!ref) throw new Error(`no line matching ${pattern} in:\n${text(outcome)}`);
+      return ref;
+    };
+
+    it('withholds an off-site iframe behind a redirect, and refuses a locator or the iframe itself as a target', async () => {
+      await withGateway(async (gateway, raw) => {
+        const outcomes = [await gateway.call(call('browser_navigate', { url: `${base}/frames.html` }))];
+        const snap = await gateway.call(call('browser_snapshot'));
+        outcomes.push(snap);
+        expect(raw.join('\n')).toContain('FRAME-CONTENT-MARKER'); // the server showed the frame's content
+        expect(text(snap)).toMatch(/- iframe \[ref=\w+\]:\n\s+\[iframe content withheld\]/);
+        const frameRef = refOf(snap, /- iframe /);
+        const calls = raw.length;
+        for (const toolCall of [
+          call('browser_type', { target: "locator('iframe').contentFrame().getByRole('textbox')", text: 'typed into the frame' }),
+          call('browser_click', { target: frameRef }),
+          call('browser_snapshot', { target: 'iframe' }),
+        ]) {
+          const refused = await gateway.call(toolCall);
+          expect(text(refused)).toMatch(/target must be an element reference from the latest snapshot \(DEC-049\)/);
+          outcomes.push(refused);
+        }
+        expect(raw.length).toBe(calls); // nothing reached the server
+        expect(shown(outcomes)).not.toContain('FRAME-CONTENT-MARKER');
+        expect(shown(outcomes)).not.toContain('127.0.0.1');
+      }, { mode: 'interactive' });
+    }, 90_000);
+
+    it('withholds the message of an alert from an off-site iframe', async () => {
+      await withGateway(async (gateway, raw) => {
+        const outcomes = [await gateway.call(call('browser_navigate', { url: `${base}/alert-host.html` }))];
+        outcomes.push(await gateway.call(call('browser_snapshot')));
+        expect(raw.join('\n')).toContain('ALERT-MESSAGE-MARKER');
+        expect(shown(outcomes)).toContain('[a dialog is open; its text is withheld]');
+        expect(shown(outcomes)).not.toContain('ALERT-MESSAGE-MARKER');
+      });
+    }, 90_000);
+
+    it('withholds the file name of a download started by an off-site iframe', async () => {
+      await withGateway(async (gateway, raw) => {
+        const outcomes = [await gateway.call(call('browser_navigate', { url: `${base}/download-host.html` }))];
+        outcomes.push(await gateway.call(call('browser_wait_for', { time: 1 })));
+        outcomes.push(await gateway.call(call('browser_snapshot')));
+        expect(raw.join('\n')).toContain('DOWNLOAD-NAME-MARKER');
+        expect(shown(outcomes)).not.toContain('DOWNLOAD-NAME-MARKER');
+      });
+    }, 90_000);
+
+    it('withholds the title and address of an off-site tab opened by a target="_blank" link', async () => {
+      await withGateway(async (gateway, raw) => {
+        const outcomes = [await gateway.call(call('browser_navigate', { url: `${base}/popup-host.html` }))];
+        const snap = await gateway.call(call('browser_snapshot'));
+        outcomes.push(snap, await gateway.call(call('browser_click', { target: refOf(snap, /- link "Open partner"/) })));
+        outcomes.push(await gateway.call(call('browser_wait_for', { time: 1 })));
+        outcomes.push(await gateway.call(call('browser_snapshot')));
+        expect(raw.join('\n')).toContain('TAB-TITLE-MARKER');
+        expect(shown(outcomes)).not.toContain('TAB-TITLE-MARKER');
+        expect(shown(outcomes)).toContain('[other tabs withheld]');
+        expect(shown(outcomes)).not.toContain('127.0.0.1');
+      }, { mode: 'interactive' });
+    }, 90_000);
+  });
 });

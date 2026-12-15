@@ -61,6 +61,8 @@ export interface ExplorationOptions {
   readonly requirements?: readonly Pick<Requirement, 'requirementId' | 'title' | 'description' | 'expectedResult'>[];
   /** Placeholders the model may type, e.g. `{{credential:standard_user.password}}`; never values. */
   readonly credentialPlaceholders?: readonly string[];
+  /** The only pages where the gateway lets placeholders be typed (DEC-049). */
+  readonly signInPages?: readonly string[];
 }
 
 /** One tool call as logged in the observation record (P4): no page text. */
@@ -119,6 +121,7 @@ function firstMessage(options: ExplorationOptions): string {
       if (r.expectedResult) lines.push(`  Expected result: ${r.expectedResult}`);
     }
     lines.push('', `Credential placeholders: ${options.credentialPlaceholders?.join(', ') || 'none'}`);
+    if (options.credentialPlaceholders?.length && options.signInPages?.length) lines.push(`Type them only on these sign-in pages: ${options.signInPages.join(', ')}`);
   }
   return lines.join('\n');
 }

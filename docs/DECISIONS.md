@@ -1098,6 +1098,8 @@ Diagnostics never contain:
 
 **Superseded in part by DEC-046** (item 10: CI now runs the integration tests, with the real Playwright MCP server, against local sites only).
 
+**Amended in part by DEC-049** (§3: `--allowed-origins` is the exploration browser's request boundary; §4: element targets; §5: what the model never receives).
+
 **Date:** 2026-11-26
 
 **Context:** Phase 4 lets the configured AI model explore an approved website read-only through Playwright MCP. The design choices below are fixed for the whole phase (`docs/PHASE_4_PLAN.md` §3) so that P1–P4 and Phases 5–7 stay compatible. Package versions and APIs were verified in the installed packages (type definitions, `--help` output and source), not from memory.
@@ -1127,6 +1129,8 @@ Diagnostics never contain:
 ## DEC-041 — Requirement-Traced Planning and Template-Based Candidate Generation (Phase 5)
 
 **Status:** Accepted
+
+**Amended in part by DEC-049** (§6–7: element targets, and credentials only on sign-in pages).
 
 **Date:** 2026-11-26
 
@@ -1336,3 +1340,32 @@ Diagnostics never contain:
 - A project can still name a variable that belongs to no project but starts with its prefix (project `github` could name `GITHUB_TOKEN`); only AI provider keys are blocked by name.
 - A local project whose names do not follow the rule is refused until its names are changed in both `project.config.json` and `.env`. Candidate and approved tests generated with the old names keep them; after renaming, generate, validate and approve them again (approved files are never edited by hand).
 - The committed projects (`release-demo`, `saucedemo`, `the-internet`) and the CI secrets already follow it.
+
+## DEC-049 — Browser Boundary for Exploration and Generated Tests
+
+**Status:** Accepted
+
+**Date:** 2026-12-15 (design approved by the user on 2026-12-15, Task T12)
+
+**Context:** Audits A5 and A8, audit D recommendation 2, and the S2, S3 and S5b limitations. Before this decision, content from another host reached the model through iframes behind a redirect, the open-tabs list, dialog messages and download names. The model could also target any element with a CSS selector, including inside an off-site iframe. Credential placeholders were filled into any field on any allowed page, and generated tests could follow a link or a redirect to another host and keep running there. Tests on 2026-12-15 showed that the MCP snapshot does not show an iframe's address, that reference prefixes do not mark frames, that `--allowed-origins` does not cover redirects or WebSockets, and that a route guard inside a test does not see redirects while a request listener does.
+
+**Decision:**
+
+1. **What the model sees:** the gateway replaces every iframe's content with `[iframe content withheld]`, writes open tabs and dialogs as one fixed line each, and passes on only the result, error, code, page and snapshot sections, before the model or an evidence file sees them. The gateway's own messages are passed on unchanged.
+2. **What the model may act on:** an element target must be a reference from the latest snapshot that contained a page tree, outside withheld iframe content, and not an iframe's own reference. Selectors, locators and older references are refused, also as a snapshot target.
+3. **Requests during exploration:** `--allowed-origins` is the exploration browser's request boundary. It is built from `allowedDomains` plus the optional `exploration.requestHosts` (exact host names). It does not cover redirects or WebSocket connections; the page-address check after every call covers pages, and navigation stays limited to `allowedDomains`.
+4. **Sign-in pages:** role credentials are typed only on a sign-in page. A sign-in page is an entry of the optional `signInPages` (a path starting with a single `/`, or a full address on an allowed host), or `baseUrl` when the setting is absent. The gateway refuses a placeholder elsewhere, or when it knows no current address. The `credential()` helper in generated tests fails the test when the page is not a sign-in page.
+5. **Generated tests stay on allowed hosts:** each newly generated test blocks page navigations (main page and pop-ups) to hosts outside `allowedDomains`, records every page navigation to such a host (including redirect steps), refuses credentials after such a departure, and fails at the end if one happened. Other requests are not blocked.
+6. **Existing tests:** tests approved before this decision do not get the guard. A test gets it only when it is planned, generated, validated and approved again. Approved files are never edited by hand. Migrating the existing approved tests is a separate task, decided by the user.
+7. **Scans:** credential redaction also covers Playwright's YAML single-quoted and double-quoted (`\xNN`) forms. `generate` checks forbidden code outside comments and string contents, and forbidden data (MCP references, off-domain addresses, literal credentials) in the unescaped plan strings; the literal-credential check still reads the whole file too.
+
+**Amends:** DEC-040 §3 (`--allowed-origins` is the request boundary, not "extra protection only"), §4 (element targets) and §5 (the model also never receives iframe content, other tabs, dialog text or download names); DEC-041 §6–7.
+
+**Consequences:**
+
+- The model never sees iframe content or other tabs, and can act only on elements from its latest snapshot. Requirements that can only be checked inside an iframe cannot be planned (already true for generated tests).
+- A project whose sign-in page is not its `baseUrl` sets `signInPages`; the-internet uses `["/login"]`. A site that loads scripts or APIs from other hosts lists them in `exploration.requestHosts` to render fully during exploration; blocked requests show only as a console error count.
+- Existing approved tests (19 generated and 3 smoke tests when this was decided) keep running unchanged and without the guard, until each is planned, generated, validated and approved again. Existing candidates must be regenerated before `validate` or `approve` accepts them. The guard carries `allowedDomains` and the sign-in pages, so a later change to either makes candidates render differently again.
+- Guarded tests run a little slower, because routing turns off the browser cache.
+- Plan values that only contain code-like text (for example `css=.x`, `$(5)` or `waitForTimeout`) now generate: they are typed or checked as plain text. MCP references, off-domain addresses and literal credential values in plan values are still refused.
+- Accepted gaps: a page that moves on its own between two exploration steps; a key pressed while focus is inside a frame; redirects made by the site after a real sign-in.

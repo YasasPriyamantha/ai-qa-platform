@@ -47,8 +47,12 @@ There is no project-creation command. Copy the shape of `project-data/the-intern
      - `documents`: one entry pointing to `docs/requirements.md`;
      - `roles`: one role per kind of user from question 4; each `roleId` must equal the document's `Role:` value exactly, in lowercase, because the planner shows the model that value next to the `{{credential:<roleId>.…}}` placeholders (a `roleId` can't contain spaces or dots);
      - `exploration.mode`: `interactive`.
+     - `signInPages`: only if the sign-in page is not `baseUrl`, for example `["/login"]`. Credentials are typed only on these pages, during exploration and in generated tests (DEC-049).
+     - `exploration.requestHosts`: only if the site loads scripts, styles or API calls from other hosts (find them in a normal browser's network panel); exact host names, no wildcards, no ports.
    - `docs/requirements.md`: the startup's document.
    - `tests/approved/`: an empty folder. The config is refused if it doesn't exist.
+
+   Tests approved before T13 have no browser-boundary guard; they get it only when planned, generated, validated and approved again (DEC-049).
 3. `npm.cmd run qa -- mcp-check --config $C` (checks the config and the MCP server; starts no browser).
 
 ## 3. Credentials

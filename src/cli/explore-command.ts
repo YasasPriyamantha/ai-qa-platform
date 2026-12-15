@@ -16,6 +16,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { constants, tmpdir } from 'node:os';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { validateBaseUrl } from '../projects/loader.js';
+import { signInPagesOf } from '../projects/sign-in-pages.js';
 import { getEnvSecret } from '../provider-secrets/index.js';
 import { loadRequirementRegistry, type Requirement } from '../requirements/index.js';
 import type { ProviderAdapter } from '../model-providers/index.js';
@@ -97,6 +98,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
     }
   }
   const mode = config.exploration?.mode ?? 'read-only';
+  const signInPages = signInPagesOf(config);
 
   const b = budget;
   const context: ExplorationContext = {
@@ -138,7 +140,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
   let result;
   try {
     const connection = await McpConnection.connect(
-      buildPlaywrightMcpLaunch({ allowedDomains: config.allowedDomains, outputDir: mcpOutputDir, baseEnv: process.env })
+      buildPlaywrightMcpLaunch({ allowedDomains: config.allowedDomains, requestHosts: config.exploration?.requestHosts, outputDir: mcpOutputDir, baseEnv: process.env })
     );
     let gateway: ToolGateway;
     try {
@@ -148,6 +150,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
         callTimeoutMs: CALL_TIMEOUT_MS,
         mode,
         credentials,
+        signInPages,
       });
     } catch (err) {
       await connection.close();
@@ -166,6 +169,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
       maxDurationMs: MAX_DURATION_MS,
       requirements,
       credentialPlaceholders,
+      signInPages,
     });
   } catch (err) {
     displayError('Exploration failed', (err as Error).message);

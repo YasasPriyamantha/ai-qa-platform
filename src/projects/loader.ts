@@ -293,7 +293,7 @@ function validateAllowedDomains(obj: Record<string, unknown>): string[] {
     }
 
     // Validate bare hostname format
-    validateBareHostname(domain, i);
+    validateBareHostname(domain, i, 'allowedDomains');
   }
 
   return value as string[];
@@ -307,15 +307,16 @@ function validateAllowedDomains(obj: Record<string, unknown>): string[] {
  * - Paths (contains "/" after the hostname)
  * - Ports (contains ":" followed by digits)
  * - Empty or whitespace-only strings
+ * Also used for exploration.requestHosts (DEC-049); errors name `field`.
  */
-function validateBareHostname(domain: string, index: number): void {
+export function validateBareHostname(domain: string, index: number, field: string): void {
   const trimmed = domain.trim();
 
   // Reject schemes (e.g., http://, https://, ftp://)
   if (trimmed.includes('://')) {
     throw new ConfigValidationError(
       `Domain at index ${index} must be a bare hostname, not a URL (contains scheme "://")`,
-      'allowedDomains',
+      field,
       domain
     );
   }
@@ -324,7 +325,7 @@ function validateBareHostname(domain: string, index: number): void {
   if (trimmed.includes('/')) {
     throw new ConfigValidationError(
       `Domain at index ${index} must be a bare hostname, not contain a path (contains "/")`,
-      'allowedDomains',
+      field,
       domain
     );
   }
@@ -334,7 +335,7 @@ function validateBareHostname(domain: string, index: number): void {
   if (/:(\d+)$/.test(trimmed) || /:(\d+)/.test(trimmed)) {
     throw new ConfigValidationError(
       `Domain at index ${index} must be a bare hostname, not contain a port (contains ":")`,
-      'allowedDomains',
+      field,
       domain
     );
   }
@@ -348,7 +349,7 @@ function validateBareHostname(domain: string, index: number): void {
     if (!/^[a-zA-Z0-9]$/.test(trimmed)) {
       throw new ConfigValidationError(
         `Domain at index ${index} contains invalid hostname characters`,
-        'allowedDomains',
+        field,
         domain
       );
     }
@@ -358,7 +359,7 @@ function validateBareHostname(domain: string, index: number): void {
   if (trimmed.includes('..')) {
     throw new ConfigValidationError(
       `Domain at index ${index} contains invalid hostname (consecutive dots)`,
-      'allowedDomains',
+      field,
       domain
     );
   }

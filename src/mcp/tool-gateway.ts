@@ -10,11 +10,14 @@
  * Interactive mode (Task Q2, DEC-041 §6–7) adds click, type, select and key
  * tools. Credential placeholders in `browser_type` text are replaced here, and
  * every result is scrubbed of credential values before it leaves the gateway.
+ * Browser boundary (Task T13, DEC-049): results are filtered, element targets must come from
+ * the latest snapshot, and credential placeholders are typed only on a sign-in page.
  */
 
 import type { CallToolResult, Tool } from '@modelcontextprotocol/client';
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv';
 import { validateBaseUrl } from '../projects/loader.js';
+import { isSignInPage } from '../projects/sign-in-pages.js';
 import { credentialForms } from '../provider-secrets/credential-forms.js';
 import { toolResultMessage, type ToolCall, type ToolResultMessage } from '../model-providers/messages.js';
 import type { ToolDefinition } from '../model-providers/request.js';
@@ -43,10 +46,20 @@ const FORBIDDEN_ARGUMENTS: Readonly<Record<string, readonly string[]>> = {
 /** The tool that produces raw page evidence. */
 const SNAPSHOT_TOOL = 'browser_snapshot';
 
+/** Result sections passed on (DEC-049 §1); tabs and dialogs become one fixed line, every other section is removed. */
+const KEPT_SECTIONS = new Set(['Result', 'Error', 'Ran Playwright code', 'Page', 'Snapshot']);
+const REPLACED_SECTIONS = new Map([['Open tabs', '[other tabs withheld]'], ['Modal state', '[a dialog is open; its text is withheld]']]);
+
+/** Tools whose `target` must be an element reference from the latest snapshot (DEC-049 §2). */
+const TARGET_TOOLS = new Set(['browser_click', 'browser_type', 'browser_select_option', SNAPSHOT_TOOL]);
+
+/** An element line's role and reference: after the role, the optional quoted name and other [attributes], never in its text. */
+const ELEMENT_REF = /^\s*- ([\w-]+)(?: "(?:[^"\\]|\\.)*")?(?: \[(?!ref=)[^\]]*\])* \[ref=([^\]\s]+)\]/;
+
 /** Why the gateway stopped accepting calls. */
 export type GatewayStopReason = 'domain_violation' | 'tool_call_limit';
 
-/** Raw snapshot text kept for the observation record (P4). May contain MCP element references (§3.9). */
+/** Snapshot text kept for the observation record (P4), filtered as the model sees it. May contain MCP element references (§3.9). */
 export interface Evidence {
   readonly id: string;
   readonly toolName: string;
@@ -70,6 +83,8 @@ export interface ToolGatewayOptions {
   readonly mode?: ExplorationMode;
   /** Role credential values read from the root .env; never sent to the model. */
   readonly credentials?: CredentialValues;
+  /** Pages where credential placeholders may be typed (DEC-049), from signInPagesOf(). */
+  readonly signInPages: readonly string[];
 }
 
 /** The part of the P1 connection the gateway uses. */
@@ -92,6 +107,35 @@ function domainError(url: string, allowedDomains: readonly string[]): string | n
   }
 }
 
+/** Keep the allowed sections and replace each iframe's content with one line (DEC-049 §1). */
+function filterResult(text: string): string {
+  const out: string[] = [];
+  let keep = true;
+  let iframe = -1; // indentation of the open "- iframe …:" line
+  let withheld = false;
+  for (const line of text.split('\n')) {
+    if (line.startsWith('### ')) {
+      const name = line.slice(4).trim();
+      keep = KEPT_SECTIONS.has(name);
+      iframe = -1;
+      const replaced = keep ? line : REPLACED_SECTIONS.get(name);
+      if (replaced) out.push(replaced);
+      continue;
+    }
+    if (!keep) continue;
+    const indent = line.length - line.trimStart().length;
+    if (iframe >= 0 && (line.trim() === '' || indent > iframe)) {
+      if (!withheld && line.trim() !== '') out.push(`${' '.repeat(indent)}[iframe content withheld]`);
+      withheld ||= line.trim() !== '';
+      continue;
+    }
+    iframe = /^\s*- iframe\b.*:$/.test(line.trimEnd()) ? indent : -1;
+    withheld = false;
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
 /** Replace each credential placeholder with its value, or name the first unknown placeholder. */
 function fillCredentials(text: string, credentials: CredentialValues): { text: string } | { unknown: string } {
   for (const [placeholder, roleId, key] of text.matchAll(CREDENTIAL_PLACEHOLDER)) {
@@ -104,6 +148,10 @@ export class ToolGateway {
   private callCount = 0;
   private evidenceCount = 0;
   private stopped?: GatewayStopReason;
+  /** Element references of the latest snapshot with a page tree, iframes left out (DEC-049 §2). */
+  private refs = new Set<string>();
+  /** The last page address an MCP result showed; unknown after a failed or cancelled call. */
+  private address?: string;
   /** Every form of each credential value (raw, escaped, quoted, URL-encoded), longest first. */
   private readonly secrets: readonly string[];
 
@@ -170,6 +218,7 @@ export class ToolGateway {
     const forbidden = (FORBIDDEN_ARGUMENTS[toolCall.name] ?? []).filter((key) => key in args);
     if (forbidden.length > 0) return fail(`argument '${forbidden[0]}' is not allowed`);
     let record = args as Record<string, unknown>;
+    const typesCredential = toolCall.name === 'browser_type' && [...String(record.text).matchAll(CREDENTIAL_PLACEHOLDER)].length > 0;
     if (toolCall.name === 'browser_type') {
       const filled = fillCredentials(String(record.text), this.options.credentials ?? {});
       if ('unknown' in filled) return fail(`unknown credential placeholder ${filled.unknown}: no such role or key, or its value is not set in .env`);
@@ -178,6 +227,13 @@ export class ToolGateway {
     if (toolCall.name === 'browser_navigate') {
       const error = domainError(String(record.url), this.options.allowedDomains);
       if (error) return fail(`navigation refused: ${error}`);
+    }
+    if (TARGET_TOOLS.has(toolCall.name) && (toolCall.name !== SNAPSHOT_TOOL || 'target' in record) && !this.refs.has(String(record.target))) {
+      return fail('the target must be an element reference from the latest snapshot (DEC-049); take a snapshot and use a [ref=…] from it');
+    }
+    if (typesCredential && !(this.address && isSignInPage(this.address, this.options.signInPages, this.options.allowedDomains))) {
+      const where = this.address ? `${this.address} is not a sign-in page` : 'the current page address is unknown; take a snapshot first';
+      return fail(`credential placeholders are typed only on a sign-in page (DEC-049): ${where}`);
     }
 
     if (this.callCount >= this.options.maxToolCalls) {
@@ -197,6 +253,7 @@ export class ToolGateway {
           .then(resolve, reject);
       });
     } catch (err) {
+      this.address = undefined; // the page may have moved
       if (timeout.aborted) return fail(`timed out after ${this.options.callTimeoutMs} ms`);
       if (signal?.aborted) return fail('cancelled');
       return fail((err as Error).message);
@@ -217,13 +274,20 @@ export class ToolGateway {
       }
     }
 
-    if (response.isError) return fail(text);
+    this.address = pageUrls(text).at(-1) ?? this.address;
+
+    // What the model and the evidence see (DEC-049 §1), and the references it may target next (§2).
+    const shown = filterResult(text);
+    const tree = shown.split('\n').map((line) => ELEMENT_REF.exec(line)).filter((m): m is RegExpExecArray => m !== null);
+    if (toolCall.name === SNAPSHOT_TOOL && tree.length > 0) this.refs = new Set(tree.filter((m) => m[1] !== 'iframe').map((m) => m[2]));
+
+    if (response.isError) return fail(shown);
     if (toolCall.name !== SNAPSHOT_TOOL) {
-      return { result: toolResultMessage(toolCall.id, toolCall.name, text) };
+      return { result: toolResultMessage(toolCall.id, toolCall.name, shown) };
     }
-    const evidence: Evidence = { id: `ev-${String(++this.evidenceCount).padStart(3, '0')}`, toolName: toolCall.name, text };
+    const evidence: Evidence = { id: `ev-${String(++this.evidenceCount).padStart(3, '0')}`, toolName: toolCall.name, text: shown };
     return {
-      result: toolResultMessage(toolCall.id, toolCall.name, `Evidence ID: ${evidence.id}\n${text}`),
+      result: toolResultMessage(toolCall.id, toolCall.name, `Evidence ID: ${evidence.id}\n${shown}`),
       evidence,
     };
   }

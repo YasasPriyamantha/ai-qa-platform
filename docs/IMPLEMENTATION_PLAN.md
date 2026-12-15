@@ -945,19 +945,19 @@ Tasks:
 
 **Known limitations (S2):**
 - `validate` prints an unredacted error when Playwright cannot start (`src/cli/validate-command.ts:104`); fix in Part B. (fixed in T9a)
-- Control-character escapes (`\xNN`) and YAML single-quoted strings (`''`) are not among the redacted forms; fix in Part B.
+- Control-character escapes (`\xNN`) and YAML single-quoted strings (`''`) are not among the redacted forms; fix in Part B. (fixed in T13)
 - A hard kill or crash leaves the MCP output folder in the OS temp folder (outside the project); accepted.
 
 **Known limitations (S3):**
-- Generated tests have no runtime domain guard; a click on an observed link can still lead to another host, where later steps run; fix in Part B with the browser-boundary track.
+- Generated tests have no runtime domain guard; a click on an observed link can still lead to another host, where later steps run; fix in Part B with the browser-boundary track. (fixed in T13 for newly generated tests; tests approved earlier get the guard only when re-planned, DEC-049)
 
 **Known limitations (S5):**
 - A text check of 4+ characters also passes on a longer text that contains it with the same case (for example "Saved" in "Saved draft").
 - A quote found in both a requirement's expected result and one of its negative cases counts as the expected result, so that scenario must still sign in with the requirement's role; accepted.
 
 **Known limitations (S5b):**
-- A text value containing `$(`, `.locator(` or `css=` is skipped by `generate`, because the expected-result comment repeats it (since Q4; fails safe); fix in Part B by scanning the unescaped values.
-- A text value containing an absolute URL on an allowed host is skipped, because the URL scan reads the escaped pattern (`www\.host`) as host `www` (since S5b; fails safe); fix in Part B by scanning the unescaped values. Do not exclude comments from the forbidden scan: the comment line is what lets the credential-literal check see a quoted value.
+- A text value containing `$(`, `.locator(` or `css=` is skipped by `generate`, because the expected-result comment repeats it (since Q4; fails safe); fix in Part B by scanning the unescaped values. (fixed in T13)
+- A text value containing an absolute URL on an allowed host is skipped, because the URL scan reads the escaped pattern (`www\.host`) as host `www` (since S5b; fails safe); fix in Part B by scanning the unescaped values. The credential-literal check still reads the whole file, comments included. (fixed in T13)
 
 **Known limitations (S6):**
 - A failed import rewrites `documents.json` in the platform's JSON format, so a hand-edited or CRLF copy (for example from a Git checkout) gets the same content but not the same bytes; accepted.
@@ -1089,6 +1089,18 @@ Tasks:
 - A project ID that starts with a digit, or a project ID `ai-provider` or starting with `ai-provider-`, cannot have roles (accepted, DEC-048).
 - Some older refusal tests (`AI_PROVIDER_` names, mixed-case or invalid names) now fail for two reasons, their own and the prefix; their names cannot be made to fit (to review in T18).
 
+**T13 done (2026-12-15):** the browser boundary of DEC-049, as the user approved it on 2026-12-15 (T12) with three choices: keep `--allowed-origins` and add `exploration.requestHosts` (Rule 2 option A); `signInPages`, defaulting to `baseUrl`, with the-internet set to `["/login"]`; and the guard only in newly generated tests. The exploration gateway passes on only the result, error, code, page and snapshot sections, writes other tabs and dialogs as one fixed line, withholds every iframe's content, accepts as element targets only references from the latest snapshot (outside iframes), and lets credential placeholders be typed only on a sign-in page. Every newly generated test blocks page navigations to other hosts, records redirect steps there, fails at the end if a page left the allowed hosts, and types credentials only on a sign-in page. During the task the user also approved one addition to the prompt's guard: a non-GET page navigation (a form post) is fetched without following redirects, and a redirect to another host is blocked, because routing does not see redirects and a 307 sent the post body to the other host. Redaction covers the two YAML forms, and `generate` scans code outside comments and strings and plan data unescaped.
+
+**Known limitations (T13):**
+- Tests approved before T13 (19 generated and 3 smoke tests) have no browser-boundary guard. Each gets it only when it is planned, generated, validated and approved again; migrating them is a separate task, to be scheduled by the user (DEC-049).
+- Existing candidates must be regenerated (`generate --replace`) before `validate` or `approve` accepts them.
+- The gateway uses the last page address it saw; a page that moves on its own before a credential is typed is an accepted gap (DEC-049).
+- A key pressed while focus is inside a frame is not blocked (`browser_press_key` has no target; accepted, DEC-049).
+- `--allowed-origins` does not cover WebSocket connections or redirects (accepted; the page-address check covers pages).
+- Blocked requests during exploration show only as a console error count; find a site's extra hosts in a normal browser's network panel.
+- The guard checks only the first answer to a form post: a 307 or 308 chain that passes through an allowed host before leaving is recorded and fails the test, but its body is not stopped (not tested).
+- The server's `### Error` section is passed on as it is; a Playwright error that describes an element (for example an `<iframe src=…>` that intercepts a click) could name another host (not tested).
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1109,7 +1121,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T12 (browser boundary: a design decision for the user to approve).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T14 (dead code, part 1).
 
 ## References
 

@@ -107,6 +107,8 @@ describe('validate: checks before running', { timeout: 30_000 }, () => {
     await new Promise((resolve) => closed.close(resolve));
     const config = JSON.parse(readFileSync(configPath, 'utf-8'));
     writeFileSync(configPath, JSON.stringify({ ...config, baseUrl, allowedDomains: ['localhost'] }));
+    // The browser-boundary guard carries allowedDomains (DEC-049), so the candidates are generated again for the new hosts.
+    expect(executeGenerateCommand({ configPath, planId: 'plan-v2', replace: true, rootDir: root })).toBe(0);
 
     expect(await validate(['SCN-0001'])).toBe(1);
     const reason = `Target ${baseUrl} is not reachable; start the application and try again`;

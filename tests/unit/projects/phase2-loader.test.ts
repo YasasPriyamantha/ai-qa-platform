@@ -542,6 +542,58 @@ describe('loadPhase2ProjectConfig', () => {
     });
   });
 
+  describe('signInPages and exploration.requestHosts (Task T13, DEC-049)', () => {
+    const config = { ...validPhase1Config, allowedDomains: ['example.com', 'login.example.com'] };
+
+    it('accepts paths and full addresses on an allowed host, and request hosts; absent means neither is set', () => {
+      writeConfig(config);
+      const plain = loadPhase2ProjectConfig(configPath);
+      expect(plain.signInPages).toBeUndefined();
+      expect(plain.exploration).toBeUndefined();
+      writeConfig({ ...config, signInPages: ['/login', '/#/login', 'https://login.example.com/sso'], exploration: { mode: 'interactive', requestHosts: ['cdn.example.net', 'api.example.org'] } });
+      const loaded = loadPhase2ProjectConfig(configPath);
+      expect(loaded.signInPages).toEqual(['/login', '/#/login', 'https://login.example.com/sso']);
+      expect(loaded.exploration).toEqual({ mode: 'interactive', requestHosts: ['cdn.example.net', 'api.example.org'] });
+    });
+
+    it.each([
+      ['an empty array', [], 'signInPages', /non-empty array/],
+      ['a string instead of an array', '/login', 'signInPages', /non-empty array/],
+      ['a non-string entry', ['/login', 3], 'signInPages[1]', /Must be a string/],
+      ['a path starting with //', ['//evil.example/login'], 'signInPages[0]', /single "\/"/],
+      ['a path starting with /\\', ['/\\evil.example/login'], 'signInPages[0]', /single "\/"/],
+      ['a full address on another host', ['/login', 'https://evil.example/login'], 'signInPages[1]', /^signInPages\[1\]: URL hostname 'evil\.example' is not in allowedDomains/],
+      ['HTTP for a non-localhost host', ['http://example.com/login'], 'signInPages[0]', /^signInPages\[0\]: HTTP is only allowed for localhost/],
+      ['a relative path without /', ['login'], 'signInPages[0]', /^signInPages\[0\]: Invalid URL syntax/],
+    ])('refuses signInPages with %s', (_label, signInPages, field, message) => {
+      writeConfig({ ...config, signInPages });
+      expect(() => loadPhase2ProjectConfig(configPath)).toThrow(message);
+      try {
+        loadPhase2ProjectConfig(configPath);
+      } catch (err) {
+        expect(err).toBeInstanceOf(ConfigValidationError);
+        expect((err as ConfigValidationError).field).toBe(field);
+      }
+    });
+
+    it.each([
+      ['a string instead of an array', 'cdn.example.net', /exploration\.requestHosts: Must be an array of host names/],
+      ['an empty entry', [''], /exploration\.requestHosts: Domain at index 0 must be a non-empty string/],
+      ['a URL', ['https://cdn.example.net'], /exploration\.requestHosts: Domain at index 0 must be a bare hostname, not a URL/],
+      ['a port', ['cdn.example.net:8443'], /exploration\.requestHosts: Domain at index 0 must be a bare hostname, not contain a port/],
+      ['a wildcard', ['cdn.example.net', '*.example.net'], /exploration\.requestHosts: Domain at index 1 contains invalid hostname characters/],
+    ])('refuses exploration.requestHosts with %s', (_label, requestHosts, message) => {
+      writeConfig({ ...config, exploration: { mode: 'interactive', requestHosts } });
+      expect(() => loadPhase2ProjectConfig(configPath)).toThrow(message);
+      try {
+        loadPhase2ProjectConfig(configPath);
+      } catch (err) {
+        expect(err).toBeInstanceOf(ConfigValidationError);
+        expect((err as ConfigValidationError).field).toBe('exploration.requestHosts');
+      }
+    });
+  });
+
   describe('secret-value rejection', () => {
     it('should reject JWT tokens in credentials', () => {
       writeConfig({

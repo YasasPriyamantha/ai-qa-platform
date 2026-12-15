@@ -23,10 +23,10 @@ function playwrightMcpCliPath(): string {
 }
 
 /**
- * Playwright MCP `--allowed-origins` value from the project's allowedDomains.
+ * Playwright MCP `--allowed-origins` value from the project's allowedDomains and
+ * exploration.requestHosts: the exploration browser's request boundary (DEC-049).
  * HTTPS only, except `localhost`, which may use HTTP on any port (DEC-015).
- * Extra protection only: the server documents that it is not a security
- * boundary and does not affect redirects.
+ * It does not cover redirects or WebSockets; the gateway's page-address check covers pages.
  */
 function allowedOrigins(allowedDomains: readonly string[]): string {
   return allowedDomains
@@ -47,6 +47,8 @@ function allowedOrigins(allowedDomains: readonly string[]): string {
  */
 export function buildPlaywrightMcpLaunch(options: {
   readonly allowedDomains: readonly string[];
+  /** Extra hosts for sub-resource requests only (DEC-049). */
+  readonly requestHosts?: readonly string[];
   readonly outputDir: string;
   readonly baseEnv: NodeJS.ProcessEnv;
 }): StdioLaunch {
@@ -59,7 +61,7 @@ export function buildPlaywrightMcpLaunch(options: {
       '--isolated',
       '--browser', 'chromium',
       '--image-responses', 'omit',
-      '--allowed-origins', allowedOrigins(options.allowedDomains),
+      '--allowed-origins', allowedOrigins([...options.allowedDomains, ...(options.requestHosts ?? [])]),
       '--output-dir', options.outputDir,
     ],
     env: createFilteredChildEnv({ baseEnv }),

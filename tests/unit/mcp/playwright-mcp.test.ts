@@ -36,6 +36,13 @@ describe('buildPlaywrightMcpLaunch', () => {
     expect(value).toBe('http://localhost:*;https://localhost:*;https://example.com');
   });
 
+  it('adds exploration.requestHosts to --allowed-origins by the same rule (Task T13, DEC-049)', () => {
+    const launch = buildPlaywrightMcpLaunch({ allowedDomains: ['www.saucedemo.com', 'localhost'], requestHosts: ['cdn.example.net'], outputDir, baseEnv: {} });
+    const value = launch.args[launch.args.indexOf('--allowed-origins') + 1];
+    expect(value).toBe('https://www.saucedemo.com;http://localhost:*;https://localhost:*;https://cdn.example.net');
+    expect(launch.args.join(' ')).not.toMatch(/WebMCP/);
+  });
+
   it('removes provider API keys from the child environment and keeps other variables', () => {
     const launch = buildPlaywrightMcpLaunch({
       allowedDomains: ['www.saucedemo.com'],

@@ -20,7 +20,7 @@ const SERVER_TOOLS: Tool[] = [
   { name: 'browser_navigate_back', description: 'Go back', inputSchema: schema({}) },
   { name: 'browser_snapshot', description: 'Snapshot', inputSchema: schema({ target: { type: 'string' }, filename: { type: 'string' }, depth: { type: 'number' } }) },
   { name: 'browser_wait_for', description: 'Wait', inputSchema: schema({ time: { type: 'number' }, text: { type: 'string' } }) },
-  { name: 'browser_click', description: 'Click', inputSchema: schema({ ref: { type: 'string' } }, ['ref']) },
+  { name: 'browser_click', description: 'Click', inputSchema: schema({ target: { type: 'string' } }, ['target']) },
 ];
 
 const page = (url: string, extra = '') => `### Page\n- Page URL: ${url}\n- Page Title: T\n${extra}`;
@@ -30,7 +30,7 @@ function fakeClient(callTool: (name: string, args: Record<string, unknown>, opts
   return { listTools: vi.fn(async () => SERVER_TOOLS), callTool: vi.fn(callTool) };
 }
 
-const options = { allowedDomains: ['www.saucedemo.com', 'localhost'], maxToolCalls: 10, callTimeoutMs: 1000 };
+const options = { allowedDomains: ['www.saucedemo.com', 'localhost'], maxToolCalls: 10, callTimeoutMs: 1000, signInPages: ['https://www.saucedemo.com/'] };
 const call = (name: string, args: unknown = {}, id = 'c1') => ({ id, name, arguments: typeof args === 'string' ? args : JSON.stringify(args) });
 const textOf = (outcome: { result: { content: unknown } }) => outcome.result.content as string;
 
@@ -209,19 +209,23 @@ describe('ToolGateway interactive mode and credentials (Task Q2)', () => {
     });
 
   it('the domain guard is unchanged in interactive mode: off-domain navigation is refused, an off-domain click stops the session', async () => {
-    const client = interactiveClient(async () => ok(page('https://evil.example/')));
+    const client = interactiveClient(async (name) =>
+      ok(name === 'browser_snapshot' ? page('https://www.saucedemo.com/', '### Snapshot\n- link "Partner" [ref=e1]') : page('https://evil.example/')));
     const gateway = await ToolGateway.create(client, interactive);
     expect(textOf(await gateway.call(call('browser_navigate', { url: 'https://evil.example/' })))).toMatch(/navigation refused/);
     expect(client.callTool).not.toHaveBeenCalled();
-    const click = await gateway.call(call('browser_click', { ref: 'e1' }));
+    await gateway.call(call('browser_snapshot'));
+    const click = await gateway.call(call('browser_click', { target: 'e1' }));
     expect(click.stopReason).toBe('domain_violation');
     expect(textOf(click)).toMatch(/page content withheld/);
   });
 
   it('replaces credential placeholders in browser_type text and redacts the value in what comes back', async () => {
-    const client = interactiveClient(async (_name, args) =>
-      ok(page('https://www.saucedemo.com/', `await page.getByRole('textbox').fill('${String(args.text)}');`)));
+    const client = interactiveClient(async (name, args) => ok(name === 'browser_snapshot'
+      ? page('https://www.saucedemo.com/', '### Snapshot\n- textbox "Password" [ref=e2]')
+      : page('https://www.saucedemo.com/', `await page.getByRole('textbox').fill('${String(args.text)}');`)));
     const gateway = await ToolGateway.create(client, interactive);
+    await gateway.call(call('browser_snapshot'));
     const outcome = await gateway.call(call('browser_type', { target: 'e2', text: 'pw={{credential:standard_user.password}}', submit: true }));
 
     expect(client.callTool).toHaveBeenCalledWith('browser_type', { target: 'e2', text: `pw=${PASSWORD}`, submit: true }, expect.anything());
@@ -244,7 +248,7 @@ describe('ToolGateway interactive mode and credentials (Task Q2)', () => {
 
   it('scrubs credential values from evidence, tool errors and thrown errors', async () => {
     const results: Array<CallToolResult | Error> = [
-      ok(page('https://www.saucedemo.com/', `- textbox "Username": ${USERNAME}\n- textbox "Password": ${PASSWORD}`)),
+      ok(page('https://www.saucedemo.com/', `- textbox "Username": ${USERNAME}\n- textbox "Password": ${PASSWORD}\n- textbox "User" [ref=e1]\n- textbox "Pass" [ref=e2]`)),
       { content: [{ type: 'text', text: `Error: cannot type ${PASSWORD}` }], isError: true },
       new Error(`connection lost while typing ${USERNAME}`),
     ];
@@ -280,7 +284,8 @@ describe('ToolGateway interactive mode and credentials (Task Q2)', () => {
       page(`https://www.saucedemo.com/search?q=${formEncoded}&r=${uriComponent}`,
         `### Snapshot\n- textbox "Password" [ref=e5]: "${quoted}"\n- text: ${value}`),
     ].join('\n')));
-    const gateway = await ToolGateway.create(client, { ...interactive, credentials: { standard_user: { password: value } } });
+    const gateway = await ToolGateway.create(client, { ...interactive, credentials: { standard_user: { password: value } }, signInPages: ['/search'] });
+    await gateway.call(call('browser_snapshot'));
     const outcome = await gateway.call(call('browser_type', { target: 'e5', text: '{{credential:standard_user.password}}' }));
 
     const text = textOf(outcome);
@@ -290,5 +295,210 @@ describe('ToolGateway interactive mode and credentials (Task Q2)', () => {
     expect(text).toContain('[ref=e5]: "[REDACTED]"');
     expect(text).toContain('- text: [REDACTED]');
     expect(pageUrls(text)).toEqual(['https://www.saucedemo.com/search?q=[REDACTED]&r=[REDACTED]']);
+  });
+});
+
+describe('ToolGateway browser boundary (Task T13, DEC-049)', () => {
+  const INTERACTIVE_TOOLS: Tool[] = [
+    ...SERVER_TOOLS,
+    { name: 'browser_type', description: 'Type', inputSchema: schema({ target: { type: 'string' }, text: { type: 'string' } }, ['target', 'text']) },
+    { name: 'browser_select_option', description: 'Select', inputSchema: schema({ target: { type: 'string' }, values: { type: 'array', items: { type: 'string' } } }, ['target', 'values']) },
+    { name: 'browser_press_key', description: 'Key', inputSchema: schema({ key: { type: 'string' } }, ['key']) },
+  ];
+  const PASSWORD = 'PASSWORD-SENTINEL-t13-4b8e';
+  const interactive = { ...options, mode: 'interactive' as const, credentials: { member: { password: PASSWORD } } };
+  /** A fake server that answers each call with the next scripted result; 'hang' never answers. */
+  function scripted(...results: Array<string | CallToolResult | 'hang'>) {
+    return {
+      listTools: vi.fn(async () => INTERACTIVE_TOOLS),
+      callTool: vi.fn(async () => {
+        const next = results.shift() ?? '';
+        if (next === 'hang') return new Promise<CallToolResult>(() => undefined);
+        return typeof next === 'string' ? ok(next) : next;
+      }),
+    };
+  }
+  const snapshotOf = (url: string, tree: string) => page(url, `### Snapshot\n\`\`\`yaml\n${tree}\n\`\`\``);
+  const typePassword = (target = 'e1') => call('browser_type', { target, text: '{{credential:member.password}}' });
+
+  describe('section rule', () => {
+    const RAW = [
+      'Text before the first section',
+      '### Result', 'result line',
+      '### Error', 'error line',
+      '### Ran Playwright code', "await page.getByRole('button', { name: 'Go' }).click();",
+      '### Open tabs', '- 0: (current) [Home](https://www.saucedemo.com/)', '- 1: [TABS-MARKER](https://evil.example/)',
+      '### Page', '- Page URL: https://www.saucedemo.com/', '- Page Title: Home',
+      '### Modal state', '- ["alert" dialog with message "DIALOG-MARKER"]: can be handled by browser_handle_dialog',
+      '### Snapshot', '```yaml', '- button "Go" [ref=e1]', '```',
+      '### Events', '- Downloading file EVENTS-MARKER.txt ...',
+      '### WebMCP tools', 'WEBMCP-MARKER',
+    ].join('\n');
+    const FILTERED = [
+      'Text before the first section',
+      '### Result', 'result line',
+      '### Error', 'error line',
+      '### Ran Playwright code', "await page.getByRole('button', { name: 'Go' }).click();",
+      '[other tabs withheld]',
+      '### Page', '- Page URL: https://www.saucedemo.com/', '- Page Title: Home',
+      '[a dialog is open; its text is withheld]',
+      '### Snapshot', '```yaml', '- button "Go" [ref=e1]', '```',
+    ].join('\n');
+
+    it('keeps result, error, code, page and snapshot; writes tabs and dialogs as one line; removes every other section', async () => {
+      const gateway = await ToolGateway.create(scripted(RAW, RAW), options);
+      const snap = await gateway.call(call('browser_snapshot'));
+      expect(snap.evidence?.text).toBe(FILTERED);
+      expect(textOf(snap)).toBe(`Evidence ID: ev-001\n${FILTERED}`);
+      expect(textOf(await gateway.call(call('browser_navigate_back')))).toBe(FILTERED);
+    });
+
+    it('filters an error result from the server too, and passes the gateway and client messages on unchanged', async () => {
+      const client = scripted({ content: [{ type: 'text', text: RAW }], isError: true });
+      client.callTool.mockImplementationOnce(async () => ({ content: [{ type: 'text', text: RAW }], isError: true }))
+        .mockImplementationOnce(async () => { throw new Error('client failed\n### Events\n- CLIENT-MARKER'); });
+      const gateway = await ToolGateway.create(client, options);
+      expect(textOf(await gateway.call(call('browser_snapshot')))).toBe(`Tool error: ${FILTERED}`);
+      expect(textOf(await gateway.call(call('browser_snapshot')))).toBe('Tool error: client failed\n### Events\n- CLIENT-MARKER');
+    });
+  });
+
+  describe('iframe rule', () => {
+    const TREE = [
+      '- list [ref=e1]:',
+      '  - listitem [ref=e2]:',
+      '    - iframe [ref=e3]:',
+      '      - heading "FRAME-MARKER-1" [ref=f1e1] [level=1]',
+      '      - textbox "Inside" [ref=f1e2]:',
+      '        - text: FRAME-MARKER-2',
+      '  - listitem [ref=e4]: After',
+      '- iframe [ref=e5]:',
+      '  - paragraph [ref=f2e1]: FRAME-MARKER-3',
+    ].join('\n');
+
+    it('replaces the content of every iframe, nested in a list or as the last item, with one line at its indentation', async () => {
+      const gateway = await ToolGateway.create(scripted(snapshotOf('https://www.saucedemo.com/', TREE)), options);
+      const snap = await gateway.call(call('browser_snapshot'));
+      expect(snap.evidence?.text).toBe(snapshotOf('https://www.saucedemo.com/', [
+        '- list [ref=e1]:',
+        '  - listitem [ref=e2]:',
+        '    - iframe [ref=e3]:',
+        '      [iframe content withheld]',
+        '  - listitem [ref=e4]: After',
+        '- iframe [ref=e5]:',
+        '  [iframe content withheld]',
+      ].join('\n')));
+      expect(textOf(snap)).not.toMatch(/FRAME-MARKER/);
+    });
+
+    it('accepts only references outside iframes as targets: not an iframe itself, nor its withheld content', async () => {
+      const client = scripted(snapshotOf('https://www.saucedemo.com/', TREE), page('https://www.saucedemo.com/'));
+      const gateway = await ToolGateway.create(client, interactive);
+      await gateway.call(call('browser_snapshot'));
+      for (const target of ['e3', 'e5', 'f1e2', 'f2e1']) {
+        expect(textOf(await gateway.call(call('browser_click', { target })))).toMatch(/target must be an element reference from the latest snapshot \(DEC-049\)/);
+      }
+      expect(client.callTool).toHaveBeenCalledOnce();
+      expect((await gateway.call(call('browser_click', { target: 'e4' }))).result.isError).toBeUndefined();
+    });
+  });
+
+  describe('target rule', () => {
+    it.each([
+      ['a CSS selector', call('browser_click', { target: '#login' })],
+      ['a css= selector', call('browser_type', { target: 'css=input', text: 'x' })],
+      ['a Playwright locator', call('browser_select_option', { target: "getByRole('combobox')", values: ['a'] })],
+      ['a locator into an iframe', call('browser_type', { target: "locator('iframe').contentFrame().getByRole('textbox')", text: 'x' })],
+      ['a guessed reference', call('browser_click', { target: 'e99' })],
+      ['a selector as a snapshot target', call('browser_snapshot', { target: 'iframe' })],
+    ])('refuses %s before the call reaches the server', async (_label, toolCall) => {
+      const client = scripted(snapshotOf('https://www.saucedemo.com/', '- button "Go" [ref=e1]'));
+      const gateway = await ToolGateway.create(client, interactive);
+      await gateway.call(call('browser_snapshot'));
+      const outcome = await gateway.call(toolCall);
+      expect(textOf(outcome)).toBe('Tool error: the target must be an element reference from the latest snapshot (DEC-049); take a snapshot and use a [ref=…] from it');
+      expect(client.callTool).toHaveBeenCalledOnce();
+    });
+
+    it('accepts an f1e2 reference from the latest snapshot and refuses one from an older snapshot', async () => {
+      const client = scripted(
+        snapshotOf('https://www.saucedemo.com/', '- button "Go" [ref=e1]'),
+        snapshotOf('https://www.saucedemo.com/next', '- button "Next" [ref=f1e2]\n- text: see [ref=e1]'),
+        page('https://www.saucedemo.com/next'),
+        snapshotOf('https://www.saucedemo.com/next', '- button "Next" [ref=f1e2]'),
+      );
+      const gateway = await ToolGateway.create(client, interactive);
+      await gateway.call(call('browser_snapshot'));
+      await gateway.call(call('browser_snapshot'));
+      expect(textOf(await gateway.call(call('browser_click', { target: 'e1' })))).toMatch(/latest snapshot \(DEC-049\)/);
+      expect((await gateway.call(call('browser_click', { target: 'f1e2' }))).result.isError).toBeUndefined();
+      expect((await gateway.call(call('browser_snapshot', { target: 'f1e2' }))).result.isError).toBeUndefined();
+      expect(client.callTool).toHaveBeenCalledTimes(4);
+    });
+  });
+
+  describe('credential placeholders only on sign-in pages', () => {
+    const SIGN_IN = /^Tool error: credential placeholders are typed only on a sign-in page \(DEC-049\): /;
+
+    it('refuses before any page address is known', async () => {
+      const client = scripted('### Snapshot\n- textbox "Password" [ref=e1]');
+      const gateway = await ToolGateway.create(client, interactive);
+      await gateway.call(call('browser_snapshot'));
+      const outcome = await gateway.call(typePassword());
+      expect(textOf(outcome)).toMatch(SIGN_IN);
+      expect(textOf(outcome)).toMatch(/the current page address is unknown/);
+      expect(client.callTool).toHaveBeenCalledOnce();
+    });
+
+    it('refuses on a page that is not a sign-in page, and still types plain text there', async () => {
+      const client = scripted(snapshotOf('https://www.saucedemo.com/inventory.html', '- textbox "Search" [ref=e1]'), page('https://www.saucedemo.com/inventory.html'));
+      const gateway = await ToolGateway.create(client, interactive);
+      await gateway.call(call('browser_snapshot'));
+      expect(textOf(await gateway.call(typePassword()))).toMatch(new RegExp(`${SIGN_IN.source}https://www\\.saucedemo\\.com/inventory\\.html is not a sign-in page$`));
+      expect((await gateway.call(call('browser_type', { target: 'e1', text: 'socks' }))).result.isError).toBeUndefined();
+      expect(client.callTool).toHaveBeenCalledTimes(2);
+      expect(JSON.stringify(client.callTool.mock.calls)).not.toContain(PASSWORD);
+    });
+
+    it('accepts on baseUrl (the default) and on a configured path, whatever the query', async () => {
+      const onBase = scripted(snapshotOf('https://www.saucedemo.com/', '- textbox "Password" [ref=e1]'), page('https://www.saucedemo.com/'));
+      const base = await ToolGateway.create(onBase, interactive);
+      await base.call(call('browser_snapshot'));
+      expect((await base.call(typePassword())).result.isError).toBeUndefined();
+      expect(onBase.callTool).toHaveBeenLastCalledWith('browser_type', { target: 'e1', text: PASSWORD }, expect.anything());
+
+      const onPath = scripted(snapshotOf('https://www.saucedemo.com/login?next=/cart', '- textbox "Password" [ref=e1]'), page('https://www.saucedemo.com/login'));
+      const path = await ToolGateway.create(onPath, { ...interactive, signInPages: ['/login'] });
+      await path.call(call('browser_snapshot'));
+      expect((await path.call(typePassword())).result.isError).toBeUndefined();
+      expect(onPath.callTool).toHaveBeenLastCalledWith('browser_type', { target: 'e1', text: PASSWORD }, expect.anything());
+    });
+
+    it('refuses again after a timed-out call, and accepts again after the next snapshot', async () => {
+      const signIn = snapshotOf('https://www.saucedemo.com/', '- textbox "Password" [ref=e1]');
+      const client = scripted(signIn, 'hang', signIn, '');
+      const gateway = await ToolGateway.create(client, { ...interactive, callTimeoutMs: 50 });
+      await gateway.call(call('browser_snapshot'));
+      expect(textOf(await gateway.call(call('browser_click', { target: 'e1' })))).toBe('Tool error: timed out after 50 ms');
+      const refused = await gateway.call(typePassword());
+      expect(textOf(refused)).toMatch(SIGN_IN);
+      expect(textOf(refused)).toMatch(/the current page address is unknown/);
+      expect(client.callTool).toHaveBeenCalledTimes(2);
+      await gateway.call(call('browser_snapshot'));
+      expect((await gateway.call(typePassword())).result.isError).toBeUndefined();
+      expect(client.callTool).toHaveBeenCalledTimes(4);
+    });
+  });
+
+  it('redacts the YAML single-quoted key and double-quoted (\\xNN) forms of a value with a control character and a quote', async () => {
+    const value = "x'y\u0001z\u0085"; // a quote, U+0001 and U+0085
+    const singleQuoted = String.raw`x''y\u0001z` + '\u0085'; // JSON body with ' doubled
+    const doubleQuoted = String.raw`x'y\x01z\x85`; // \xNN in lower-case hex
+    const client = scripted(snapshotOf('https://www.saucedemo.com/', `- 'textbox ${singleQuoted}' [ref=e1]\n- textbox "Password" [ref=e2]: "${doubleQuoted}"`));
+    const gateway = await ToolGateway.create(client, { ...interactive, credentials: { member: { password: value } } });
+    const snap = await gateway.call(call('browser_snapshot'));
+    for (const form of [value, singleQuoted, doubleQuoted]) expect(JSON.stringify(snap)).not.toContain(JSON.stringify(form).slice(1, -1));
+    expect(snap.evidence?.text).toContain("- 'textbox [REDACTED]' [ref=e1]");
+    expect(snap.evidence?.text).toContain('[ref=e2]: "[REDACTED]"');
   });
 });

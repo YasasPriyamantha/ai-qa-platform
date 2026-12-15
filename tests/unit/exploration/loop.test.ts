@@ -122,6 +122,7 @@ describe('runExploration', () => {
       allowedDomains: ['example.com'],
       maxToolCalls: overrides.maxToolCalls ?? 10,
       callTimeoutMs: 5_000,
+      signInPages: ['https://example.com/'],
       ...overrides.gatewayOptions,
     });
     const { adapter, bodies } = fakeOpenAI(script, overrides.delayMs);
@@ -356,15 +357,16 @@ describe('runExploration', () => {
     const SENTINEL = 'CREDENTIAL-SENTINEL-q2-55e1';
     const { result, bodies, mcp } = await explore([
       [call('c1', 'browser_navigate', { url: 'https://example.com/' })],
-      [call('c2', 'browser_type', { target: 'e2', text: '{{credential:standard_user.password}}' })],
-      [call('c3', 'browser_snapshot')],
+      [call('c2', 'browser_snapshot')],
+      [call('c3', 'browser_type', { target: 'e2', text: '{{credential:standard_user.password}}' })],
+      [call('c4', 'browser_snapshot')],
       answer({ pages: [], blockers: [] }),
     ], { gatewayOptions: { mode: 'interactive', credentials: { standard_user: { password: SENTINEL } } } });
 
     expect(mcp.callTool).toHaveBeenCalledWith('browser_type', { target: 'e2', text: SENTINEL }, expect.anything());
-    expect(result.toolLog[1]).toMatchObject({ tool: 'browser_type', arguments: { text: '{{credential:standard_user.password}}' }, error: false });
-    expect(result.evidence[0].text).toContain('textbox "Password" [ref=e2]: [REDACTED]');
-    expect(outputs(bodies[2]).join('\n')).toContain("fill('[REDACTED]')");
+    expect(result.toolLog[2]).toMatchObject({ tool: 'browser_type', arguments: { text: '{{credential:standard_user.password}}' }, error: false });
+    expect(result.evidence[1].text).toContain('textbox "Password" [ref=e2]: [REDACTED]');
+    expect(outputs(bodies[3]).join('\n')).toContain("fill('[REDACTED]')");
     for (const body of bodies) expect(JSON.stringify(body)).not.toContain(SENTINEL);
     expect(JSON.stringify(result)).not.toContain(SENTINEL);
 
@@ -375,10 +377,19 @@ describe('runExploration', () => {
       providerId: 'openai', modelId: 'gpt-6-luna', startedAt: new Date().toISOString(), limits,
     }, result);
     const files = readdirSync(workspace, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
-    expect(files.length).toBe(2); // observations.json and evidence/ev-001.txt
+    expect(files.length).toBe(3); // observations.json, evidence/ev-001.txt and evidence/ev-002.txt
     for (const file of files) expect(readFileSync(join(file.parentPath, file.name), 'utf-8')).not.toContain(SENTINEL);
     expect(JSON.parse(readFileSync(join(workspace, 'observations', 'exp-test', 'observations.json'), 'utf-8')))
       .toMatchObject({ schemaVersion: 2, requirementIds: ['REQ-001'] });
+  });
+
+  it('requirement-guided with placeholders: the first message names the sign-in pages (Task T13, DEC-049)', async () => {
+    const requirements = [{ requirementId: 'REQ-001', title: 'Login', description: 'A user logs in.', expectedResult: 'Shown.' }];
+    const signInPages = ['/login', 'https://example.com/sso'];
+    const { bodies } = await explore([answer({ pages: [], blockers: [] })], { requirements, signInPages, credentialPlaceholders: ['{{credential:user.password}}'] });
+    expect(JSON.stringify(inputOf(bodies[0])[0])).toContain('Type them only on these sign-in pages: /login, https://example.com/sso');
+    const none = await explore([answer({ pages: [], blockers: [] })], { requirements, signInPages, credentialPlaceholders: [] });
+    expect(JSON.stringify(inputOf(none.bodies[0])[0])).not.toContain('sign-in pages');
   });
 
   it('without requirements the read-only goal is unchanged', async () => {

@@ -99,6 +99,8 @@ export type ExplorationMode = 'read-only' | 'interactive';
 export interface ExplorationSettings {
   /** Default `read-only`. */
   mode: ExplorationMode;
+  /** Extra hosts the exploration browser may load scripts, styles and API calls from (DEC-049); not for navigation. */
+  requestHosts?: string[];
 }
 
 /**
@@ -133,6 +135,9 @@ export interface Phase2ProjectConfig extends ExecutionConfig {
 
   /** Exploration settings (Task Q2); absent means read-only. */
   exploration?: ExplorationSettings;
+
+  /** Where role credentials may be typed: paths or full addresses (DEC-049); absent means baseUrl. */
+  signInPages?: string[];
 }
 
 /**
@@ -151,6 +156,9 @@ export interface ResolvedPhase2Config extends ResolvedConfig {
 
   /** Exploration settings if defined */
   exploration?: ExplorationSettings;
+
+  /** Sign-in pages if defined (DEC-049) */
+  signInPages?: string[];
 }
 
 // Re-export Phase 1 types for convenience

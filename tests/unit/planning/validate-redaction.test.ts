@@ -93,6 +93,30 @@ describe('validate: credential redaction (Task S2)', () => {
     expect(logs).not.toContain(PASSWORD);
   });
 
+  it('redacts the YAML single-quoted key and double-quoted (\\xNN) forms of a value with a control character and a quote (Task T13)', async () => {
+    const value = "x'y\u0001z\u0085"; // a quote, U+0001 and U+0085
+    const singleQuoted = String.raw`x''y\u0001z` + '\u0085'; // JSON body with ' doubled
+    const doubleQuoted = String.raw`x'y\x01z\x85`; // \xNN in lower-case hex
+    vi.stubEnv('DEMO_S2_TEST_PASSWORD', value);
+    vi.mocked(checkTargetReachable).mockResolvedValue(null);
+    vi.mocked(runPlaywrightTests).mockResolvedValue({ runId: 'run-1', runDirectory: join(root, 'run-1'), processResult: {} } as never);
+    vi.mocked(reconcileRunResult).mockReturnValue({
+      runStatus: 'failed', primaryMessage: 'Tests failed',
+      parsedReport: { tests: [{ file: 'tests/candidates/SCN-0001.spec.ts', status: 'failed', error: `Error: expected - 'textbox ${singleQuoted}' to have value "${doubleQuoted}"` }] },
+    } as never);
+
+    expect(await executeValidateCommand({ configPath, planId: 'plan-s2', rootDir: root })).toBe(1);
+
+    const reason = `failed in 3 of 3 executions: Error: expected - 'textbox ***' to have value "***"`;
+    const plan = readFileSync(planPath, 'utf-8');
+    expect(JSON.parse(plan).scenarios[0].validation.reason).toBe(reason);
+    expect(logs).toContain(reason);
+    for (const text of [logs, plan]) {
+      for (const form of [value, singleQuoted, doubleQuoted]) expect(text).not.toContain(form);
+      expect(text).not.toContain(JSON.stringify(singleQuoted).slice(1, -1));
+    }
+  });
+
   it('prints and stores a "could not start" error without the credential or its URL-encoded form (Task T9a)', async () => {
     const encoded = encodeURIComponent(PASSWORD);
     vi.mocked(checkTargetReachable).mockResolvedValue(null);

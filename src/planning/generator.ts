@@ -8,6 +8,7 @@
  * a literal value is not in its requirements' text, a credential placeholder is
  * unknown, the code contains a forbidden pattern, or the TypeScript check fails.
  * Only files that pass are written; `tests/approved/` is never written.
+ * Every file gets the browser-boundary guard, and credentials are typed only on sign-in pages (T13, DEC-049).
  */
 
 import { spawnSync } from 'node:child_process';
@@ -18,6 +19,7 @@ import { cleanupTempFile, generateTempPath } from '../documents/atomic-fs.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
 import { validateBaseUrl } from '../projects/loader.js';
 import { PROJECT_DIRECTORIES, type ResolvedPhase2Config } from '../projects/index.js';
+import { signInPagesOf } from '../projects/sign-in-pages.js';
 import type { RequirementWithHistory } from '../requirements/index.js';
 import { normalise } from './planner.js';
 import { candidateFileOf, loadPlan, savePlan } from './plan-store.js';
@@ -39,6 +41,78 @@ function urlError(url: string, allowedDomains: readonly string[]): string | null
   } catch (err) {
     return (err as Error).message.replace(/^baseUrl: /, '');
   }
+}
+
+/**
+ * The import line, the browser-boundary guard and, for a file that types credentials, the credential()
+ * helper with the sign-in rule of src/projects/sign-in-pages.ts (DEC-049). Keep the two rules in step.
+ */
+export function boundaryLines(config: Pick<ResolvedPhase2Config, 'allowedDomains' | 'baseUrl' | 'signInPages'>, usesCredential: boolean): string[] {
+  const list = (items: readonly string[]) => `[${items.map(str).join(', ')}]`;
+  return [
+    `import { test, expect, ${usesCredential ? 'type Page, ' : ''}type Request } from '@playwright/test';`,
+    '',
+    "// Browser boundary (DEC-049): every page stays on the project's allowed hosts.",
+    `const ALLOWED_HOSTS = ${list(config.allowedDomains.map((host) => host.toLowerCase()))};`,
+    'let leftAllowedHosts: string | undefined;',
+    'function onAllowedHost(address: string): boolean {',
+    '  const url = new URL(address);',
+    "  if (url.protocol === 'about:') return true;",
+    "  return ALLOWED_HOSTS.includes(url.hostname) && (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === 'localhost'));",
+    '}',
+    'function isPageNavigation(request: Request): boolean {',
+    '  if (!request.isNavigationRequest()) return false;',
+    "  // A pop-up's first request has no frame yet.",
+    '  try { return request.frame().parentFrame() === null; } catch { return true; }',
+    '}',
+    'test.beforeEach(async ({ page }) => {',
+    '  leftAllowedHosts = undefined;',
+    "  page.context().on('request', (request) => {",
+    '    if (isPageNavigation(request) && !onAllowedHost(request.url())) leftAllowedHosts ??= request.url();',
+    '  });',
+    "  await page.context().route('**/*', async (route) => {",
+    '    const request = route.request();',
+    '    if (!isPageNavigation(request)) return route.fallback();',
+    "    if (!onAllowedHost(request.url())) return route.abort('blockedbyclient');",
+    "    if (request.method() === 'GET') return route.fallback();",
+    '    // Routing does not see redirects, and a 307 or 308 after a form post sends its body again: check the answer first.',
+    '    const response = await route.fetch({ maxRedirects: 0 });',
+    "    const location = response.headers()['location'];",
+    "    const next = location ? new URL(location, request.url()).href : '';",
+    '    if (next && !onAllowedHost(next)) {',
+    '      leftAllowedHosts ??= next;',
+    "      return route.abort('blockedbyclient');",
+    '    }',
+    '    return route.fulfill({ response });',
+    '  });',
+    '});',
+    'test.afterEach(() => {',
+    '  if (leftAllowedHosts) throw new Error(`A page left the allowed hosts: ${leftAllowedHosts}`);',
+    '});',
+    '',
+    ...(usesCredential ? [
+      `const SIGN_IN_PAGES = ${list(signInPagesOf(config))};`,
+      '/** The sign-in rule of the platform (DEC-049): a path entry resolves on the host of the page; scheme, port and query are ignored. */',
+      'function isSignInPage(address: string): boolean {',
+      '  const url = new URL(address);',
+      "  if (url.protocol === 'about:' || !onAllowedHost(address)) return false;",
+      "  const path = (u: URL) => u.pathname.replace(/\\/+$/, '');",
+      '  return SIGN_IN_PAGES.some((entry) => {',
+      '    const page = new URL(entry, url);',
+      "    return page.hostname === url.hostname && path(page) === path(url) && (page.hash === '' || page.hash === url.hash);",
+      '  });',
+      '}',
+      '',
+      '/** A role credential from the environment, typed only on a sign-in page while every page stayed on the allowed hosts. */',
+      'function credential(page: Page, name: string, value: string | undefined): string {',
+      '  if (!value) throw new Error(`Environment variable ${name} is not set`);',
+      '  if (leftAllowedHosts) throw new Error(`Credential ${name} refused on ${page.url()}: a page left the allowed hosts (${leftAllowedHosts})`);',
+      '  if (!isSignInPage(page.url())) throw new Error(`Credential ${name} refused: ${page.url()} is not a sign-in page`);',
+      '  return value;',
+      '}',
+      '',
+    ] : []),
+  ];
 }
 
 export interface GenerateContext {
@@ -68,7 +142,7 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
       const variable = roles.find((r) => r.roleId === match[1])?.credentials[match[2]];
       if (!variable || !/^[A-Za-z_]\w*$/.test(variable)) reasons.push(`step ${n}: unknown credential ${value}`);
       usesCredential = true;
-      return `credential(${str(variable ?? '')}, process.env.${variable})`;
+      return `credential(page, ${str(variable ?? '')}, process.env.${variable})`;
     }
     if (value.includes('{{credential:')) reasons.push(`step ${n}: credential placeholder mixed with other text`);
     else if (!requirementText.some((t) => t.includes(normalise(value)))) reasons.push(`step ${n}: value "${value}" is not in the text of ${s.requirementIds.join(', ')}`);
@@ -131,16 +205,7 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     `// Plan: ${set.planId}`,
     normalise(`// Explorations: ${set.explorationIds.join(', ')}`),
     '',
-    "import { test, expect } from '@playwright/test';",
-    '',
-    ...(usesCredential ? [
-      '/** A role credential from the environment; fails clearly when it is not set. */',
-      'function credential(name: string, value: string | undefined): string {',
-      '  if (!value) throw new Error(`Environment variable ${name} is not set`);',
-      '  return value;',
-      '}',
-      '',
-    ] : []),
+    ...boundaryLines(ctx.config, usesCredential),
     `test(${str(`${s.scenarioId}: ${s.title}`)}, async ({ page }) => {`,
     ...s.expectedResults.map((e) => `  ${normalise(`// Expected (${e.requirementId}): ${e.quote}`)}`),
     ...lines.map((l) => `  ${l}`),
@@ -150,19 +215,30 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
   return { code };
 }
 
-const FORBIDDEN: ReadonlyArray<[RegExp, string]> = [
-  [/ref=/, 'MCP reference (ref=)'],
+const FORBIDDEN_CODE: ReadonlyArray<[RegExp, string]> = [
   [/\.locator\(|\$\$?\(|\b(?:css|xpath)=/, 'CSS or XPath selector'],
   [/nth\(/, 'nth('],
   [/waitForTimeout/, 'waitForTimeout'],
   [/test\.only/, 'test.only'],
 ];
 
-/** Forbidden patterns in rendered code (criterion 3). */
-function forbiddenPatterns(code: string, ctx: GenerateContext): string[] {
-  const reasons = FORBIDDEN.filter(([re]) => re.test(code)).map(([, name]) => `forbidden pattern: ${name}`);
-  for (const [variable, value] of ctx.credentialValues) if (value !== '' && code.includes(value)) reasons.push(`forbidden pattern: literal value of credential ${variable}`);
-  for (const url of code.match(/https?:\/\/[^\s'"`)<>]+/g) ?? []) {
+/** Forbidden code, checked line by line outside whole-line comments and single-quoted strings (str() writes no line break) (DEC-049). */
+export function forbiddenCode(code: string): string[] {
+  const lines = code.split('\n').filter((l) => !l.trimStart().startsWith('//')).map((l) => l.replace(/'(?:[^'\\]|\\.)*'/g, "''"));
+  return FORBIDDEN_CODE.filter(([re]) => lines.some((l) => re.test(l))).map(([, name]) => `forbidden pattern: ${name}`);
+}
+
+/** Forbidden code; MCP references and off-domain addresses in the unescaped plan strings; literal credentials in both (DEC-049). */
+function forbiddenPatterns(code: string, s: TestScenario, set: ScenarioSet, ctx: GenerateContext): string[] {
+  const data = [s.scenarioId, s.title, set.planId, ...set.explorationIds, ...s.requirementIds,
+    ...s.steps.flatMap((step) => [step.value ?? '', step.target?.role ?? '', step.target?.name ?? '']),
+    ...s.expectedResults.flatMap((e) => [e.requirementId, e.quote])];
+  const reasons = forbiddenCode(code);
+  if (data.some((d) => d.includes('ref='))) reasons.push('forbidden pattern: MCP reference (ref=)');
+  for (const [variable, value] of ctx.credentialValues) {
+    if (value !== '' && [code, ...data].some((t) => t.includes(value))) reasons.push(`forbidden pattern: literal value of credential ${variable}`);
+  }
+  for (const url of new Set(data.flatMap((d) => d.match(/https?:\/\/[^\s'"`)<>]+/g) ?? []))) {
     const error = urlError(url, ctx.config.allowedDomains);
     if (error) reasons.push(`forbidden pattern: absolute URL ${url} (${error})`);
   }
@@ -249,7 +325,7 @@ export function generateCandidates(planId: string, ctx: GenerateContext, replace
     const rendered = existsSync(join(candidatesDir, name)) && !replace
       ? { reasons: [`${PROJECT_DIRECTORIES.TESTS_CANDIDATES}/${name} exists; use --replace to overwrite it`] }
       : renderScenario(s, set, ctx);
-    const reasons = 'code' in rendered ? forbiddenPatterns(rendered.code, ctx) : rendered.reasons;
+    const reasons = 'code' in rendered ? forbiddenPatterns(rendered.code, s, set, ctx) : rendered.reasons;
     if (reasons.length === 0 && staged.size >= MAX_FILES) reasons.push(`file limit of ${MAX_FILES} per run reached`);
     if (reasons.length > 0 || !('code' in rendered)) skipped.push({ scenarioId: s.scenarioId, reasons });
     else staged.set(name, rendered.code);
