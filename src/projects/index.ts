@@ -60,11 +60,9 @@ export {
   loadPhase2ProjectConfig,
   validatePhase2Fields,
   looksLikeSecret,
-  isValidEnvVarName,
   validateEnvVarName,
   validateRoleIdFormat,
   checkCredentialPresence,
-  checkRoleCredentialPresence,
   isAiProviderCredential,
   isBuiltInProviderKey,
   ROLE_ID_PATTERN,
@@ -83,8 +81,6 @@ export {
   PROJECT_DIRECTORIES,
   PROJECT_FILES,
   getProjectStoragePaths,
-  getDocumentSnapshotPath,
-  getRelativeSnapshotPath,
   getProposalPath,
 } from './storage.js';
 
@@ -97,7 +93,6 @@ export {
   projectExists,
   validateProjectId,
   isPathContained,
-  resolveProjectPath,
   getDefaultProjectDataRoot,
   ProjectServiceError,
   PROJECT_ID_PATTERN,

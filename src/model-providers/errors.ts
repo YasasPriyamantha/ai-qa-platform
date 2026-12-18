@@ -235,27 +235,6 @@ export interface MalformedResponseError extends ProviderError {
 }
 
 /**
- * Type guard for RateLimitError.
- */
-export function isRateLimitError(error: ProviderError): error is RateLimitError {
-  return error.code === 'RATE_LIMITED';
-}
-
-/**
- * Type guard for QuotaError.
- */
-export function isQuotaError(error: ProviderError): error is QuotaError {
-  return error.code === 'QUOTA_EXCEEDED' || error.code === 'BILLING_ERROR';
-}
-
-/**
- * Type guard for ContextLengthError.
- */
-export function isContextLengthError(error: ProviderError): error is ContextLengthError {
-  return error.code === 'CONTEXT_LENGTH_EXCEEDED' || error.code === 'MAX_TOKENS_EXCEEDED';
-}
-
-/**
  * Type guard for MalformedResponseError.
  */
 export function isMalformedResponseError(
@@ -269,13 +248,6 @@ export function isMalformedResponseError(
 }
 
 /**
- * Check if an error is definitely not retryable.
- */
-export function isDefinitelyNotRetryable(error: ProviderError): boolean {
-  return error.retrySafety === 'not_retryable';
-}
-
-/**
  * Check if an error is definitely safe to retry.
  */
 export function isDefinitelySafeToRetry(error: ProviderError): boolean {
@@ -283,31 +255,10 @@ export function isDefinitelySafeToRetry(error: ProviderError): boolean {
 }
 
 /**
- * Check if an error has ambiguous retry safety (request may have been accepted).
- */
-export function hasAmbiguousRetrySafety(error: ProviderError): boolean {
-  return error.retrySafety === 'retryable_ambiguous' || error.retrySafety === 'unknown';
-}
-
-/**
  * Check if an error requires a delay before retry (rate limit).
  */
 export function requiresRetryDelay(error: ProviderError): boolean {
   return error.retrySafety === 'retryable_with_delay';
-}
-
-/**
- * @deprecated Use isDefinitelyNotRetryable instead. Kept for compatibility.
- */
-export function isRetryable(error: ProviderError): boolean {
-  return error.retrySafety !== 'not_retryable';
-}
-
-/**
- * @deprecated Use requiresRetryDelay instead. Kept for compatibility.
- */
-export function requiresBackoff(error: ProviderError): boolean {
-  return error.retrySafety === 'retryable_with_delay' || error.retrySafety === 'retryable_ambiguous';
 }
 
 /**
@@ -646,29 +597,3 @@ export const ProviderErrors = {
     }
   },
 };
-
-/**
- * ProviderException class for throwing provider errors.
- */
-export class ProviderException extends Error {
-  readonly providerError: ProviderError;
-
-  constructor(error: ProviderError) {
-    super(error.message);
-    this.name = 'ProviderException';
-    this.providerError = error;
-
-    // Maintain proper stack trace
-    if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, ProviderException);
-    }
-  }
-
-  get code(): ProviderErrorCode {
-    return this.providerError.code;
-  }
-
-  get isRetryable(): boolean {
-    return isRetryable(this.providerError);
-  }
-}

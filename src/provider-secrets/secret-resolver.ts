@@ -37,9 +37,9 @@ import { SecureSecretStore, hideEnvValues } from './secure-store.js';
  * @returns Full resolution context
  */
 export function createSecretResolutionContext(options: {
-  envFilePath?: string;
-  providerConfigPath?: string;
-} = {}): SecretResolutionContext {
+  envFilePath: string;
+  providerConfigPath: string;
+}): SecretResolutionContext {
   const warnings: string[] = [];
 
   // Load provider configuration (tracked file)

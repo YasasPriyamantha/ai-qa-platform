@@ -110,36 +110,6 @@ export function getProjectStoragePaths(projectWorkspace: string): ProjectStorage
 }
 
 /**
- * Compute the snapshot path for a document.
- *
- * @param documentSourcesDir - Absolute path to document sources directory
- * @param contentHash - SHA-256 hash of document content
- * @param extension - File extension including dot (e.g., ".md")
- * @returns Absolute path to the snapshot file
- */
-export function getDocumentSnapshotPath(
-  documentSourcesDir: string,
-  contentHash: string,
-  extension: string
-): string {
-  return join(documentSourcesDir, `${contentHash}${extension}`);
-}
-
-/**
- * Compute the relative snapshot path for storage in DocumentRecord.
- *
- * @param contentHash - SHA-256 hash of document content
- * @param extension - File extension including dot (e.g., ".md")
- * @returns Relative path for storage (e.g., "sources/abc123.md")
- */
-export function getRelativeSnapshotPath(
-  contentHash: string,
-  extension: string
-): string {
-  return `${PROJECT_DIRECTORIES.DOCUMENT_SOURCES}/${contentHash}${extension}`;
-}
-
-/**
  * Compute the proposal file path.
  *
  * @param proposalsDir - Absolute path to proposals directory

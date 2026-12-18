@@ -11,11 +11,6 @@
  * - Content supports text and allows extension for images
  */
 
-/**
- * Message roles in a conversation.
- */
-export type MessageRole = 'system' | 'user' | 'assistant' | 'tool';
-
 // ============================================================================
 // Content Types
 // ============================================================================
@@ -290,116 +285,6 @@ export interface CacheControlHint {
 // ============================================================================
 
 /**
- * Type guard for SystemMessage.
- */
-export function isSystemMessage(msg: ConversationMessage): msg is SystemMessage {
-  return msg.role === 'system';
-}
-
-/**
- * Type guard for UserMessage.
- */
-export function isUserMessage(msg: ConversationMessage): msg is UserMessage {
-  return msg.role === 'user';
-}
-
-/**
- * Type guard for AssistantMessage.
- */
-export function isAssistantMessage(msg: ConversationMessage): msg is AssistantMessage {
-  return msg.role === 'assistant';
-}
-
-/**
- * Type guard for ToolResultMessage.
- */
-export function isToolResultMessage(msg: ConversationMessage): msg is ToolResultMessage {
-  return msg.role === 'tool';
-}
-
-/**
- * Extract tool calls from an assistant message.
- */
-export function extractToolCalls(msg: AssistantMessage): ToolCall[] {
-  // Check explicit toolCalls field first
-  if (msg.toolCalls && msg.toolCalls.length > 0) {
-    return [...msg.toolCalls];
-  }
-
-  // Extract from content blocks
-  if (typeof msg.content === 'string') {
-    return [];
-  }
-
-  const toolCalls: ToolCall[] = [];
-  for (const item of msg.content) {
-    if (item.type === 'tool_call') {
-      toolCalls.push(item.toolCall);
-    }
-  }
-  return toolCalls;
-}
-
-/**
- * Check if an assistant message requests tool calls.
- */
-export function hasToolCalls(msg: AssistantMessage): boolean {
-  if (msg.toolCalls && msg.toolCalls.length > 0) {
-    return true;
-  }
-
-  if (typeof msg.content === 'string') {
-    return false;
-  }
-
-  return msg.content.some((item) => item.type === 'tool_call');
-}
-
-/**
- * Get text content from an assistant message.
- */
-export function getAssistantText(msg: AssistantMessage): string {
-  if (typeof msg.content === 'string') {
-    return msg.content;
-  }
-
-  const textParts: string[] = [];
-  for (const item of msg.content) {
-    if (item.type === 'text') {
-      textParts.push(item.text);
-    }
-  }
-  return textParts.join('');
-}
-
-/**
- * Check if an assistant message contains a refusal.
- */
-export function hasRefusal(msg: AssistantMessage): boolean {
-  if (typeof msg.content === 'string') {
-    return false;
-  }
-
-  return msg.content.some((item) => item.type === 'refusal');
-}
-
-/**
- * Get refusal reason from an assistant message.
- */
-export function getRefusalReason(msg: AssistantMessage): string | undefined {
-  if (typeof msg.content === 'string') {
-    return undefined;
-  }
-
-  for (const item of msg.content) {
-    if (item.type === 'refusal') {
-      return item.refusal;
-    }
-  }
-  return undefined;
-}
-
-/**
  * Create a simple text user message.
  */
 export function userMessage(text: string, name?: string): UserMessage {
@@ -407,27 +292,6 @@ export function userMessage(text: string, name?: string): UserMessage {
     role: 'user',
     content: text,
     ...(name ? { name } : {}),
-  };
-}
-
-/**
- * Create a system message.
- */
-export function systemMessage(content: string, name?: string): SystemMessage {
-  return {
-    role: 'system',
-    content,
-    ...(name ? { name } : {}),
-  };
-}
-
-/**
- * Create a simple text assistant message.
- */
-export function assistantTextMessage(text: string): AssistantMessage {
-  return {
-    role: 'assistant',
-    content: text,
   };
 }
 
@@ -446,29 +310,5 @@ export function toolResultMessage(
     toolName,
     content,
     ...(isError !== undefined ? { isError } : {}),
-  };
-}
-
-/**
- * Create an assistant message with tool calls.
- */
-export function assistantToolCallMessage(
-  toolCalls: readonly ToolCall[],
-  text?: string
-): AssistantMessage {
-  const content: AssistantContentItem[] = [];
-
-  if (text) {
-    content.push({ type: 'text', text });
-  }
-
-  for (const toolCall of toolCalls) {
-    content.push({ type: 'tool_call', toolCall });
-  }
-
-  return {
-    role: 'assistant',
-    content,
-    toolCalls,
   };
 }

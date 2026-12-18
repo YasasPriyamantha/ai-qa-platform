@@ -53,13 +53,6 @@ export function isKnownUsage(value: UsageValue): value is KnownUsageValue {
 }
 
 /**
- * Type guard for unknown usage value.
- */
-export function isUnknownUsage(value: UsageValue): value is UnknownUsageValue {
-  return value.known === false;
-}
-
-/**
  * Create a known usage value.
  */
 export function knownUsage(value: number): KnownUsageValue {
@@ -367,26 +360,4 @@ export function reconcileReservation(
  */
 export function getUsageValueOrUndefined(value: UsageValue): number | undefined {
   return isKnownUsage(value) ? value.value : undefined;
-}
-
-/**
- * Safely add two usage values.
- * Returns unknown if either input is unknown.
- */
-export function addUsageValues(a: UsageValue, b: UsageValue): UsageValue {
-  if (isKnownUsage(a) && isKnownUsage(b)) {
-    return knownUsage(a.value + b.value);
-  }
-  return unknownUsage('not_reported');
-}
-
-/**
- * Check if observed usage has all required fields known.
- */
-export function hasCompleteUsage(observed: ObservedUsage): boolean {
-  return (
-    isKnownUsage(observed.inputTokens) &&
-    isKnownUsage(observed.outputTokens) &&
-    isKnownUsage(observed.totalTokens)
-  );
 }

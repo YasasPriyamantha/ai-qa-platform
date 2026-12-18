@@ -42,7 +42,6 @@ export {
 
 // Environment file parsing
 export {
-  DEFAULT_ENV_PATH,
   AI_ENABLED_VAR,
   parseEnvFile,
   isAiEnabled,
@@ -53,7 +52,6 @@ export {
 
 // Provider configuration loading
 export {
-  DEFAULT_PROVIDERS_CONFIG_PATH,
   ProviderConfigError,
   loadProvidersConfig,
   findProvider,
@@ -76,6 +74,4 @@ export {
   type ChildEnvFilterOptions,
   createFilteredChildEnv,
   createFilteredChildEnvFromContext,
-  getFilteredVariableNames,
-  checkPreservedWindowsVariables,
 } from './child-env-filter.js';

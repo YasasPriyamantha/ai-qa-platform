@@ -124,7 +124,7 @@ Examples:
 
 ### 3.3 Credential presence checking
 
-The platform provides explicit credential presence checking via `checkCredentialPresence()` and `checkRoleCredentialPresence()`. These functions:
+The platform provides explicit credential presence checking via `checkCredentialPresence()`. This function:
 
 - Report missing variable **names** only, never values
 - Do not throw on missing credentials

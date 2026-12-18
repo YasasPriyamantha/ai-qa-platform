@@ -16,7 +16,6 @@
  * See REQUIREMENTS_AUTHORING_CONVENTION.md for the authoritative grammar.
  */
 
-import { readFileSync } from 'node:fs';
 import { REQUIREMENT_ID_PATTERN } from './validation.js';
 import type {
   Requirement,
@@ -26,7 +25,6 @@ import type {
   UnresolvedMarker,
   SourceReference,
 } from './types.js';
-import { resolveDocumentSnapshotPath } from '../projects/storage.js';
 
 // ============================================================================
 // Types
@@ -394,51 +392,6 @@ function detectMalformedRequirementHeading(line: string, lineNum: number): Parse
 // ============================================================================
 // Parser Implementation
 // ============================================================================
-
-/**
- * Parse a structured Markdown requirement document.
- *
- * This is the main entry point. It reads the snapshot file using the
- * provided context and parses all requirement sections.
- *
- * @param context - Parse context with document identity
- * @returns Parse result with requirements and diagnostics
- */
-export function parseRequirementDocument(context: ParseContext): ParseResult {
-  // Resolve snapshot path to absolute filesystem path
-  const pathResult = resolveDocumentSnapshotPath(context.snapshotPath, context.documentsDir);
-
-  if (!pathResult.isContained) {
-    return {
-      requirements: [],
-      diagnostics: [{
-        line: 1,
-        severity: 'error',
-        message: `Snapshot path escapes containment: ${pathResult.error}`,
-      }],
-      totalLines: 0,
-    };
-  }
-
-  // Read the snapshot content
-  let content: string;
-  try {
-    content = readFileSync(pathResult.absolutePath, 'utf-8');
-  } catch (err) {
-    const error = err as NodeJS.ErrnoException;
-    return {
-      requirements: [],
-      diagnostics: [{
-        line: 1,
-        severity: 'error',
-        message: `Failed to read snapshot: ${error.message}`,
-      }],
-      totalLines: 0,
-    };
-  }
-
-  return parseRequirementContent(content, context);
-}
 
 /**
  * Parse requirement document content directly.
@@ -1207,14 +1160,6 @@ function parseNegativeCases(
 // ============================================================================
 
 /**
- * Check if a requirement ID matches the expected format.
- * Uses the same pattern as validation.ts.
- */
-export function isValidRequirementIdFormat(id: string): boolean {
-  return REQUIREMENT_ID_PATTERN.test(id);
-}
-
-/**
  * Filter diagnostics by severity.
  */
 export function getErrors(diagnostics: ParseDiagnostic[]): ParseDiagnostic[] {
@@ -1222,27 +1167,10 @@ export function getErrors(diagnostics: ParseDiagnostic[]): ParseDiagnostic[] {
 }
 
 /**
- * Filter diagnostics by severity.
- */
-export function getWarnings(diagnostics: ParseDiagnostic[]): ParseDiagnostic[] {
-  return diagnostics.filter(d => d.severity === 'warning');
-}
-
-/**
  * Check if parse result has any errors (not just warnings).
  */
 export function hasErrors(result: ParseResult): boolean {
   return result.diagnostics.some(d => d.severity === 'error');
-}
-
-/**
- * Get diagnostics for a specific requirement.
- */
-export function getDiagnosticsForRequirement(
-  diagnostics: ParseDiagnostic[],
-  requirementId: string
-): ParseDiagnostic[] {
-  return diagnostics.filter(d => d.requirementId === requirementId);
 }
 
 /**

@@ -2,26 +2,14 @@
  * Tests for response types and builder.
  *
  * Tests:
- * - Response type guards
  * - Response builder
- * - Success/error response creation
  */
 
 import { describe, it, expect } from 'vitest';
 import {
   ResponseBuilder,
-  isSuccessResponse,
-  isErrorResponse,
-  successResponse,
-  errorResponse,
-  ProviderErrors,
   createObservedUsage,
-  knownUsage,
   isKnownUsage,
-  type ModelResponse,
-  type ModelResult,
-  type ModelSuccessResponse,
-  type ModelErrorResponse,
   type ProviderIdentity,
   type AssistantMessage,
   type ResponseTiming,
@@ -217,110 +205,5 @@ describe('ResponseBuilder', () => {
     expect(response.platformRequestId).toBe('platform_456');
     expect(response.modelFingerprint).toBe('fp_abc');
     expect(response.contentFilter?.filtered).toBe(false);
-  });
-});
-
-describe('Response type guards', () => {
-  const mockResponse: ModelResponse = {
-    identity: { providerId: 'test', adapterType: 'openai-responses', modelId: 'test' },
-    message: { role: 'assistant', content: 'test' },
-    finishReason: 'stop',
-    hasToolCalls: false,
-    toolCalls: [],
-    text: 'test',
-    hasContinuation: false,
-    timing: {
-      totalMs: 100,
-      requestedAt: '2024-01-01T12:00:00Z',
-      completedAt: '2024-01-01T12:00:00.100Z',
-    },
-    truncated: false,
-  };
-
-  describe('isSuccessResponse', () => {
-    it('returns true for success response', () => {
-      const result: ModelResult = { success: true, response: mockResponse };
-      expect(isSuccessResponse(result)).toBe(true);
-    });
-
-    it('returns false for error response', () => {
-      const result: ModelResult = {
-        success: false,
-        error: ProviderErrors.timeout(5000),
-      };
-      expect(isSuccessResponse(result)).toBe(false);
-    });
-  });
-
-  describe('isErrorResponse', () => {
-    it('returns true for error response', () => {
-      const result: ModelResult = {
-        success: false,
-        error: ProviderErrors.timeout(5000),
-      };
-      expect(isErrorResponse(result)).toBe(true);
-    });
-
-    it('returns false for success response', () => {
-      const result: ModelResult = { success: true, response: mockResponse };
-      expect(isErrorResponse(result)).toBe(false);
-    });
-  });
-});
-
-describe('successResponse', () => {
-  it('wraps response in success result', () => {
-    const mockResponse: ModelResponse = {
-      identity: { providerId: 'test', adapterType: 'openai-responses', modelId: 'test' },
-      message: { role: 'assistant', content: 'Hello' },
-      finishReason: 'stop',
-      hasToolCalls: false,
-      toolCalls: [],
-      text: 'Hello',
-      hasContinuation: false,
-      timing: {
-        totalMs: 100,
-        requestedAt: '2024-01-01T12:00:00Z',
-        completedAt: '2024-01-01T12:00:00.100Z',
-      },
-      truncated: false,
-    };
-
-    const result = successResponse(mockResponse);
-
-    expect(result.success).toBe(true);
-    expect((result as ModelSuccessResponse).response).toBe(mockResponse);
-  });
-});
-
-describe('errorResponse', () => {
-  it('wraps error in error result', () => {
-    const error = ProviderErrors.rateLimited(5000);
-
-    const result = errorResponse(error);
-
-    expect(result.success).toBe(false);
-    expect((result as ModelErrorResponse).error).toBe(error);
-  });
-
-  it('includes optional metadata', () => {
-    const error = ProviderErrors.timeout(5000);
-    const identity: ProviderIdentity = {
-      providerId: 'openai',
-      adapterType: 'openai-responses',
-      modelId: 'gpt-4o',
-    };
-
-    const result = errorResponse(error, {
-      identity,
-      providerRequestId: 'req_123',
-      platformRequestId: 'platform_456',
-      partialUsage: { inputTokens: knownUsage(100) },
-    });
-
-    expect(result.identity).toEqual(identity);
-    expect(result.providerRequestId).toBe('req_123');
-    expect(result.platformRequestId).toBe('platform_456');
-    expect(isKnownUsage(result.partialUsage!.inputTokens!)).toBe(true);
   });
 });

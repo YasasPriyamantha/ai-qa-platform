@@ -574,34 +574,3 @@ export function getSnapshotAbsolutePath(
 
   return result.absolutePath;
 }
-
-/**
- * Verify a snapshot file's integrity.
- *
- * @param snapshotPath - Absolute path to snapshot
- * @param expectedHash - Expected SHA-256 hash
- * @returns true if snapshot exists and hash matches
- * @throws DocumentServiceError if corrupted
- */
-export function verifySnapshot(
-  snapshotPath: string,
-  expectedHash: string
-): boolean {
-  if (!existsSync(snapshotPath)) {
-    return false;
-  }
-
-  const content = readFileSync(snapshotPath);
-  const actualHash = computeSHA256(content);
-
-  if (actualHash !== expectedHash) {
-    throw new DocumentServiceError(
-      `Snapshot corrupted: expected hash ${expectedHash}, found ${actualHash}`,
-      'SNAPSHOT_CORRUPTED',
-      undefined,
-      snapshotPath
-    );
-  }
-
-  return true;
-}

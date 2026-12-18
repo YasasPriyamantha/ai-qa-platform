@@ -1027,7 +1027,7 @@ Tasks:
 
 **Known limitations (T9b):**
 - `.env` and `config/` are read from the platform folder. If the platform is ever installed as a package for other users, where their settings live must be decided (Phase 10).
-- Four unused defaults still depend on the current folder: `parseEnvFile`'s default path, `loadProvidersConfig`'s default, `createSecretResolutionContext(options = {})` and `DEFAULT_LEDGER_PATH`. Nothing calls them with the default; remove them with the dead code (T14, T15).
+- Four unused defaults still depend on the current folder: `parseEnvFile`'s default path, `loadProvidersConfig`'s default, `createSecretResolutionContext(options = {})` and `DEFAULT_LEDGER_PATH`. Nothing calls them with the default; remove them with the dead code (T14, T15). (three removed in T14; DEFAULT_LEDGER_PATH goes with the ledger in T15)
 
 **T9c done (2026-12-13):** CI token, demo app request limit and runner test writes (audit A11, A17, AGENTS rule 7). `ci.yml` has a top-level `permissions: contents: read` (the integration job's own block is gone), and every `actions/checkout` step sets `persist-credentials: false`, so the token is not kept for `npm ci` scripts and the Playwright tests; a green CI run on the pushed commit is still to be confirmed. The Release Demo's `readForm` destroys the request once the body passes `MAX_BODY_BYTES`, so the rest of an oversized upload is never read; the new demo app test fails on the old code, where the server read all 20,971,582 bytes. `runner.test.ts` runs the fixture projects from a copy under `os.tmpdir()` (without their `artifacts/` folders, with a `node_modules` junction), so it writes nothing under `tests/fixtures`.
 
@@ -1045,7 +1045,7 @@ Tasks:
 **T10a done (2026-12-14):** the AI adapter is chosen from config and passed in (audit C item 10). `LifecycleContext` has a required `adapter`, and `executeRequest` sends the request through it; an adapter whose type differs from the provider's gets the same PROVIDER_NOT_FOUND error as before ("No adapter for …") and is not called. `globalAdapterRegistry` is deleted: the exploration loop, the planner, the proposer and `ai-check` pass their adapter with each request, so two AI operations in one process (the Phase 10 server) cannot swap adapters. The rule "only the openai-responses adapter is supported" is now only in `createAdapterForProvider` (`src/model-providers/adapter-for-provider.ts`). `loadAiSetup` returns its adapter, which explore, plan and `requirements propose` use unless a test passes one; `ai-check --live` uses it too and keeps its own message. A test that runs two requests at once with their own adapters, and a test that `loadAiSetup` returns the adapter, both fail on the old code.
 
 **Known limitations (T10a):**
-- The `AdapterRegistry` class (`adapter-interface.ts`) has no production use now, only its own tests. It is not in an audit C group; remove it with the dead code in T14.
+- The `AdapterRegistry` class (`adapter-interface.ts`) has no production use now, only its own tests. It is not in an audit C group; remove it with the dead code in T14. (removed in T14)
 
 **T10b done (2026-12-14):** `ai-check` uses the shared AI setup (audit C maintainability item 3). `src/cli/ai-setup.ts` has two steps: `inspectAiSetup` gathers the secret context, the first enabled provider, whether its key is present, the budget result and the adapter choice, and refuses only if the provider config cannot be loaded or no provider is enabled; `checkAiFacts` returns the first refusal (AI enabled, API key, budget, adapter) or the setup. `loadAiSetup` is both steps, with the same refusals as before; explore, plan and `requirements propose` still call it. `ai-check` prints its status lines from the facts (the offline output is unchanged) and, with `--live`, refuses with `checkAiFacts`'s title before any request, so it refuses exactly when the other AI commands would, for the same reason. `runRequestGate` still checks again inside each request (DEC-038). Changed `ai-check` messages: "Cannot load AI provider configuration" is now "AI check refused: cannot load AI provider configuration"; "No enabled provider in config/ai-providers.json" (and "Invalid provider configuration", which could not happen) is now "AI check refused: no valid enabled provider in config/ai-providers.json"; "Live check supports only the openai-responses adapter, not <type>" is now "Live check refused: only the openai-responses adapter is supported, not <type>". Two tests that compare `ai-check`'s refusals with `loadAiSetup`'s fail on the old code.
 
@@ -1101,6 +1101,12 @@ Tasks:
 - The guard checks only the first answer to a form post: a 307 or 308 chain that passes through an allowed host before leaving is recorded and fails the test, but its body is not stopped (not tested).
 - The server's `### Error` section is passed on as it is; a Playwright error that describes an element (for example an `<iframe src=…>` that intercepts a click) could name another host (not tested).
 
+**T14 done (2026-12-18):** dead code, part 1 (audit C groups D2, D4, D5 and D6, the `AdapterRegistry` class and three unused default parameters). `src/` lost 2,495 lines and gained 12: the message and request validation that was never wired in (including `model-providers/validation.ts`), unused predicates, builders and error classes, the test-only requirement mutators and the duplicate requirement validators, parser functions and types, the small project and document leftovers, and `DEFAULT_ENV_PATH` and `DEFAULT_PROVIDERS_CONFIG_PATH`. The fake AI adapter moved from `src/` to `tests/helpers/fake-adapter.ts`. The tests lost 3,443 lines and gained 343 (139 of them the moved fake adapter): 252 unit test cases whose subject was a deleted symbol are gone, 38 were rewritten to check the live code without a deleted helper, and 2 import tests were added (a snapshot path that escapes the documents folder; earlier history entries kept, newest first). Unit tests went from 2,161 to 1,911. The table of registry rules and the tests that now cover them is in the T14 report.
+
+**Known limitations (T14):**
+- `ParseContext.documentsDir` and `ParseContext.snapshotPath` are no longer read (only the deleted `parseRequirementDocument` used them); `importRequirements` still fills them in.
+- The `update` and `retire` branches of `applyRequirementChange` (with `applyRetireChange`) run only in tests; production calls it only with `type: 'register'` (`acceptProposedRequirement`). Remove them or give them a caller when the registry mutation code is next changed (audit C maintainability item 4).
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1121,7 +1127,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T14 (dead code, part 1).
+1. Phase 8: follow docs/PHASE_8_PLAN.md, one task at a time. Next: T15 (dead code, part 2: the usage ledger).
 
 ## References
 

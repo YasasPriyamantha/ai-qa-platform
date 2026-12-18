@@ -27,17 +27,14 @@ import {
   getActiveRequirements,
   getRetiredRequirements,
   hasContentChanged,
-  registerRequirement,
-  updateRequirement,
-  retireRequirement,
   getRequirementHistory,
-  getAllRequirementIds,
   getRegistryStats,
   importRequirements,
   applyRequirementChange,
   RegistryError,
   type RequirementRegistryWithHistory,
   type RequirementWithHistory,
+  type RequirementVersion,
 } from '../../../src/requirements/registry.js';
 import type { Requirement } from '../../../src/requirements/types.js';
 
@@ -281,147 +278,6 @@ describe('isActiveId', () => {
 });
 
 // ============================================================================
-// registerRequirement Tests (Duplicate ID Detection)
-// ============================================================================
-
-describe('registerRequirement', () => {
-  it('should add new requirement to registry', () => {
-    const registry = createEmptyRegistry();
-    const requirement = createRequirement({ requirementId: 'REQ-001' });
-
-    registerRequirement(registry, requirement);
-
-    expect(registry.requirements['REQ-001']).toBeDefined();
-    expect(registry.requirements['REQ-001'].title).toBe('Test Requirement');
-  });
-
-  it('should set createdAt and updatedAt timestamps', () => {
-    const registry = createEmptyRegistry();
-    const requirement = createRequirement();
-
-    registerRequirement(registry, requirement);
-
-    expect(registry.requirements['REQ-001'].createdAt).toBeDefined();
-    expect(registry.requirements['REQ-001'].updatedAt).toBeDefined();
-  });
-
-  it('should reject duplicate IDs', () => {
-    const registry = createEmptyRegistry();
-    registry.requirements['REQ-001'] = createRequirement() as RequirementWithHistory;
-
-    const duplicate = createRequirement({ requirementId: 'REQ-001' });
-
-    expect(() => registerRequirement(registry, duplicate)).toThrow(RegistryError);
-    expect(() => registerRequirement(registry, duplicate)).toThrow(/already exists/);
-  });
-
-  it('should allow genuinely new IDs', () => {
-    const registry = createEmptyRegistry();
-    registry.requirements['REQ-001'] = createRequirement() as RequirementWithHistory;
-
-    const newReq = createRequirement({ requirementId: 'REQ-002' });
-
-    // Should not throw
-    registerRequirement(registry, newReq);
-
-    expect(registry.requirements['REQ-002']).toBeDefined();
-  });
-});
-
-// ============================================================================
-// updateRequirement Tests (Same-ID Updates)
-// ============================================================================
-
-describe('updateRequirement', () => {
-  it('should allow updating existing requirement keeping same ID', () => {
-    const registry = createEmptyRegistry();
-    const original = createRequirement({
-      title: 'Original Title',
-      description: 'Original description',
-    });
-    registerRequirement(registry, original);
-
-    // Update with same ID but different content
-    const updated = createRequirement({
-      title: 'Updated Title',
-      description: 'Updated description',
-    });
-
-    updateRequirement(registry, updated);
-
-    expect(registry.requirements['REQ-001'].title).toBe('Updated Title');
-    expect(registry.requirements['REQ-001'].description).toBe('Updated description');
-  });
-
-  it('should preserve createdAt timestamp on update', () => {
-    const registry = createEmptyRegistry();
-    const original = createRequirement();
-    registerRequirement(registry, original);
-
-    const originalCreatedAt = registry.requirements['REQ-001'].createdAt;
-
-    // Update with changed content
-    const updated = createRequirement({ title: 'New Title' });
-    updateRequirement(registry, updated);
-
-    // createdAt should be preserved
-    expect(registry.requirements['REQ-001'].createdAt).toBe(originalCreatedAt);
-    // updatedAt should be a valid ISO timestamp (may or may not differ if test runs fast)
-    expect(registry.requirements['REQ-001'].updatedAt).toBeDefined();
-    expect(new Date(registry.requirements['REQ-001'].updatedAt).toISOString())
-      .toBe(registry.requirements['REQ-001'].updatedAt);
-  });
-
-  it('should create history entry when content changes', () => {
-    const registry = createEmptyRegistry();
-    const original = createRequirement({ title: 'Original Title' });
-    registerRequirement(registry, original);
-
-    const updated = createRequirement({ title: 'Updated Title' });
-    updateRequirement(registry, updated);
-
-    const history = registry.requirements['REQ-001'].history;
-    expect(history).toBeDefined();
-    expect(history!.length).toBe(1);
-    expect(history![0].title).toBe('Original Title');
-    expect(history![0].supersededAt).toBeDefined();
-  });
-
-  it('should not create history entry when content is unchanged', () => {
-    const registry = createEmptyRegistry();
-    const original = createRequirement();
-    registerRequirement(registry, original);
-
-    // Update with same content
-    const sameContent = createRequirement();
-    updateRequirement(registry, sameContent);
-
-    const history = registry.requirements['REQ-001'].history;
-    expect(history).toBeUndefined();
-  });
-
-  it('should throw error for non-existing ID', () => {
-    const registry = createEmptyRegistry();
-    const requirement = createRequirement({ requirementId: 'REQ-999' });
-
-    expect(() => updateRequirement(registry, requirement)).toThrow(RegistryError);
-    expect(() => updateRequirement(registry, requirement)).toThrow(/not found/);
-  });
-
-  it('should reject updating retired requirement', () => {
-    const registry = createEmptyRegistry();
-    registry.requirements['REQ-001'] = createRequirement({
-      status: 'retired',
-    }) as RequirementWithHistory;
-
-    const updated = createRequirement();
-
-    expect(() => updateRequirement(registry, updated)).toThrow(RegistryError);
-    expect(() => updateRequirement(registry, updated)).toThrow(/retired/i);
-  });
-});
-
-// ============================================================================
 // hasContentChanged Tests
 // ============================================================================
 
@@ -495,116 +351,27 @@ describe('hasContentChanged', () => {
 });
 
 // ============================================================================
-// retireRequirement Tests (Retirement Retention)
-// ============================================================================
-
-describe('retireRequirement', () => {
-  it('should mark requirement as retired', () => {
-    const registry = createEmptyRegistry();
-    const requirement = createRequirement();
-    registerRequirement(registry, requirement);
-
-    retireRequirement(registry, 'REQ-001', 'Feature removed');
-
-    expect(registry.requirements['REQ-001'].status).toBe('retired');
-    expect(registry.requirements['REQ-001'].retiredAt).toBeDefined();
-    expect(registry.requirements['REQ-001'].retirementReason).toBe('Feature removed');
-  });
-
-  it('should preserve retired requirement in registry (not delete)', () => {
-    const registry = createEmptyRegistry();
-    const requirement = createRequirement();
-    registerRequirement(registry, requirement);
-
-    retireRequirement(registry, 'REQ-001', 'Feature removed');
-
-    // Retired requirement should still exist
-    expect(registry.requirements['REQ-001']).toBeDefined();
-    expect(getAllRequirementIds(registry)).toContain('REQ-001');
-  });
-
-  it('should create history entry on retirement', () => {
-    const registry = createEmptyRegistry();
-    const requirement = createRequirement({ title: 'Original Title' });
-    registerRequirement(registry, requirement);
-
-    retireRequirement(registry, 'REQ-001', 'Feature removed');
-
-    const history = registry.requirements['REQ-001'].history;
-    expect(history).toBeDefined();
-    expect(history!.length).toBe(1);
-    expect(history![0].title).toBe('Original Title');
-    expect(history![0].reason).toBe('Feature removed');
-  });
-
-  it('should throw error for non-existing ID', () => {
-    const registry = createEmptyRegistry();
-
-    expect(() => retireRequirement(registry, 'REQ-999', 'Reason')).toThrow(RegistryError);
-    expect(() => retireRequirement(registry, 'REQ-999', 'Reason')).toThrow(/not found/);
-  });
-
-  it('should throw error when already retired', () => {
-    const registry = createEmptyRegistry();
-    const requirement = createRequirement();
-    registerRequirement(registry, requirement);
-    retireRequirement(registry, 'REQ-001', 'First retirement');
-
-    expect(() => retireRequirement(registry, 'REQ-001', 'Second retirement')).toThrow(RegistryError);
-    expect(() => retireRequirement(registry, 'REQ-001', 'Second retirement')).toThrow(/already retired/i);
-  });
-});
-
-// ============================================================================
-// Retired ID Reuse Rejection Tests
-// ============================================================================
-
-describe('Retired ID reuse rejection', () => {
-  it('should reject registering a new requirement with a retired ID', () => {
-    const registry = createEmptyRegistry();
-
-    // First, register and retire a requirement
-    const original = createRequirement({ requirementId: 'REQ-001' });
-    registerRequirement(registry, original);
-    retireRequirement(registry, 'REQ-001', 'Feature removed');
-
-    // Attempt to register new requirement with same ID
-    const newReq = createRequirement({
-      requirementId: 'REQ-001',
-      title: 'Completely different requirement',
-    });
-
-    // Should fail - retired IDs cannot be reused
-    expect(() => registerRequirement(registry, newReq)).toThrow(RegistryError);
-    expect(() => registerRequirement(registry, newReq)).toThrow(/already exists/);
-  });
-
-  it('should reject updating a retired requirement', () => {
-    const registry = createEmptyRegistry();
-
-    const original = createRequirement({ requirementId: 'REQ-001' });
-    registerRequirement(registry, original);
-    retireRequirement(registry, 'REQ-001', 'Feature removed');
-
-    const updated = createRequirement({
-      requirementId: 'REQ-001',
-      title: 'Trying to revive retired requirement',
-    });
-
-    expect(() => updateRequirement(registry, updated)).toThrow(RegistryError);
-    expect(() => updateRequirement(registry, updated)).toThrow(/retired/i);
-  });
-});
-
-// ============================================================================
 // History Retrieval Tests
 // ============================================================================
 
 describe('getRequirementHistory', () => {
+  // History is built directly here; importRequirements writes it in production.
+  function versionOf(requirement: Requirement, supersededAt: string): RequirementVersion {
+    return {
+      title: requirement.title,
+      description: requirement.description,
+      expectedResult: requirement.expectedResult,
+      negativeCases: requirement.negativeCases,
+      priority: requirement.priority,
+      status: requirement.status,
+      sourceReference: requirement.sourceReference,
+      supersededAt,
+    };
+  }
+
   it('should return empty array for requirement with no history', () => {
     const registry = createEmptyRegistry();
-    const requirement = createRequirement();
-    registerRequirement(registry, requirement);
+    registry.requirements['REQ-001'] = createRequirement() as RequirementWithHistory;
 
     const history = getRequirementHistory(registry, 'REQ-001');
     expect(history).toEqual([]);
@@ -612,16 +379,13 @@ describe('getRequirementHistory', () => {
 
   it('should return history entries in reverse chronological order', () => {
     const registry = createEmptyRegistry();
-    const original = createRequirement({ title: 'Version 1' });
-    registerRequirement(registry, original);
-
-    // First update
-    const v2 = createRequirement({ title: 'Version 2' });
-    updateRequirement(registry, v2);
-
-    // Second update
-    const v3 = createRequirement({ title: 'Version 3' });
-    updateRequirement(registry, v3);
+    registry.requirements['REQ-001'] = {
+      ...createRequirement({ title: 'Version 3' }),
+      history: [
+        versionOf(createRequirement({ title: 'Version 2' }), '2026-01-03T00:00:00Z'),
+        versionOf(createRequirement({ title: 'Version 1' }), '2026-01-02T00:00:00Z'),
+      ],
+    };
 
     const history = getRequirementHistory(registry, 'REQ-001');
     expect(history.length).toBe(2);
@@ -645,18 +409,18 @@ describe('getRequirementHistory', () => {
         lineRange: { start: 10, end: 20 },
       },
     });
-    registerRequirement(registry, original);
-
-    const updated = createRequirement({
-      title: 'Updated Title',
-      sourceReference: {
-        documentId: 'doc-1',
-        contentHash: DIFFERENT_HASH,
-        section: 'REQ-001: Updated',
-        lineRange: { start: 15, end: 30 },
-      },
-    });
-    updateRequirement(registry, updated);
+    registry.requirements['REQ-001'] = {
+      ...createRequirement({
+        title: 'Updated Title',
+        sourceReference: {
+          documentId: 'doc-1',
+          contentHash: DIFFERENT_HASH,
+          section: 'REQ-001: Updated',
+          lineRange: { start: 15, end: 30 },
+        },
+      }),
+      history: [versionOf(original, '2026-01-02T00:00:00Z')],
+    };
 
     const history = getRequirementHistory(registry, 'REQ-001');
     expect(history[0].sourceReference.contentHash).toBe(VALID_CONTENT_HASH);
@@ -1213,6 +977,76 @@ Updated expected result.
     expect(history![0].title).toBe('Original Title');
     expect(history![0].description).toBe('Original description');
     expect(history![0].sourceReference.contentHash).toBe(VALID_CONTENT_HASH);
+    expect(history![0].supersededAt).toBeDefined();
+
+    // createdAt is kept on update; updatedAt is set by this import
+    const updated = updatedRegistry.requirements['REQ-001'];
+    expect(updated.createdAt).toBe('2026-01-01T00:00:00Z');
+    expect(new Date(updated.updatedAt).toISOString()).toBe(updated.updatedAt);
+    expect(updated.updatedAt).not.toBe('2026-01-01T00:00:00Z');
+  });
+
+  it('should keep earlier history entries, newest first, on a later update', () => {
+    const content = `## REQ-001: Version 3
+
+Status: Active
+Priority: High
+
+### Description
+
+Third description.
+
+### Expected result
+
+Third expected result.
+`;
+    const contentHash = computeHash(content);
+    const workspace = createTestProject('history-order-project', {
+      'doc-1': { contentHashes: [contentHash] },
+    });
+    createSnapshot('history-order-project', contentHash, content);
+
+    // Pre-populate REQ-001 at "Version 2" with one older history entry ("Version 1")
+    const reqDir = join(workspace, 'requirements');
+    mkdirSync(reqDir, { recursive: true });
+    const version2 = createRequirement({
+      title: 'Version 2',
+      sourceReference: { documentId: 'doc-1', contentHash: VALID_CONTENT_HASH },
+    });
+    const existingRegistry: RequirementRegistryWithHistory = {
+      schemaVersion: '1.0',
+      updatedAt: new Date().toISOString(),
+      requirements: {
+        'REQ-001': {
+          ...version2,
+          history: [{
+            title: 'Version 1',
+            description: version2.description,
+            expectedResult: version2.expectedResult,
+            negativeCases: [],
+            priority: version2.priority,
+            status: 'active',
+            sourceReference: version2.sourceReference,
+            supersededAt: '2026-01-01T00:00:00Z',
+          }],
+        },
+      },
+    };
+    writeFileSync(join(reqDir, 'registry.json'), JSON.stringify(existingRegistry, null, 2));
+
+    const result = importRequirements(
+      'history-order-project',
+      {
+        projectServiceOptions: { projectDataRoot: tempRoot },
+        documentId: 'doc-1',
+        contentHash,
+      }
+    );
+
+    expect(result.success).toBe(true);
+    const history = loadRequirementRegistry(join(reqDir, 'registry.json')).requirements['REQ-001'].history;
+    expect(history!.map(v => v.title)).toEqual(['Version 2', 'Version 1']);
+    expect(history!.map(v => v.status)).toEqual(['active', 'active']);
   });
 
   it('should include warnings in result without blocking import', () => {
@@ -1285,6 +1119,7 @@ Second expected result.
     });
     createSnapshot('new-import-project', contentHash, content);
 
+    const importStartedAt = new Date().toISOString();
     const result = importRequirements(
       'new-import-project',
       {
@@ -1307,6 +1142,12 @@ Second expected result.
     expect(registry.requirements['REQ-002']).toBeDefined();
     expect(registry.requirements['REQ-001'].title).toBe('First requirement');
     expect(registry.requirements['REQ-002'].title).toBe('Second requirement');
+
+    // createdAt and updatedAt are set when a requirement is registered
+    const { createdAt, updatedAt } = registry.requirements['REQ-001'];
+    expect(new Date(createdAt).toISOString()).toBe(createdAt);
+    expect(createdAt >= importStartedAt).toBe(true);
+    expect(updatedAt).toBe(createdAt);
   });
 });
 
@@ -2162,100 +2003,6 @@ Should be rejected.
 });
 
 // ============================================================================
-// Public Mutator Validation Tests
-// ============================================================================
-
-describe('Public mutator validation', () => {
-  it('registerRequirement should reject invalid requirement structure', () => {
-    const registry = createEmptyRegistry();
-    const invalid = createRequirement({
-      title: '', // Invalid: empty title
-    });
-
-    expect(() => registerRequirement(registry, invalid)).toThrow(RegistryError);
-    expect(() => registerRequirement(registry, invalid)).toThrow(/validation failed/i);
-  });
-
-  it('registerRequirement should reject invalid requirement ID format', () => {
-    const registry = createEmptyRegistry();
-    const invalid = createRequirement({
-      requirementId: 'invalid-id', // lowercase
-    });
-
-    expect(() => registerRequirement(registry, invalid)).toThrow(RegistryError);
-    expect(() => registerRequirement(registry, invalid)).toThrow(/validation failed/i);
-  });
-
-  it('registerRequirement should reject registering content under retired ID', () => {
-    const registry = createEmptyRegistry();
-    registry.requirements['REQ-001'] = {
-      ...createRequirement({ status: 'retired' }),
-      status: 'retired',
-      retiredAt: new Date().toISOString(),
-    } as RequirementWithHistory;
-
-    const newReq = createRequirement({ requirementId: 'REQ-001' });
-
-    expect(() => registerRequirement(registry, newReq)).toThrow(RegistryError);
-    expect(() => registerRequirement(registry, newReq)).toThrow(/already exists|retired/i);
-  });
-
-  it('updateRequirement should reject invalid requirement structure', () => {
-    const registry = createEmptyRegistry();
-    registerRequirement(registry, createRequirement());
-
-    const invalid = createRequirement({
-      description: '', // Invalid: empty description
-    });
-
-    expect(() => updateRequirement(registry, invalid)).toThrow(RegistryError);
-    expect(() => updateRequirement(registry, invalid)).toThrow(/validation failed/i);
-  });
-
-  it('updateRequirement should reject reactivating retired requirement', () => {
-    const registry = createEmptyRegistry();
-    registry.requirements['REQ-001'] = {
-      ...createRequirement({ status: 'retired' }),
-      status: 'retired',
-      retiredAt: new Date().toISOString(),
-    } as RequirementWithHistory;
-
-    const reactivation = createRequirement({ status: 'active' });
-
-    expect(() => updateRequirement(registry, reactivation)).toThrow(RegistryError);
-    expect(() => updateRequirement(registry, reactivation)).toThrow(/reactivate|retired/i);
-  });
-
-  it('retireRequirement should reject invalid requirement ID format', () => {
-    const registry = createEmptyRegistry();
-
-    expect(() => retireRequirement(registry, 'invalid-id', 'reason')).toThrow(RegistryError);
-    expect(() => retireRequirement(registry, 'invalid-id', 'reason')).toThrow(/Invalid requirement ID/i);
-  });
-
-  it('public mutators should not modify registry when validation fails', () => {
-    const registry = createEmptyRegistry();
-    registerRequirement(registry, createRequirement({ requirementId: 'REQ-001' }));
-
-    const originalReq = { ...registry.requirements['REQ-001'] };
-
-    const invalid = createRequirement({
-      requirementId: 'REQ-001',
-      title: '', // Invalid
-    });
-
-    try {
-      updateRequirement(registry, invalid);
-    } catch {
-      // Expected to throw
-    }
-
-    // Registry should be unchanged
-    expect(registry.requirements['REQ-001'].title).toBe(originalReq.title);
-  });
-});
-
-// ============================================================================
 // Unresolved Requirement Import Tests
 // ============================================================================
 
@@ -2399,47 +2146,6 @@ Expected behavior not specified.
 
     // expectedResult should be undefined or empty, not invented
     expect(registry.requirements['REQ-001'].expectedResult).toBeFalsy();
-  });
-});
-
-// ============================================================================
-// History Status Field Tests
-// ============================================================================
-
-describe('History status field', () => {
-  it('should include status in historical version', () => {
-    const registry = createEmptyRegistry();
-    registerRequirement(registry, createRequirement({ status: 'active', title: 'Version 1' }));
-
-    // Retire the requirement
-    retireRequirement(registry, 'REQ-001', 'Feature removed');
-
-    const history = getRequirementHistory(registry, 'REQ-001');
-    expect(history.length).toBe(1);
-    expect(history[0].status).toBe('active'); // Was active before retirement
-    expect(history[0].title).toBe('Version 1');
-  });
-
-  it('should preserve status through multiple updates', () => {
-    const registry = createEmptyRegistry();
-    registerRequirement(registry, createRequirement({ status: 'active', title: 'Version 1' }));
-
-    // Update with new title
-    updateRequirement(registry, createRequirement({ title: 'Version 2' }));
-
-    // Retire
-    retireRequirement(registry, 'REQ-001', 'No longer needed');
-
-    const history = getRequirementHistory(registry, 'REQ-001');
-    expect(history.length).toBe(2);
-
-    // Most recent history entry (Version 2 -> retired)
-    expect(history[0].status).toBe('active');
-    expect(history[0].title).toBe('Version 2');
-
-    // Older history entry (Version 1 -> Version 2)
-    expect(history[1].status).toBe('active');
-    expect(history[1].title).toBe('Version 1');
   });
 });
 
@@ -3069,6 +2775,41 @@ Real result.
 
     expect(result.success).toBe(false);
     expect(result.error?.code).toBe('SNAPSHOT_NOT_FOUND');
+  });
+
+  it('should reject with SNAPSHOT_NOT_FOUND when snapshot path escapes the documents folder', () => {
+    const outsideContent = `## REQ-001: Outside requirement
+Status: Active
+Priority: High
+
+### Description
+
+Content stored outside the documents folder.
+
+### Expected result
+
+It is never imported.
+`;
+    const hash = computeHash(outsideContent);
+    const workspace = createProjectWithVersions('escape-snap', 'doc-1', [{ content: outsideContent, hash }]);
+
+    // A real file outside documents/, and a document version whose snapshotPath points at it
+    writeFileSync(join(workspace, 'outside.md'), outsideContent);
+    const docRegistryPath = join(workspace, 'documents', 'documents.json');
+    const docRegistry = JSON.parse(readFileSync(docRegistryPath, 'utf-8'));
+    docRegistry.documents['doc-1'].versions[0].snapshotPath = '../outside.md';
+    writeFileSync(docRegistryPath, JSON.stringify(docRegistry, null, 2));
+
+    const result = importRequirements('escape-snap', {
+      projectServiceOptions: { projectDataRoot: tempRoot },
+      documentId: 'doc-1',
+      contentHash: hash,
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.code).toBe('SNAPSHOT_NOT_FOUND');
+    expect(result.error?.message).toContain('escapes');
+    expect(existsSync(join(workspace, 'requirements', 'registry.json'))).toBe(false);
   });
 
   it('should leave registry unchanged on failed import', () => {

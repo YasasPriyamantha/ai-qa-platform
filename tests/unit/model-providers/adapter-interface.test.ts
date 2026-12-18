@@ -1,15 +1,12 @@
 /**
  * Tests for provider adapter interface.
  *
- * Task 3.3a: Test adapter interface, fake adapters, and registry.
+ * Task 3.3a: Test adapter interface and fake adapters.
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
-  createFakeAdapter,
   isAdapterSuccess,
-  isAdapterError,
-  AdapterRegistry,
   type AdapterContext,
   type AdapterResult,
 } from '../../../src/model-providers/adapter-interface.js';
@@ -21,6 +18,7 @@ import {
   createUnknownObservedUsage,
 } from '../../../src/model-providers/usage.js';
 import type { ModelRequest } from '../../../src/model-providers/request.js';
+import { createFakeAdapter } from '../../helpers/fake-adapter.js';
 import type { ModelResponse } from '../../../src/model-providers/response.js';
 import type { ProviderConfig, DeclaredCapabilities } from '../../../src/model-providers/types.js';
 
@@ -127,29 +125,6 @@ describe('AdapterResult type guards', () => {
       expect(isAdapterSuccess(result)).toBe(false);
     });
   });
-
-  describe('isAdapterError', () => {
-    it('returns true for error result', () => {
-      const result: AdapterResult = {
-        success: false,
-        error: ProviderErrors.timeout(5000),
-        sdkRetriesDisabled: true,
-      };
-
-      expect(isAdapterError(result)).toBe(true);
-    });
-
-    it('returns false for success result', () => {
-      const result: AdapterResult = {
-        success: true,
-        response: createTestResponse(),
-        observedUsage: createUnknownObservedUsage(),
-        sdkRetriesDisabled: true,
-      };
-
-      expect(isAdapterError(result)).toBe(false);
-    });
-  });
 });
 
 describe('createFakeAdapter', () => {
@@ -211,8 +186,8 @@ describe('createFakeAdapter', () => {
 
       const result = await adapter.execute(createTestRequest(), createTestContext());
 
-      expect(isAdapterError(result)).toBe(true);
-      if (isAdapterError(result)) {
+      expect(!result.success).toBe(true);
+      if (!result.success) {
         expect(result.error).toBe(error);
         expect(result.sdkRetriesDisabled).toBe(true);
       }
@@ -250,8 +225,8 @@ describe('createFakeAdapter', () => {
 
       const result = await adapter.execute(createTestRequest(), context);
 
-      expect(isAdapterError(result)).toBe(true);
-      if (isAdapterError(result)) {
+      expect(!result.success).toBe(true);
+      if (!result.success) {
         expect(result.error.code).toBe('CANCELLED');
       }
     });
@@ -285,71 +260,12 @@ describe('createFakeAdapter', () => {
 
       const result = await adapter.execute(createTestRequest(), createTestContext());
 
-      expect(isAdapterError(result)).toBe(true);
-      if (isAdapterError(result)) {
+      expect(!result.success).toBe(true);
+      if (!result.success) {
         expect(result.error.code).toBe('UNKNOWN_ERROR');
         expect(result.error.message).toContain('no behavior configured');
       }
     });
-  });
-});
-
-describe('AdapterRegistry', () => {
-  let registry: AdapterRegistry;
-
-  beforeEach(() => {
-    registry = new AdapterRegistry();
-  });
-
-  it('registers and retrieves adapters', () => {
-    const adapter = createFakeAdapter('openai-responses', {});
-    registry.register(adapter);
-
-    expect(registry.get('openai-responses')).toBe(adapter);
-  });
-
-  it('returns undefined for unregistered types', () => {
-    expect(registry.get('anthropic-messages')).toBeUndefined();
-  });
-
-  it('checks if adapter type is registered', () => {
-    const adapter = createFakeAdapter('openai-responses', {});
-    registry.register(adapter);
-
-    expect(registry.has('openai-responses')).toBe(true);
-    expect(registry.has('anthropic-messages')).toBe(false);
-  });
-
-  it('lists all registered types', () => {
-    registry.register(createFakeAdapter('openai-responses', {}));
-    registry.register(createFakeAdapter('anthropic-messages', {}));
-
-    const types = registry.types();
-
-    expect(types).toContain('openai-responses');
-    expect(types).toContain('anthropic-messages');
-    expect(types).toHaveLength(2);
-  });
-
-  it('overwrites existing adapter on re-register', () => {
-    const adapter1 = createFakeAdapter('openai-responses', {});
-    const adapter2 = createFakeAdapter('openai-responses', {});
-
-    registry.register(adapter1);
-    registry.register(adapter2);
-
-    expect(registry.get('openai-responses')).toBe(adapter2);
-    expect(registry.types()).toHaveLength(1);
-  });
-
-  it('clears all adapters', () => {
-    registry.register(createFakeAdapter('openai-responses', {}));
-    registry.register(createFakeAdapter('anthropic-messages', {}));
-
-    registry.clear();
-
-    expect(registry.types()).toHaveLength(0);
-    expect(registry.has('openai-responses')).toBe(false);
   });
 });
 
@@ -398,8 +314,8 @@ describe('Adapter contract compliance', () => {
 
     const result = await adapter.execute(createTestRequest(), createTestContext());
 
-    expect(isAdapterError(result)).toBe(true);
-    if (isAdapterError(result)) {
+    expect(!result.success).toBe(true);
+    if (!result.success) {
       expect(result.partialUsage).toBeDefined();
       expect(result.providerRequestId).toBe('provider-req-456');
     }

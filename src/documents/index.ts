@@ -29,7 +29,6 @@ export {
   loadDocumentRegistry,
   getCurrentVersion,
   computeSHA256,
-  verifySnapshot,
   getSnapshotAbsolutePath,
 } from './service.js';
 

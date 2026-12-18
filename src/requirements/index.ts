@@ -13,29 +13,19 @@ export type {
   SourceReference,
   NegativeCase,
   Requirement,
-  RequirementRegistry,
   ProposalStatus,
   ProposedRequirement,
-  Proposal,
   ReviewAction,
   ReviewRecord,
-  RequirementChangeType,
 } from './types.js';
 
 export {
-  RequirementValidationError,
   isActionable,
   validateRequirement,
   isValidUnresolvedMarker,
-  isValidNegativeCase,
-  assertValidRequirement,
-  validateRequirementsForProject,
   validateRequirementId,
-  isValidRequirementId,
   REQUIREMENT_ID_PATTERN,
   checkForDuplicateIds,
-  isStructurallyValid,
-  isValidButUnresolved,
   validateSourceReferenceStructure,
   validateSourceReferenceAgainstRegistry,
 } from './validation.js';
@@ -46,24 +36,14 @@ export type {
   RequirementValidationOptions,
   NegativeCaseValidationResult,
   SourceReferenceValidationResult,
-  SourceReferenceValidationContext,
   UniqueIdCheckResult,
-  ProjectValidationErrorCode,
-  ProjectValidationError,
-  RequirementValidationFailure,
-  ProjectRequirementValidationResult,
-  ProjectRequirementValidationOptions,
 } from './validation.js';
 
 // Parser exports
 export {
-  parseRequirementDocument,
   parseRequirementContent,
-  isValidRequirementIdFormat,
   getErrors,
-  getWarnings,
   hasErrors,
-  getDiagnosticsForRequirement,
   formatDiagnostic,
   formatDiagnostics,
 } from './parser.js';
@@ -98,9 +78,8 @@ export {
   // Public write operations (validated, atomic)
   importRequirements,
   applyRequirementChange,
-  // Note: saveRequirementRegistry, registerRequirement, updateRequirement, retireRequirement
-  // are internal helpers available in registry.ts for testing only.
-  // They are NOT part of the supported public API.
+  // Note: saveRequirementRegistry is an internal helper in registry.ts.
+  // It is NOT part of the supported public API.
 } from './registry.js';
 
 export type {
@@ -114,7 +93,6 @@ export type {
   ImportResult,
   ImportOptions,
   // applyRequirementChange types
-  ChangeOperationType,
   RegisterChange,
   UpdateChange,
   RetireChange,
@@ -122,7 +100,7 @@ export type {
   ChangeResult,
 } from './registry.js';
 
-// Proposal exports (Task 2.8 - Human Review Boundary)
+// Proposals exports (Task 2.8 - Human Review Boundary)
 // Public proposal writes go through create, edit, accept, reject operations.
 // saveProposal is an internal helper and NOT part of the public API.
 export {

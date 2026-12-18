@@ -245,47 +245,6 @@ export interface ModelSuccessResponse {
 export type ModelResult = ModelSuccessResponse | ModelErrorResponse;
 
 /**
- * Type guard for success response.
- */
-export function isSuccessResponse(result: ModelResult): result is ModelSuccessResponse {
-  return result.success === true;
-}
-
-/**
- * Type guard for error response.
- */
-export function isErrorResponse(result: ModelResult): result is ModelErrorResponse {
-  return result.success === false;
-}
-
-/**
- * Create a success response.
- */
-export function successResponse(response: ModelResponse): ModelSuccessResponse {
-  return { success: true, response };
-}
-
-/**
- * Create an error response.
- */
-export function errorResponse(
-  error: import('./errors.js').ProviderError,
-  metadata?: {
-    identity?: ProviderIdentity;
-    providerRequestId?: string;
-    platformRequestId?: string;
-    partialUsage?: Partial<ObservedUsage>;
-    timing?: Partial<ResponseTiming>;
-  }
-): ModelErrorResponse {
-  return {
-    success: false,
-    error,
-    ...(metadata ?? {}),
-  };
-}
-
-/**
  * Response builder for constructing ModelResponse.
  * Used by adapters to build responses from provider-specific formats.
  */

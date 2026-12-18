@@ -14,16 +14,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   ProviderErrors,
-  ProviderException,
-  isRateLimitError,
-  isQuotaError,
-  isContextLengthError,
   isMalformedResponseError,
-  isRetryable,
-  requiresBackoff,
-  isDefinitelyNotRetryable,
   isDefinitelySafeToRetry,
-  hasAmbiguousRetrySafety,
   requiresRetryDelay,
   type RateLimitError,
   type QuotaError,
@@ -305,46 +297,6 @@ describe('ProviderErrors factory', () => {
 });
 
 describe('Error type guards', () => {
-  describe('isRateLimitError', () => {
-    it('returns true for rate limit error', () => {
-      const error = ProviderErrors.rateLimited(5000);
-      expect(isRateLimitError(error)).toBe(true);
-    });
-
-    it('returns false for other errors', () => {
-      const error = ProviderErrors.timeout(5000);
-      expect(isRateLimitError(error)).toBe(false);
-    });
-  });
-
-  describe('isQuotaError', () => {
-    it('returns true for quota exceeded', () => {
-      const error = ProviderErrors.quotaExceeded();
-      expect(isQuotaError(error)).toBe(true);
-    });
-
-    it('returns true for billing error', () => {
-      const error = ProviderErrors.billingError();
-      expect(isQuotaError(error)).toBe(true);
-    });
-
-    it('returns false for other errors', () => {
-      const error = ProviderErrors.rateLimited();
-      expect(isQuotaError(error)).toBe(false);
-    });
-  });
-
-  describe('isContextLengthError', () => {
-    it('returns true for context length exceeded', () => {
-      const error = ProviderErrors.contextLengthExceeded(128000);
-      expect(isContextLengthError(error)).toBe(true);
-    });
-
-    it('returns false for other errors', () => {
-      const error = ProviderErrors.quotaExceeded();
-      expect(isContextLengthError(error)).toBe(false);
-    });
-  });
 
   describe('isMalformedResponseError', () => {
     it('returns true for response malformed', () => {
@@ -370,19 +322,6 @@ describe('Error type guards', () => {
 });
 
 describe('Retry safety helpers', () => {
-  describe('isDefinitelyNotRetryable', () => {
-    it('returns true for not_retryable errors', () => {
-      expect(isDefinitelyNotRetryable(ProviderErrors.credentialsInvalid('x'))).toBe(true);
-      expect(isDefinitelyNotRetryable(ProviderErrors.refusal('reason'))).toBe(true);
-      expect(isDefinitelyNotRetryable(ProviderErrors.cancelled())).toBe(true);
-    });
-
-    it('returns false for potentially retryable errors', () => {
-      expect(isDefinitelyNotRetryable(ProviderErrors.timeout(5000))).toBe(false);
-      expect(isDefinitelyNotRetryable(ProviderErrors.rateLimited())).toBe(false);
-      expect(isDefinitelyNotRetryable(ProviderErrors.responseIncomplete())).toBe(false);
-    });
-  });
 
   describe('isDefinitelySafeToRetry', () => {
     it('returns true for retryable_safe errors (got a response)', () => {
@@ -403,21 +342,6 @@ describe('Retry safety helpers', () => {
     });
   });
 
-  describe('hasAmbiguousRetrySafety', () => {
-    it('returns true for ambiguous errors (request may have been accepted)', () => {
-      expect(hasAmbiguousRetrySafety(ProviderErrors.timeout(5000))).toBe(true);
-      expect(hasAmbiguousRetrySafety(ProviderErrors.connectionError())).toBe(true);
-      expect(hasAmbiguousRetrySafety(ProviderErrors.providerUnavailable('x'))).toBe(true);
-      expect(hasAmbiguousRetrySafety(ProviderErrors.unknownError())).toBe(true);
-    });
-
-    it('returns false for definitely safe/unsafe errors', () => {
-      expect(hasAmbiguousRetrySafety(ProviderErrors.responseIncomplete())).toBe(false);
-      expect(hasAmbiguousRetrySafety(ProviderErrors.credentialsInvalid('x'))).toBe(false);
-      expect(hasAmbiguousRetrySafety(ProviderErrors.rateLimited())).toBe(false);
-    });
-  });
-
   describe('requiresRetryDelay', () => {
     it('returns true for rate limit errors', () => {
       expect(requiresRetryDelay(ProviderErrors.rateLimited())).toBe(true);
@@ -427,66 +351,5 @@ describe('Retry safety helpers', () => {
       expect(requiresRetryDelay(ProviderErrors.timeout(5000))).toBe(false);
       expect(requiresRetryDelay(ProviderErrors.responseIncomplete())).toBe(false);
     });
-  });
-
-  describe('legacy isRetryable (deprecated)', () => {
-    it('returns true for all non-not_retryable errors', () => {
-      expect(isRetryable(ProviderErrors.timeout(5000))).toBe(true);
-      expect(isRetryable(ProviderErrors.rateLimited())).toBe(true);
-      expect(isRetryable(ProviderErrors.responseIncomplete())).toBe(true);
-    });
-
-    it('returns false for not_retryable', () => {
-      expect(isRetryable(ProviderErrors.credentialsInvalid('openai'))).toBe(false);
-    });
-  });
-
-  describe('legacy requiresBackoff (deprecated)', () => {
-    it('returns true for delayed and ambiguous errors', () => {
-      expect(requiresBackoff(ProviderErrors.rateLimited())).toBe(true);
-      expect(requiresBackoff(ProviderErrors.timeout(5000))).toBe(true);
-      expect(requiresBackoff(ProviderErrors.providerUnavailable('x'))).toBe(true);
-    });
-
-    it('returns false for safe and not_retryable errors', () => {
-      expect(requiresBackoff(ProviderErrors.responseIncomplete())).toBe(false);
-      expect(requiresBackoff(ProviderErrors.credentialsInvalid('x'))).toBe(false);
-    });
-  });
-});
-
-describe('ProviderException', () => {
-  it('wraps provider error', () => {
-    const error = ProviderErrors.timeout(5000);
-    const exception = new ProviderException(error);
-
-    expect(exception.name).toBe('ProviderException');
-    expect(exception.message).toBe(error.message);
-    expect(exception.providerError).toBe(error);
-    expect(exception.code).toBe('TIMEOUT');
-    expect(exception.isRetryable).toBe(true);
-  });
-
-  it('is an instance of Error', () => {
-    const error = ProviderErrors.cancelled();
-    const exception = new ProviderException(error);
-
-    expect(exception instanceof Error).toBe(true);
-    expect(exception instanceof ProviderException).toBe(true);
-  });
-
-  it('provides code accessor', () => {
-    const error = ProviderErrors.rateLimited();
-    const exception = new ProviderException(error);
-
-    expect(exception.code).toBe('RATE_LIMITED');
-  });
-
-  it('provides isRetryable accessor', () => {
-    const retryableException = new ProviderException(ProviderErrors.rateLimited());
-    const nonRetryableException = new ProviderException(ProviderErrors.credentialsInvalid('x'));
-
-    expect(retryableException.isRetryable).toBe(true);
-    expect(nonRetryableException.isRetryable).toBe(false);
   });
 });

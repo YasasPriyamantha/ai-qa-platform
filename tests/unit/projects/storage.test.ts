@@ -8,8 +8,6 @@ import {
   PROJECT_DIRECTORIES,
   PROJECT_FILES,
   getProjectStoragePaths,
-  getDocumentSnapshotPath,
-  getRelativeSnapshotPath,
   getProposalPath,
   resolveDocumentSnapshotPath,
 } from '../../../src/projects/storage.js';
@@ -55,46 +53,6 @@ describe('getProjectStoragePaths', () => {
     expect(paths.workspace).toBe('D:\\projects\\myapp');
     expect(paths.documentsDir).toBe(join('D:\\projects\\myapp', 'documents'));
     expect(paths.requirementsDir).toBe(join('D:\\projects\\myapp', 'requirements'));
-  });
-});
-
-describe('getDocumentSnapshotPath', () => {
-  it('should compute absolute snapshot path', () => {
-    const sourcesDir = '/projects/saucedemo/documents/sources';
-    const hash = 'abc123def456';
-    const ext = '.md';
-
-    const path = getDocumentSnapshotPath(sourcesDir, hash, ext);
-
-    expect(path).toBe(join('/projects/saucedemo/documents/sources', 'abc123def456.md'));
-  });
-
-  it('should handle different extensions', () => {
-    const sourcesDir = '/projects/saucedemo/documents/sources';
-    const hash = 'xyz789';
-
-    expect(getDocumentSnapshotPath(sourcesDir, hash, '.txt')).toBe(
-      join('/projects/saucedemo/documents/sources', 'xyz789.txt')
-    );
-    expect(getDocumentSnapshotPath(sourcesDir, hash, '.md')).toBe(
-      join('/projects/saucedemo/documents/sources', 'xyz789.md')
-    );
-  });
-});
-
-describe('getRelativeSnapshotPath', () => {
-  it('should compute relative snapshot path', () => {
-    const hash = 'abc123def456';
-    const ext = '.md';
-
-    const path = getRelativeSnapshotPath(hash, ext);
-
-    expect(path).toBe('sources/abc123def456.md');
-  });
-
-  it('should handle different extensions', () => {
-    expect(getRelativeSnapshotPath('xyz', '.txt')).toBe('sources/xyz.txt');
-    expect(getRelativeSnapshotPath('xyz', '.md')).toBe('sources/xyz.md');
   });
 });
 
@@ -215,16 +173,12 @@ describe('resolveDocumentSnapshotPath', () => {
       expect(result.isContained).toBe(true);
     });
 
-    it('should resolve path consistently with getDocumentSnapshotPath', () => {
-      const hash = 'abc123def456';
-      const ext = '.md';
-      const snapshotPath = getRelativeSnapshotPath(hash, ext);
-      const sourcesDir = join(documentsDir, 'sources');
+    it('should resolve path consistently with the sources folder layout', () => {
+      const snapshotPath = 'sources/abc123def456.md';
 
       const absoluteFromResolver = resolveDocumentSnapshotPath(snapshotPath, documentsDir).absolutePath;
-      const absoluteFromHelper = getDocumentSnapshotPath(sourcesDir, hash, ext);
 
-      expect(absoluteFromResolver).toBe(absoluteFromHelper);
+      expect(absoluteFromResolver).toBe(join(documentsDir, 'sources', 'abc123def456.md'));
     });
   });
 });

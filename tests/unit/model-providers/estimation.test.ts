@@ -7,7 +7,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   estimateInputSize,
-  quickSizeCheck,
   calculateOutputReservation,
   calculateTotalReservation,
   DEFAULT_ESTIMATION_CONFIG,
@@ -325,39 +324,6 @@ describe('estimateInputSize', () => {
       expect(result.success).toBe(true);
       expect(result.breakdown!.overhead).toBeGreaterThan(0);
     });
-  });
-});
-
-describe('quickSizeCheck', () => {
-  it('returns true for small requests', () => {
-    const request = createMinimalRequest();
-    const result = quickSizeCheck(request, 100000);
-
-    expect(result).toBe(true);
-  });
-
-  it('returns false for requests over limit', () => {
-    const request = createLargeRequest();
-    const result = quickSizeCheck(request, 1000);
-
-    expect(result).toBe(false);
-  });
-
-  it('is faster than full estimation', () => {
-    const request = createLargeRequest();
-
-    // Quick check should return early
-    const start = Date.now();
-    quickSizeCheck(request, 1000);
-    const quickTime = Date.now() - start;
-
-    // Full estimation processes everything
-    const start2 = Date.now();
-    estimateInputSize(request, { ...DEFAULT_ESTIMATION_CONFIG, maxInputCharacters: 1000000 });
-    const fullTime = Date.now() - start2;
-
-    // Quick check should be faster (or at least not slower)
-    expect(quickTime).toBeLessThanOrEqual(fullTime + 10); // Allow some variance
   });
 });
 

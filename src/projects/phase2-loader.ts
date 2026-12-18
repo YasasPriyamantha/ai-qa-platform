@@ -257,26 +257,6 @@ export function looksLikeSecret(value: string): boolean {
 }
 
 /**
- * Validate that a string is a valid environment variable name.
- * Must be uppercase letters, digits, and underscores only.
- * Must start with a letter or underscore.
- *
- * Valid examples: API_TOKEN, SAUCEDEMO_STANDARD_USER, SAUCEDEMO_STANDARD_PASSWORD
- *
- * Note: Names containing PASSWORD, TOKEN, or SECRET are VALID environment
- * variable names. The concern is storing actual secret VALUES, not names
- * that describe what the variable contains.
- *
- * @param name - Environment variable name to validate
- * @returns true if valid
- */
-export function isValidEnvVarName(name: string): boolean {
-  // Standard convention: uppercase letters, digits, underscores
-  // Must start with letter or underscore
-  return /^[A-Z_][A-Z0-9_]*$/.test(name);
-}
-
-/**
  * Validation result for environment variable names.
  */
 export interface EnvVarNameValidationResult {
@@ -489,35 +469,6 @@ export function checkCredentialPresence(
   }
 
   return result;
-}
-
-/**
- * Check credential presence for a single role.
- *
- * @param role - Single role profile to check
- * @param env - Environment object to check (defaults to process.env)
- * @returns Object with missing variable names for this role
- */
-export function checkRoleCredentialPresence(
-  role: RoleProfile,
-  env: Record<string, string | undefined> = process.env
-): { roleId: string; missing: string[]; allPresent: boolean } {
-  const missing: string[] = [];
-
-  for (const [_credKey, envVarName] of Object.entries(role.credentials)) {
-    // A credential is missing when undefined, empty, or whitespace-only
-    const value = env[envVarName];
-    const isMissing = value === undefined || value === '' || value.trim() === '';
-    if (isMissing) {
-      missing.push(envVarName);
-    }
-  }
-
-  return {
-    roleId: role.roleId,
-    missing,
-    allPresent: missing.length === 0,
-  };
 }
 
 /**

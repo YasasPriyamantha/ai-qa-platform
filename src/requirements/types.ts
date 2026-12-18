@@ -255,28 +255,7 @@ export interface Requirement {
 }
 
 /**
- * Authoritative requirement registry for a project.
- * Stored at: requirements/registry.json
- *
- * Contains all accepted requirements including retired ones.
- * Retired requirements are preserved for history - IDs are never reused.
- */
-export interface RequirementRegistry {
-  /** Schema version for migration support */
-  schemaVersion: '1.0';
-
-  /** ISO 8601 timestamp of last registry update */
-  updatedAt: string;
-
-  /**
-   * Map of requirementId to Requirement.
-   * Includes both active and retired requirements.
-   */
-  requirements: Record<string, Requirement>;
-}
-
-/**
- * Proposal status.
+ * Status of a proposal.
  */
 export type ProposalStatus = 'pending' | 'accepted' | 'rejected' | 'revision_requested';
 
@@ -364,48 +343,6 @@ export interface ProposedRequirement {
 }
 
 /**
- * Proposal record for a set of proposed requirements.
- * Stored at: requirements/proposals/<proposal-id>.json
- *
- * A proposal groups related requirement proposals from a single
- * extraction or import operation.
- */
-export interface Proposal {
-  /** Unique proposal identifier */
-  proposalId: string;
-
-  /** Human-readable proposal name */
-  name: string;
-
-  /** Optional description */
-  description?: string;
-
-  /** Proposal status */
-  status: ProposalStatus;
-
-  /** ISO 8601 timestamp when proposal was created */
-  createdAt: string;
-
-  /** ISO 8601 timestamp when proposal was last updated */
-  updatedAt: string;
-
-  /** Source document this proposal was extracted from */
-  sourceDocumentId: string;
-
-  /** Content hash of the source document at extraction time */
-  sourceDocumentHash: string;
-
-  /** Proposed requirements in this proposal */
-  proposedRequirements: ProposedRequirement[];
-
-  /**
-   * Review records for this proposal.
-   * Added as the proposal is reviewed.
-   */
-  reviews: ReviewRecord[];
-}
-
-/**
  * Review action taken on a proposal or requirement.
  *
  * Minimal action set per Task 2.8 requirements:
@@ -413,7 +350,7 @@ export interface Proposal {
  * - accept: Accept the proposal/requirement
  * - reject: Reject entirely
  *
- * Note: Proposal creation metadata is represented using createdBy/createdAt
+ * Note: proposal creation metadata is represented using createdBy/createdAt
  * fields rather than a 'create' review action.
  */
 export type ReviewAction =
@@ -455,14 +392,3 @@ export interface ReviewRecord {
    */
   changes?: string;
 }
-
-/**
- * Summary of requirement changes between versions/releases.
- * Used in release comparison (Phase 7).
- */
-export type RequirementChangeType =
-  | 'new' // Newly added requirement
-  | 'changed' // Content modified
-  | 'unchanged' // No changes
-  | 'retired' // Marked as retired
-  | 'unresolved'; // Status changed to unresolved

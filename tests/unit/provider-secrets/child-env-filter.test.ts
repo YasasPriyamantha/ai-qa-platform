@@ -7,8 +7,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   createFilteredChildEnv,
-  getFilteredVariableNames,
-  checkPreservedWindowsVariables,
 } from '../../../src/provider-secrets/child-env-filter.js';
 
 describe('createFilteredChildEnv', () => {
@@ -367,52 +365,5 @@ describe('createFilteredChildEnv', () => {
       expect(result.ANTHROPIC_API_KEY).toBeUndefined();
       expect(result.AI_PROVIDER_CUSTOM_API_KEY).toBeUndefined();
     });
-  });
-});
-
-describe('getFilteredVariableNames', () => {
-  it('should return names of variables that would be removed', () => {
-    const baseEnv = {
-      OPENAI_API_KEY: 'sk-test',
-      ANTHROPIC_API_KEY: 'sk-test',
-      AI_PROVIDER_CUSTOM_API_KEY: 'sk-test',
-      PATH: '/usr/bin',
-    };
-    const result = getFilteredVariableNames(baseEnv);
-
-    expect(result).toContain('OPENAI_API_KEY');
-    expect(result).toContain('ANTHROPIC_API_KEY');
-    expect(result).toContain('AI_PROVIDER_CUSTOM_API_KEY');
-    expect(result).not.toContain('PATH');
-  });
-
-  it('should include registered key vars', () => {
-    const baseEnv = { CUSTOM_KEY: 'secret' };
-    const result = getFilteredVariableNames(baseEnv, ['CUSTOM_KEY']);
-
-    expect(result).toContain('CUSTOM_KEY');
-  });
-});
-
-describe('checkPreservedWindowsVariables', () => {
-  it('should return empty array when critical vars present', () => {
-    const env = {
-      PATH: 'C:\\Windows',
-      SystemRoot: 'C:\\Windows',
-      TEMP: 'C:\\Temp',
-      TMP: 'C:\\Temp',
-    };
-    const result = checkPreservedWindowsVariables(env);
-
-    expect(result).toHaveLength(0);
-  });
-
-  it('should return missing critical variables', () => {
-    const env = { PATH: 'C:\\Windows' };
-    const result = checkPreservedWindowsVariables(env);
-
-    expect(result).toContain('SystemRoot');
-    expect(result).toContain('TEMP');
-    expect(result).toContain('TMP');
   });
 });

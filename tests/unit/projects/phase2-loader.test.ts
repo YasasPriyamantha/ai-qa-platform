@@ -22,11 +22,9 @@ import { tmpdir } from 'node:os';
 import {
   loadPhase2ProjectConfig,
   looksLikeSecret,
-  isValidEnvVarName,
   validateEnvVarName,
   validateRoleIdFormat,
   checkCredentialPresence,
-  checkRoleCredentialPresence,
   isAiProviderCredential,
   ROLE_ID_PATTERN,
   ROLE_ID_MAX_LENGTH,
@@ -923,37 +921,6 @@ describe('isAiProviderCredential', () => {
   });
 });
 
-describe('isValidEnvVarName', () => {
-  it('should accept standard uppercase env var names', () => {
-    expect(isValidEnvVarName('MY_VAR')).toBe(true);
-    expect(isValidEnvVarName('DATABASE_URL')).toBe(true);
-    expect(isValidEnvVarName('NODE_ENV')).toBe(true);
-    expect(isValidEnvVarName('A')).toBe(true);
-    expect(isValidEnvVarName('_PRIVATE')).toBe(true);
-    expect(isValidEnvVarName('VAR123')).toBe(true);
-  });
-
-  it('should reject lowercase names', () => {
-    expect(isValidEnvVarName('my_var')).toBe(false);
-    expect(isValidEnvVarName('myVar')).toBe(false);
-  });
-
-  it('should reject names starting with digits', () => {
-    expect(isValidEnvVarName('123VAR')).toBe(false);
-    expect(isValidEnvVarName('1_VAR')).toBe(false);
-  });
-
-  it('should reject names with special characters', () => {
-    expect(isValidEnvVarName('MY-VAR')).toBe(false);
-    expect(isValidEnvVarName('MY.VAR')).toBe(false);
-    expect(isValidEnvVarName('MY VAR')).toBe(false);
-  });
-
-  it('should reject empty string', () => {
-    expect(isValidEnvVarName('')).toBe(false);
-  });
-});
-
 describe('validateEnvVarName', () => {
   it('should accept standard uppercase env var names', () => {
     expect(validateEnvVarName('MY_VAR').valid).toBe(true);
@@ -1325,26 +1292,6 @@ describe('checkCredentialPresence', () => {
     const resultString = JSON.stringify(result);
     expect(resultString).not.toContain('secret_username_value');
     expect(resultString).not.toContain('super_secret_password_123');
-  });
-});
-
-describe('checkRoleCredentialPresence', () => {
-  it('should check a single role credentials', () => {
-    const role: RoleProfile = {
-      roleId: 'admin',
-      name: 'Admin',
-      credentials: {
-        username: 'ADMIN_USER',
-        password: 'ADMIN_PASS',
-      },
-    };
-
-    const env = { ADMIN_USER: 'value' };
-    const result = checkRoleCredentialPresence(role, env);
-
-    expect(result.roleId).toBe('admin');
-    expect(result.allPresent).toBe(false);
-    expect(result.missing).toEqual(['ADMIN_PASS']);
   });
 });
 

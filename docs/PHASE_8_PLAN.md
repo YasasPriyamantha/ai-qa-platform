@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14; T10c done, 2026-12-14; T11a done, 2026-12-14; T11b done, 2026-12-14; T11c done, 2026-12-14; T11d done, 2026-12-14; T12 done, 2026-12-15; T13 done, 2026-12-15).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14; T10c done, 2026-12-14; T11a done, 2026-12-14; T11b done, 2026-12-14; T11c done, 2026-12-14; T11d done, 2026-12-14; T12 done, 2026-12-15; T13 done, 2026-12-15; T14 done, 2026-12-18).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -289,7 +289,7 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   - a runtime domain guard for generated tests (S3 limitation);
   - the remaining redaction forms (S2) and scanning unescaped values (S5b).
 - **T13 Browser boundary: build.** Implements T12, with tests. (Done in T13, 2026-12-15. Tests approved before T13 keep running without the guard until re-planned; their migration is a separate task.)
-- **T14 Dead code, part 1.** C groups D2, D4, D5 and D6 and the `createFakeAdapter` move, following audit C's rules for deleting tests without weakening coverage.
+- **T14 Dead code, part 1.** C groups D2, D4, D5 and D6 and the `createFakeAdapter` move, following audit C's rules for deleting tests without weakening coverage. (Done in T14, 2026-12-18.)
 - **T15 Dead code, part 2.** C group D1: the usage ledger and its tests.
 - **T16 Release triggers in CI.**
   - A manual workflow input `release`. CI runs `run --release <id>`, then `release report`, and the job fails when the report fails.

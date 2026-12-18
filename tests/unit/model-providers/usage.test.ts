@@ -10,14 +10,11 @@ import {
   knownUsage,
   unknownUsage,
   isKnownUsage,
-  isUnknownUsage,
   createUnknownObservedUsage,
   createObservedUsage,
   createReservation,
   reconcileReservation,
   getUsageValueOrUndefined,
-  addUsageValues,
-  hasCompleteUsage,
 } from '../../../src/model-providers/usage.js';
 
 describe('UsageValue creation', () => {
@@ -73,16 +70,6 @@ describe('UsageValue type guards', () => {
       expect(isKnownUsage(unknownUsage())).toBe(false);
     });
   });
-
-  describe('isUnknownUsage', () => {
-    it('returns true for unknown values', () => {
-      expect(isUnknownUsage(unknownUsage())).toBe(true);
-    });
-
-    it('returns false for known values', () => {
-      expect(isUnknownUsage(knownUsage(100))).toBe(false);
-    });
-  });
 });
 
 describe('ObservedUsage creation', () => {
@@ -90,11 +77,11 @@ describe('ObservedUsage creation', () => {
     it('creates all unknown with default reason', () => {
       const observed = createUnknownObservedUsage();
 
-      expect(isUnknownUsage(observed.inputTokens)).toBe(true);
-      expect(isUnknownUsage(observed.outputTokens)).toBe(true);
-      expect(isUnknownUsage(observed.totalTokens)).toBe(true);
-      expect(isUnknownUsage(observed.cachedTokens)).toBe(true);
-      expect(isUnknownUsage(observed.reasoningTokens)).toBe(true);
+      expect(isKnownUsage(observed.inputTokens)).toBe(false);
+      expect(isKnownUsage(observed.outputTokens)).toBe(false);
+      expect(isKnownUsage(observed.totalTokens)).toBe(false);
+      expect(isKnownUsage(observed.cachedTokens)).toBe(false);
+      expect(isKnownUsage(observed.reasoningTokens)).toBe(false);
 
       expect((observed.inputTokens as { reason?: string }).reason).toBe('not_reported');
     });
@@ -134,7 +121,7 @@ describe('ObservedUsage creation', () => {
 
       expect(isKnownUsage(observed.inputTokens)).toBe(true);
       expect(isKnownUsage(observed.outputTokens)).toBe(true);
-      expect(isUnknownUsage(observed.totalTokens)).toBe(true);
+      expect(isKnownUsage(observed.totalTokens)).toBe(false);
     });
 
     it('marks optional fields as not_applicable when missing', () => {
@@ -143,10 +130,10 @@ describe('ObservedUsage creation', () => {
         outputTokens: 50,
       });
 
-      expect(isUnknownUsage(observed.cachedTokens)).toBe(true);
+      expect(isKnownUsage(observed.cachedTokens)).toBe(false);
       expect((observed.cachedTokens as { reason?: string }).reason).toBe('not_applicable');
 
-      expect(isUnknownUsage(observed.reasoningTokens)).toBe(true);
+      expect(isKnownUsage(observed.reasoningTokens)).toBe(false);
       expect((observed.reasoningTokens as { reason?: string }).reason).toBe('not_applicable');
     });
 
@@ -272,33 +259,6 @@ describe('UsageValue utilities', () => {
       expect(getUsageValueOrUndefined(knownUsage(0))).toBe(0);
     });
   });
-
-  describe('addUsageValues', () => {
-    it('adds two known values', () => {
-      const result = addUsageValues(knownUsage(100), knownUsage(50));
-
-      expect(isKnownUsage(result)).toBe(true);
-      expect((result as { value: number }).value).toBe(150);
-    });
-
-    it('returns unknown if first value is unknown', () => {
-      const result = addUsageValues(unknownUsage(), knownUsage(50));
-
-      expect(isUnknownUsage(result)).toBe(true);
-    });
-
-    it('returns unknown if second value is unknown', () => {
-      const result = addUsageValues(knownUsage(100), unknownUsage());
-
-      expect(isUnknownUsage(result)).toBe(true);
-    });
-
-    it('returns unknown if both values are unknown', () => {
-      const result = addUsageValues(unknownUsage(), unknownUsage());
-
-      expect(isUnknownUsage(result)).toBe(true);
-    });
-  });
 });
 
 describe('Usage separation principle', () => {
@@ -343,7 +303,7 @@ describe('Usage separation principle', () => {
     });
 
     // Verify unknown is distinct from zero
-    expect(isUnknownUsage(observed.inputTokens)).toBe(true);
+    expect(isKnownUsage(observed.inputTokens)).toBe(false);
 
     // Compare with explicit zero
     const withZero = createObservedUsage({
@@ -357,33 +317,6 @@ describe('Usage separation principle', () => {
     // These are semantically different:
     // - unknown: we don't know the value
     // - zero: we know the value is 0
-  });
-});
-
-describe('hasCompleteUsage', () => {
-  it('returns true for complete usage', () => {
-    const observed = createObservedUsage({
-      inputTokens: 100,
-      outputTokens: 50,
-      totalTokens: 150,
-    });
-
-    expect(hasCompleteUsage(observed)).toBe(true);
-  });
-
-  it('returns false when any required field is unknown', () => {
-    const observed = createObservedUsage({
-      inputTokens: 100,
-      // outputTokens missing
-    });
-
-    expect(hasCompleteUsage(observed)).toBe(false);
-  });
-
-  it('returns false for all-unknown usage', () => {
-    const observed = createUnknownObservedUsage();
-
-    expect(hasCompleteUsage(observed)).toBe(false);
   });
 });
 
@@ -402,8 +335,8 @@ describe('Response contract integration', () => {
     // Verify our test data before building
     expect(isKnownUsage(observed.inputTokens)).toBe(true);
     expect((observed.inputTokens as { value: number }).value).toBe(150);
-    expect(isUnknownUsage(observed.outputTokens)).toBe(true);
-    expect(isUnknownUsage(observed.totalTokens)).toBe(true);
+    expect(isKnownUsage(observed.outputTokens)).toBe(false);
+    expect(isKnownUsage(observed.totalTokens)).toBe(false);
 
     // Build a response using ResponseBuilder
     const response = new ResponseBuilder()
@@ -426,7 +359,7 @@ describe('Response contract integration', () => {
     expect((response.usage!.inputTokens as { value: number }).value).toBe(150);
 
     // Verify unknown output is still unknown (not converted to zero)
-    expect(isUnknownUsage(response.usage!.outputTokens)).toBe(true);
-    expect(isUnknownUsage(response.usage!.totalTokens)).toBe(true);
+    expect(isKnownUsage(response.usage!.outputTokens)).toBe(false);
+    expect(isKnownUsage(response.usage!.totalTokens)).toBe(false);
   });
 });

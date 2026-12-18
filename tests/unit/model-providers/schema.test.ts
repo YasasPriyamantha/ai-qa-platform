@@ -19,11 +19,6 @@ import {
   SchemaRegistry,
   isCanonicalSchema,
   extractJsonSchema,
-  isValidStructuredOutput,
-  isInvalidJsonOutput,
-  isSchemaInvalidOutput,
-  isRefusalOutput,
-  isIncompleteOutput,
   createUnknownCapabilities,
   type DeclaredCapabilities,
   type CanonicalSchema,
@@ -175,7 +170,7 @@ describe('createCanonicalSchema', () => {
       const result = schema.parseAndValidate('{"name":"Alice","active":true}');
 
       expect(result.status).toBe('valid');
-      if (isValidStructuredOutput(result)) {
+      if (result.status === 'valid') {
         expect(result.data).toEqual({ name: 'Alice', active: true });
       }
     });
@@ -184,7 +179,7 @@ describe('createCanonicalSchema', () => {
       const result = schema.parseAndValidate('{"name":"Alice",}');
 
       expect(result.status).toBe('invalid_json');
-      if (isInvalidJsonOutput(result)) {
+      if (result.status === 'invalid_json') {
         // Safe metadata only - never exposes raw output
         expect(result.outputLength).toBe(17);
         expect(result.errorPosition).toBeDefined();
@@ -195,7 +190,7 @@ describe('createCanonicalSchema', () => {
       const result = schema.parseAndValidate('{"name":123,"active":"yes"}');
 
       expect(result.status).toBe('schema_invalid');
-      if (isSchemaInvalidOutput(result)) {
+      if (result.status === 'schema_invalid') {
         // Safe errors only - never exposes received values
         expect(result.errors.length).toBeGreaterThan(0);
         expect(result.errors[0].path).toBeDefined();
@@ -455,7 +450,7 @@ describe('validateStructuredOutput', () => {
     );
 
     expect(result.status).toBe('valid');
-    if (isValidStructuredOutput(result)) {
+    if (result.status === 'valid') {
       expect(result.data).toEqual({ result: 'success', confidence: 0.95 });
     }
   });
@@ -468,7 +463,7 @@ describe('validateStructuredOutput', () => {
     );
 
     expect(result.status).toBe('refusal');
-    if (isRefusalOutput(result)) {
+    if (result.status === 'refusal') {
       expect(result.reason).toBe('Cannot assist with that');
     }
   });
@@ -481,7 +476,7 @@ describe('validateStructuredOutput', () => {
     );
 
     expect(result.status).toBe('refusal');
-    if (isRefusalOutput(result)) {
+    if (result.status === 'refusal') {
       expect(result.reason).toBe('Policy violation');
     }
   });
@@ -494,7 +489,7 @@ describe('validateStructuredOutput', () => {
     );
 
     expect(result.status).toBe('incomplete');
-    if (isIncompleteOutput(result)) {
+    if (result.status === 'incomplete') {
       // Safe metadata only - never exposes partial output content
       expect(result.outputLength).toBe(21);
       expect(result.reason).toBe('unknown');
@@ -509,7 +504,7 @@ describe('validateStructuredOutput', () => {
     );
 
     expect(result.status).toBe('incomplete');
-    if (isIncompleteOutput(result)) {
+    if (result.status === 'incomplete') {
       expect(result.reason).toBe('length_limit');
     }
   });
@@ -522,7 +517,7 @@ describe('validateStructuredOutput', () => {
     );
 
     expect(result.status).toBe('incomplete');
-    if (isIncompleteOutput(result)) {
+    if (result.status === 'incomplete') {
       expect(result.reason).toBe('unknown');
     }
   });
@@ -535,7 +530,7 @@ describe('validateStructuredOutput', () => {
     );
 
     expect(result.status).toBe('invalid_json');
-    if (isInvalidJsonOutput(result)) {
+    if (result.status === 'invalid_json') {
       // Safe metadata only - never exposes raw output
       expect(result.outputLength).toBe(15);
     }
@@ -549,7 +544,7 @@ describe('validateStructuredOutput', () => {
     );
 
     expect(result.status).toBe('schema_invalid');
-    if (isSchemaInvalidOutput(result)) {
+    if (result.status === 'schema_invalid') {
       // Safe errors only - never exposes received values
       expect(result.errors.length).toBeGreaterThan(0);
     }
@@ -808,39 +803,6 @@ describe('SchemaRegistry', () => {
   });
 });
 
-describe('type guards', () => {
-  const schema = createCanonicalSchema({
-    id: 'test',
-    version: 1,
-    zodSchema: z.object({ value: z.string() }),
-  });
-
-  it('isValidStructuredOutput identifies valid results', () => {
-    const result = validateStructuredOutput(schema, '{"value":"test"}', {});
-    expect(isValidStructuredOutput(result)).toBe(true);
-  });
-
-  it('isInvalidJsonOutput identifies invalid JSON', () => {
-    const result = validateStructuredOutput(schema, 'not json', {});
-    expect(isInvalidJsonOutput(result)).toBe(true);
-  });
-
-  it('isSchemaInvalidOutput identifies schema errors', () => {
-    const result = validateStructuredOutput(schema, '{"value":123}', {});
-    expect(isSchemaInvalidOutput(result)).toBe(true);
-  });
-
-  it('isRefusalOutput identifies refusals', () => {
-    const result = validateStructuredOutput(schema, '', { finishReason: 'refusal' });
-    expect(isRefusalOutput(result)).toBe(true);
-  });
-
-  it('isIncompleteOutput identifies incomplete output', () => {
-    const result = validateStructuredOutput(schema, '{"value":', { truncated: true });
-    expect(isIncompleteOutput(result)).toBe(true);
-  });
-});
-
 describe('canonical schema brand enforcement', () => {
   it('isCanonicalSchema accepts genuine canonical schemas', () => {
     const schema = createCanonicalSchema({
@@ -936,7 +898,7 @@ describe('safe error output (no raw model content exposure)', () => {
     const result = validateStructuredOutput(schema, malformedJson, {});
 
     expect(result.status).toBe('invalid_json');
-    if (isInvalidJsonOutput(result)) {
+    if (result.status === 'invalid_json') {
       // Verify sentinel is NOT in any fields
       const resultString = JSON.stringify(result);
       expect(resultString).not.toContain(SENTINEL);
@@ -957,7 +919,7 @@ describe('safe error output (no raw model content exposure)', () => {
     const result = validateStructuredOutput(schema, wrongTypeJson, {});
 
     expect(result.status).toBe('schema_invalid');
-    if (isSchemaInvalidOutput(result)) {
+    if (result.status === 'schema_invalid') {
       // Verify sentinel is NOT in any error fields
       const resultString = JSON.stringify(result);
       expect(resultString).not.toContain(SENTINEL);
@@ -980,7 +942,7 @@ describe('safe error output (no raw model content exposure)', () => {
     const result = validateStructuredOutput(schema, partialOutput, { truncated: true });
 
     expect(result.status).toBe('incomplete');
-    if (isIncompleteOutput(result)) {
+    if (result.status === 'incomplete') {
       const resultString = JSON.stringify(result);
       expect(resultString).not.toContain(SENTINEL);
       expect(result.outputLength).toBe(partialOutput.length);
@@ -1032,7 +994,7 @@ describe('validation order (refusal/incomplete before JSON parsing)', () => {
     );
 
     expect(result.status).toBe('refusal');
-    if (isRefusalOutput(result)) {
+    if (result.status === 'refusal') {
       expect(result.reason).toBe('Content policy violation');
     }
   });
@@ -1058,7 +1020,7 @@ describe('validation order (refusal/incomplete before JSON parsing)', () => {
     );
 
     expect(result.status).toBe('incomplete');
-    if (isIncompleteOutput(result)) {
+    if (result.status === 'incomplete') {
       expect(result.reason).toBe('length_limit');
     }
   });

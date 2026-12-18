@@ -24,7 +24,6 @@ import {
   getAllDocuments,
   getCurrentVersion,
   computeSHA256,
-  verifySnapshot,
   getSnapshotAbsolutePath,
 } from '../../../src/documents/service.js';
 import { DocumentServiceError } from '../../../src/documents/errors.js';
@@ -1036,53 +1035,6 @@ describe('Document Ingestion Service', () => {
       const files = readdirSync(documentsDir);
       const tempFiles = files.filter(f => f.includes('.tmp'));
       expect(tempFiles.length).toBe(0);
-    });
-  });
-
-  describe('Snapshot verification', () => {
-    it('should verify valid snapshot', () => {
-      const sourcePath = 'verify.md';
-      writeFileSync(join(workspace, sourcePath), '# Verify');
-
-      const result = ingestDocument(
-        { documentId: 'verify', sourcePath },
-        { workspace }
-      );
-
-      const isValid = verifySnapshot(result.snapshotPath, result.version.contentHash);
-      expect(isValid).toBe(true);
-    });
-
-    it('should return false for nonexistent snapshot', () => {
-      const isValid = verifySnapshot(
-        join(workspace, 'nonexistent.md'),
-        'abc123'
-      );
-      expect(isValid).toBe(false);
-    });
-
-    it('should throw for corrupted snapshot', () => {
-      const sourcePath = 'corrupt.md';
-      writeFileSync(join(workspace, sourcePath), '# Original');
-
-      const result = ingestDocument(
-        { documentId: 'corrupt', sourcePath },
-        { workspace }
-      );
-
-      // Corrupt the snapshot
-      writeFileSync(result.snapshotPath, '# Tampered');
-
-      expect(() => verifySnapshot(
-        result.snapshotPath,
-        result.version.contentHash
-      )).toThrow(DocumentServiceError);
-
-      try {
-        verifySnapshot(result.snapshotPath, result.version.contentHash);
-      } catch (err) {
-        expect((err as DocumentServiceError).code).toBe('SNAPSHOT_CORRUPTED');
-      }
     });
   });
 

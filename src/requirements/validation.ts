@@ -14,11 +14,8 @@
  * - Source references must point to valid documents within the same project
  */
 
-import { existsSync } from 'node:fs';
 import type { Requirement, NegativeCase, UnresolvedMarker, SourceReference } from './types.js';
 import type { DocumentRegistry } from '../documents/types.js';
-import { loadProject, type ProjectServiceOptions } from '../projects/service.js';
-import { loadDocumentRegistry } from '../documents/service.js';
 
 /**
  * Regular expression for valid requirement IDs.
@@ -33,20 +30,6 @@ import { loadDocumentRegistry } from '../documents/service.js';
  * Invalid: req-001 (lowercase), REQ_001 (underscore), REQ-001-A (extra hyphen)
  */
 export const REQUIREMENT_ID_PATTERN = /^[A-Z][A-Z0-9]*-\d+$/;
-
-/**
- * Validation error for requirement data.
- */
-export class RequirementValidationError extends Error {
-  constructor(
-    message: string,
-    public readonly requirementId: string,
-    public readonly field?: string
-  ) {
-    super(message);
-    this.name = 'RequirementValidationError';
-  }
-}
 
 /**
  * Result of validating a requirement ID.
@@ -99,16 +82,6 @@ export function validateRequirementId(requirementId: unknown): RequirementIdVali
   }
 
   return { valid: true };
-}
-
-/**
- * Check if a requirement ID is valid.
- *
- * @param requirementId - The ID to check
- * @returns true if valid, false otherwise
- */
-export function isValidRequirementId(requirementId: unknown): requirementId is string {
-  return validateRequirementId(requirementId).valid;
 }
 
 /**
@@ -401,39 +374,6 @@ export function validateNegativeCase(negCase: NegativeCase): NegativeCaseValidat
 }
 
 /**
- * Check if a negative case is valid (has non-empty condition and expectedOutcome).
- *
- * Per PROJECT_SPEC.md section 7.2 and REQUIREMENTS_AUTHORING_CONVENTION.md section 5.4:
- * - Every negative case must include its expected outcome
- * - Both condition and expectedOutcome are mandatory
- * - This is NOT optional - negative cases always require both parts
- */
-export function isValidNegativeCase(negCase: NegativeCase): boolean {
-  const result = validateNegativeCase(negCase);
-  return result.valid;
-}
-
-/**
- * Validate and throw if invalid.
- *
- * @param requirement - The requirement to validate
- * @param options - Validation options
- * @throws RequirementValidationError if validation fails
- */
-export function assertValidRequirement(
-  requirement: Requirement,
-  options: RequirementValidationOptions = {}
-): void {
-  const result = validateRequirement(requirement, options);
-  if (!result.valid) {
-    throw new RequirementValidationError(
-      result.errors.join('; '),
-      requirement.requirementId
-    );
-  }
-}
-
-/**
  * Result of checking requirement uniqueness.
  */
 export interface UniqueIdCheckResult {
@@ -483,56 +423,6 @@ export function checkForDuplicateIds(
   };
 }
 
-/**
- * Check if a requirement is structurally valid (regardless of unresolved status).
- *
- * A structurally valid requirement:
- * - Has all required fields with correct types
- * - Has valid field values (status, priority, etc.)
- * - Has valid source reference structure
- *
- * A structurally valid requirement MAY still be unresolved.
- * This is different from isActionable() which also checks unresolved status.
- *
- * @param requirement - The requirement to check
- * @param options - Validation options
- * @returns true if structurally valid
- */
-export function isStructurallyValid(
-  requirement: Requirement,
-  options: RequirementValidationOptions = {}
-): boolean {
-  const result = validateRequirement(requirement, options);
-  return result.valid;
-}
-
-/**
- * Determine if a requirement is valid-but-unresolved.
- *
- * A valid-but-unresolved requirement:
- * - Passes structural validation
- * - Has an unresolved marker with a meaningful reason
- * - May or may not have expectedResult (it's preserved but not actionable)
- *
- * This distinguishes between:
- * - Structurally invalid: missing/malformed fields
- * - Valid-but-unresolved: complete record that needs clarification
- * - Actionable: complete record ready for test generation
- *
- * @param requirement - The requirement to check
- * @param options - Validation options
- * @returns true if valid but unresolved
- */
-export function isValidButUnresolved(
-  requirement: Requirement,
-  options: RequirementValidationOptions = {}
-): boolean {
-  if (!isStructurallyValid(requirement, options)) {
-    return false;
-  }
-  return requirement.unresolved !== undefined && isValidUnresolvedMarker(requirement.unresolved);
-}
-
 // ============================================================================
 // Source Reference Validation
 // ============================================================================
@@ -543,24 +433,6 @@ export function isValidButUnresolved(
 export interface SourceReferenceValidationResult {
   valid: boolean;
   errors: string[];
-}
-
-/**
- * Context for source reference validation.
- * Provides access to project documents and configuration.
- */
-export interface SourceReferenceValidationContext {
-  /**
-   * The project ID the requirement belongs to.
-   * Used to verify the referenced document belongs to the same project.
-   */
-  projectId: string;
-
-  /**
-   * Document registry for the project.
-   * Used to verify the referenced document and version exist.
-   */
-  documentRegistry: DocumentRegistry;
 }
 
 /**
@@ -705,262 +577,4 @@ export function validateSourceReferenceAgainstRegistry(
   }
 
   return { valid: errors.length === 0, errors };
-}
-
-/**
- * Fully validate a source reference with cross-reference checks.
- *
- * This combines structural validation with registry validation.
- *
- * @param sourceRef - The source reference to validate
- * @param context - Validation context with project info and document registry
- * @returns Validation result with specific errors
- */
-export function validateSourceReference(
-  sourceRef: unknown,
-  context: SourceReferenceValidationContext
-): SourceReferenceValidationResult {
-  // First validate structure
-  const structureResult = validateSourceReferenceStructure(sourceRef);
-  if (!structureResult.valid) {
-    return structureResult;
-  }
-
-  // Then validate against registry
-  const typedRef = sourceRef as SourceReference;
-  return validateSourceReferenceAgainstRegistry(typedRef, context.documentRegistry);
-}
-
-// ============================================================================
-// Project-Scoped Requirement Validation
-// ============================================================================
-
-/**
- * Error codes for project-level requirement validation.
- */
-export type ProjectValidationErrorCode =
-  | 'PROJECT_LOAD_FAILED'
-  | 'REGISTRY_NOT_FOUND'
-  | 'REGISTRY_LOAD_FAILED'
-  | 'PROJECT_ID_MISMATCH'
-  | 'VALIDATION_FAILED';
-
-/**
- * Error detail for project-level validation failures.
- */
-export interface ProjectValidationError {
-  code: ProjectValidationErrorCode;
-  message: string;
-  cause?: Error;
-}
-
-/**
- * Individual requirement validation failure.
- */
-export interface RequirementValidationFailure {
-  requirementId: string;
-  errors: string[];
-}
-
-/**
- * Result of project-scoped requirement validation.
- */
-export interface ProjectRequirementValidationResult {
-  /**
-   * Whether all requirements passed validation.
-   */
-  valid: boolean;
-
-  /**
-   * Project-level error (project load failed, registry missing, etc).
-   * If present, individual requirement validation was not attempted.
-   */
-  projectError?: ProjectValidationError;
-
-  /**
-   * The loaded project's authoritative project ID.
-   * Undefined if project failed to load.
-   */
-  projectId?: string;
-
-  /**
-   * Individual requirement validation failures.
-   * Only populated when projectError is not present.
-   */
-  failures: RequirementValidationFailure[];
-
-  /**
-   * Duplicate ID detection results.
-   */
-  duplicates: Array<{
-    requirementId: string;
-    indices: number[];
-  }>;
-
-  /**
-   * Total requirements validated.
-   */
-  totalValidated: number;
-}
-
-/**
- * Options for project-scoped requirement validation.
- */
-export interface ProjectRequirementValidationOptions {
-  /**
-   * Project service options (e.g., custom project-data root).
-   * Useful for tests with isolated workspaces.
-   */
-  projectServiceOptions?: ProjectServiceOptions;
-
-  /**
-   * If true, skip requirement ID format validation.
-   */
-  skipIdValidation?: boolean;
-}
-
-/**
- * Validate requirements for a specific project.
- *
- * This is the high-level project-scoped validation entry point that:
- * 1. Loads the project configuration using its actual project ID
- * 2. Loads that project's document registry (documents/documents.json)
- * 3. Rejects requirements whose projectId does not match the loaded project
- * 4. Validates source references against the loaded project's document registry
- * 5. Detects duplicate requirement IDs
- * 6. Runs standard requirement validation on each requirement
- *
- * This function enforces project isolation: a requirement from Project A
- * cannot pass validation through Project B's entry point, even if Project B
- * happens to contain documents with the same IDs and hashes.
- *
- * If the project's document registry does not exist, validation fails with
- * a clear REGISTRY_NOT_FOUND error rather than silently accepting requirements.
- *
- * @param projectId - The project ID to validate requirements against
- * @param requirements - Array of requirements to validate
- * @param options - Validation options
- * @returns Validation result with project-level and individual failures
- */
-export function validateRequirementsForProject(
-  projectId: string,
-  requirements: Requirement[],
-  options: ProjectRequirementValidationOptions = {}
-): ProjectRequirementValidationResult {
-  // Step 1: Load the project
-  let loadedProjectId: string;
-  let registryPath: string;
-
-  try {
-    const project = loadProject(projectId, options.projectServiceOptions);
-    loadedProjectId = project.config.projectId;
-    registryPath = project.storagePaths.documentsRegistryPath;
-  } catch (err) {
-    const error = err as Error;
-    return {
-      valid: false,
-      projectError: {
-        code: 'PROJECT_LOAD_FAILED',
-        message: `Failed to load project '${projectId}': ${error.message}`,
-        cause: error,
-      },
-      failures: [],
-      duplicates: [],
-      totalValidated: 0,
-    };
-  }
-
-  // Step 2: Load the document registry
-  let documentRegistry: DocumentRegistry;
-  try {
-    documentRegistry = loadDocumentRegistry(registryPath);
-
-    // Check if registry has any documents - an empty registry might be valid,
-    // but a non-existent registry file that returns an empty default should
-    // be distinguished. loadDocumentRegistry returns an empty registry if
-    // file doesn't exist, so we need to check for that case explicitly.
-    // For requirements with source references, we need the registry to exist.
-    const requiresRegistry = requirements.some(
-      req => req.sourceReference?.documentId
-    );
-
-    // If any requirement has source references, the registry must have documents
-    if (requiresRegistry && Object.keys(documentRegistry.documents).length === 0) {
-      // Check if registry file actually exists
-      // loadDocumentRegistry returns empty registry for missing files
-      // We need to verify if this is intentional (empty project) or missing
-      if (!existsSync(registryPath)) {
-        return {
-          valid: false,
-          projectError: {
-            code: 'REGISTRY_NOT_FOUND',
-            message: `Document registry not found for project '${projectId}' at ${registryPath}. ` +
-                     `Cannot validate source references without a registry.`,
-          },
-          projectId: loadedProjectId,
-          failures: [],
-          duplicates: [],
-          totalValidated: 0,
-        };
-      }
-    }
-  } catch (err) {
-    const error = err as Error;
-    return {
-      valid: false,
-      projectError: {
-        code: 'REGISTRY_LOAD_FAILED',
-        message: `Failed to load document registry for project '${projectId}': ${error.message}`,
-        cause: error,
-      },
-      projectId: loadedProjectId,
-      failures: [],
-      duplicates: [],
-      totalValidated: 0,
-    };
-  }
-
-  // Step 3: Validate requirements
-  const failures: RequirementValidationFailure[] = [];
-
-  for (let i = 0; i < requirements.length; i++) {
-    const req = requirements[i];
-    const reqErrors: string[] = [];
-
-    // Check projectId matches the loaded project
-    if (req.projectId !== loadedProjectId) {
-      reqErrors.push(
-        `Requirement projectId '${req.projectId}' does not match target project '${loadedProjectId}'`
-      );
-    }
-
-    // Run standard validation with the project's registry
-    const validationResult = validateRequirement(req, {
-      skipIdValidation: options.skipIdValidation,
-      skipSourceReferenceValidation: false,
-      documentRegistry,
-    });
-
-    if (!validationResult.valid) {
-      reqErrors.push(...validationResult.errors);
-    }
-
-    if (reqErrors.length > 0) {
-      failures.push({
-        requirementId: req.requirementId,
-        errors: reqErrors,
-      });
-    }
-  }
-
-  // Step 4: Check for duplicate IDs
-  const duplicateResult = checkForDuplicateIds(requirements);
-
-  return {
-    valid: failures.length === 0 && duplicateResult.valid,
-    projectId: loadedProjectId,
-    failures,
-    duplicates: duplicateResult.duplicates,
-    totalValidated: requirements.length,
-  };
 }

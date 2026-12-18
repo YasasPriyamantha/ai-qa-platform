@@ -21,7 +21,7 @@ import {
   existsSync,
   readFileSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
   createProject,
@@ -29,7 +29,6 @@ import {
   projectExists,
   validateProjectId,
   isPathContained,
-  resolveProjectPath,
   getDefaultProjectDataRoot,
   ProjectServiceError,
 } from '../../../src/projects/service.js';
@@ -236,43 +235,6 @@ describe('isPathContained', () => {
     // On Windows, D: and d: are the same drive
     expect(isPathContained('D:\\projects\\sub', 'd:\\projects')).toBe(true);
     expect(isPathContained('d:\\projects\\sub', 'D:\\projects')).toBe(true);
-  });
-});
-
-describe('resolveProjectPath', () => {
-  it('should resolve relative paths within workspace', () => {
-    const workspace = '/projects/my-project';
-    expect(resolveProjectPath('docs/readme.md', workspace)).toBe(
-      resolve(workspace, 'docs/readme.md')
-    );
-    expect(resolveProjectPath('tests/approved', workspace)).toBe(
-      resolve(workspace, 'tests/approved')
-    );
-  });
-
-  it('should reject paths that escape workspace', () => {
-    const workspace = '/projects/my-project';
-
-    expect(() => resolveProjectPath('../other-project', workspace)).toThrow(
-      ProjectServiceError
-    );
-    expect(() => resolveProjectPath('../../etc/passwd', workspace)).toThrow(
-      ProjectServiceError
-    );
-
-    try {
-      resolveProjectPath('../escape', workspace);
-    } catch (err) {
-      expect((err as ProjectServiceError).code).toBe('PATH_TRAVERSAL');
-    }
-  });
-
-  it('should reject absolute paths outside workspace', () => {
-    const workspace = '/projects/my-project';
-
-    expect(() => resolveProjectPath('/etc/passwd', workspace)).toThrow(
-      ProjectServiceError
-    );
   });
 });
 

@@ -12,11 +12,6 @@ import { parseEnv } from 'node:util';
 import type { ParsedEnvFile } from './types.js';
 
 /**
- * Default .env file path relative to current working directory.
- */
-export const DEFAULT_ENV_PATH = '.env';
-
-/**
  * Parse a .env file without mutating process.env.
  *
  * Uses Node.js built-in util.parseEnv which:
@@ -24,10 +19,10 @@ export const DEFAULT_ENV_PATH = '.env';
  * - Does NOT modify process.env
  * - Handles comments, quotes, and multiline values
  *
- * @param filePath - Path to the .env file (default: '.env' in cwd)
+ * @param filePath - Path to the .env file
  * @returns Parsed environment values (never mutates global state)
  */
-export function parseEnvFile(filePath: string = DEFAULT_ENV_PATH): ParsedEnvFile {
+export function parseEnvFile(filePath: string): ParsedEnvFile {
   // Check if file exists
   if (!existsSync(filePath)) {
     return {

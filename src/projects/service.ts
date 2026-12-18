@@ -637,27 +637,3 @@ export function projectExists(
     return false;
   }
 }
-
-/**
- * Resolve a path relative to a project workspace with containment check.
- *
- * @param relativePath - Path relative to the workspace
- * @param workspace - The project workspace path
- * @returns The resolved absolute path
- * @throws ProjectServiceError if path escapes workspace
- */
-export function resolveProjectPath(
-  relativePath: string,
-  workspace: string
-): string {
-  const resolved = resolve(workspace, relativePath);
-
-  if (!isPathContained(resolved, workspace)) {
-    throw new ProjectServiceError(
-      `Path '${relativePath}' escapes the project workspace`,
-      'PATH_TRAVERSAL'
-    );
-  }
-
-  return resolved;
-}

@@ -12,12 +12,9 @@ import {
   isWindowExpired,
   createInitialBudgetState,
   generateReservationId,
-  NoBudgetConfiguredError,
-  BudgetExceededError,
   type BudgetConfig,
   type BudgetState,
   type ReservationRequest,
-  type BudgetCheckResult,
 } from '../../../src/model-providers/budget.js';
 
 // Test fixtures
@@ -490,38 +487,6 @@ describe('generateReservationId', () => {
   });
 });
 
-describe('Error classes', () => {
-  describe('NoBudgetConfiguredError', () => {
-    it('has correct code', () => {
-      const error = new NoBudgetConfiguredError();
-      expect(error.code).toBe('NO_BUDGET_CONFIGURED');
-    });
-
-    it('has descriptive message', () => {
-      const error = new NoBudgetConfiguredError();
-      expect(error.message).toContain('No budget configured');
-      expect(error.message).toContain('explicit approved budget limits');
-    });
-  });
-
-  describe('BudgetExceededError', () => {
-    it('wraps check result', () => {
-      const checkResult: BudgetCheckResult = {
-        allowed: false,
-        reason: 'REQUEST_COUNT_EXCEEDED',
-        message: 'Too many requests',
-        currentState: createTestState(),
-      };
-
-      const error = new BudgetExceededError(checkResult);
-
-      expect(error.code).toBe('REQUEST_COUNT_EXCEEDED');
-      expect(error.checkResult).toBe(checkResult);
-      expect(error.message).toBe('Too many requests');
-    });
-  });
-});
-
 describe('Design principle: explicit approval required', () => {
   it('no default budget - explicit configuration required', () => {
     // This test documents that there is no implicit/default budget
@@ -771,9 +736,6 @@ describe('Budget config loading', () => {
   // Import lazily to avoid issues
   let loadBudgetConfigFromPath: typeof import('../../../src/model-providers/budget.js').loadBudgetConfigFromPath;
   let loadBudgetConfig: typeof import('../../../src/model-providers/budget.js').loadBudgetConfig;
-  let isBudgetConfigSuccess: typeof import('../../../src/model-providers/budget.js').isBudgetConfigSuccess;
-  let isBudgetConfigError: typeof import('../../../src/model-providers/budget.js').isBudgetConfigError;
-  let BudgetConfigLoadError: typeof import('../../../src/model-providers/budget.js').BudgetConfigLoadError;
 
   // Test fixtures
   const TEST_DIR = 'tests/fixtures/budget-config-' + Date.now();
@@ -784,9 +746,6 @@ describe('Budget config loading', () => {
     const module = await import('../../../src/model-providers/budget.js');
     loadBudgetConfigFromPath = module.loadBudgetConfigFromPath;
     loadBudgetConfig = module.loadBudgetConfig;
-    isBudgetConfigSuccess = module.isBudgetConfigSuccess;
-    isBudgetConfigError = module.isBudgetConfigError;
-    BudgetConfigLoadError = module.BudgetConfigLoadError;
 
     // Create test directory
     mkdirSync(TEST_DIR, { recursive: true });
@@ -806,7 +765,6 @@ describe('Budget config loading', () => {
       const result = loadBudgetConfigFromPath('/nonexistent/path/budget.json');
 
       expect(result.success).toBe(false);
-      expect(isBudgetConfigError(result)).toBe(true);
       if (!result.success) {
         expect(result.error.code).toBe('BUDGET_NOT_CONFIGURED');
       }
@@ -860,7 +818,6 @@ describe('Budget config loading', () => {
       const result = loadBudgetConfigFromPath(path);
 
       expect(result.success).toBe(true);
-      expect(isBudgetConfigSuccess(result)).toBe(true);
       if (result.success) {
         expect(result.config.maxTotalRequests).toBe(100);
         expect(result.config.window.type).toBe('rolling');
@@ -936,47 +893,6 @@ describe('Budget config loading', () => {
       if (!result.success) {
         expect(result.error.code).toBe('BUDGET_NOT_CONFIGURED');
       }
-    });
-  });
-
-  describe('Type guards', () => {
-    it('isBudgetConfigSuccess returns true for success', () => {
-      const result = { success: true as const, config: createTestBudget() };
-      expect(isBudgetConfigSuccess(result)).toBe(true);
-      expect(isBudgetConfigError(result)).toBe(false);
-    });
-
-    it('isBudgetConfigError returns true for error', () => {
-      const result = {
-        success: false as const,
-        error: { code: 'BUDGET_NOT_CONFIGURED' as const, message: 'test' },
-      };
-      expect(isBudgetConfigError(result)).toBe(true);
-      expect(isBudgetConfigSuccess(result)).toBe(false);
-    });
-  });
-
-  describe('BudgetConfigLoadError', () => {
-    it('creates error with BUDGET_NOT_CONFIGURED code', () => {
-      const error = new BudgetConfigLoadError(
-        'BUDGET_NOT_CONFIGURED',
-        'No config file found'
-      );
-
-      expect(error.code).toBe('BUDGET_NOT_CONFIGURED');
-      expect(error.message).toBe('No config file found');
-      expect(error.name).toBe('BudgetConfigLoadError');
-    });
-
-    it('creates error with BUDGET_INVALID code and details', () => {
-      const error = new BudgetConfigLoadError(
-        'BUDGET_INVALID',
-        'Config is invalid',
-        ['maxTotalRequests must be a positive number']
-      );
-
-      expect(error.code).toBe('BUDGET_INVALID');
-      expect(error.details).toContain('maxTotalRequests must be a positive number');
     });
   });
 });

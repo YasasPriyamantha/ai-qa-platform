@@ -15,10 +15,8 @@ import {
   DEFAULT_LIFECYCLE_CONFIG,
   type LifecycleContext,
 } from '../../../src/model-providers/lifecycle.js';
-import {
-  createFakeAdapter,
-} from '../../../src/model-providers/adapter-interface.js';
-import { ProviderErrors, hasAmbiguousRetrySafety } from '../../../src/model-providers/errors.js';
+import { createFakeAdapter } from '../../helpers/fake-adapter.js';
+import { ProviderErrors } from '../../../src/model-providers/errors.js';
 import { createObservedUsage, createUnknownObservedUsage } from '../../../src/model-providers/usage.js';
 import { SecureSecretStore } from '../../../src/provider-secrets/secure-store.js';
 import type { ModelRequest } from '../../../src/model-providers/request.js';
@@ -812,7 +810,7 @@ describe('Retry Safety Contract', () => {
         timestamp: new Date().toISOString(),
       };
 
-      expect(hasAmbiguousRetrySafety(unknownError)).toBe(true);
+      expect(shouldRetry(unknownError, 1, 3)).toBe(false);
     });
   });
 });

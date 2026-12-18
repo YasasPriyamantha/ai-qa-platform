@@ -821,50 +821,5 @@ function hasNumericValidation(schema: GeneratedJsonSchema): boolean {
   return false;
 }
 
-/**
- * Type guard for valid structured output.
- */
-export function isValidStructuredOutput<T>(
-  result: StructuredOutputValidationResult<T>
-): result is StructuredOutputValid<T> {
-  return result.status === 'valid';
-}
-
-/**
- * Type guard for invalid JSON structured output.
- */
-export function isInvalidJsonOutput<T>(
-  result: StructuredOutputValidationResult<T>
-): result is StructuredOutputInvalidJson {
-  return result.status === 'invalid_json';
-}
-
-/**
- * Type guard for schema-invalid structured output.
- */
-export function isSchemaInvalidOutput<T>(
-  result: StructuredOutputValidationResult<T>
-): result is StructuredOutputSchemaInvalid {
-  return result.status === 'schema_invalid';
-}
-
-/**
- * Type guard for refusal structured output.
- */
-export function isRefusalOutput<T>(
-  result: StructuredOutputValidationResult<T>
-): result is StructuredOutputRefusal {
-  return result.status === 'refusal';
-}
-
-/**
- * Type guard for incomplete structured output.
- */
-export function isIncompleteOutput<T>(
-  result: StructuredOutputValidationResult<T>
-): result is StructuredOutputIncomplete {
-  return result.status === 'incomplete';
-}
-
 // Re-export Zod for schema definition convenience
 export { z } from 'zod';

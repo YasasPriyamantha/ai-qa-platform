@@ -16,11 +16,6 @@ import {
 } from '../model-providers/types.js';
 
 /**
- * Default path to provider configuration file.
- */
-export const DEFAULT_PROVIDERS_CONFIG_PATH = 'config/ai-providers.json';
-
-/**
  * Error thrown when provider configuration is invalid.
  */
 export class ProviderConfigError extends Error {
@@ -37,12 +32,12 @@ export class ProviderConfigError extends Error {
 /**
  * Load provider configuration from JSON file.
  *
- * @param configPath - Path to config/ai-providers.json (default: config/ai-providers.json)
+ * @param configPath - Path to config/ai-providers.json
  * @returns Validated provider configuration
  * @throws ProviderConfigError if configuration is invalid
  */
 export function loadProvidersConfig(
-  configPath: string = DEFAULT_PROVIDERS_CONFIG_PATH
+  configPath: string
 ): ProvidersConfigFile {
   // Check if file exists
   if (!existsSync(configPath)) {

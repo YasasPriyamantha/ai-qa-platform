@@ -415,43 +415,6 @@ function estimateStructuredOutputSchema(mode: StructuredOutputMode | undefined):
 }
 
 /**
- * Quick check if input size is within hard limits.
- *
- * Faster than full estimation for quick rejection.
- *
- * @param request - Request to check
- * @param maxCharacters - Maximum allowed characters
- * @returns true if likely within limits, false if definitely over
- */
-export function quickSizeCheck(
-  request: ModelRequest,
-  maxCharacters: number
-): boolean {
-  // Quick character count without detailed breakdown
-  let chars = 0;
-
-  if (request.instructions) {
-    chars += request.instructions.length;
-  }
-
-  for (const message of request.messages) {
-    if (typeof message.content === 'string') {
-      chars += message.content.length;
-    } else {
-      // Rough estimate for structured content
-      chars += JSON.stringify(message.content).length;
-    }
-
-    // Quick check - if already over, return early
-    if (chars > maxCharacters) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-/**
  * Calculate maximum output tokens reservation.
  *
  * Uses the requested maxTokens or a conservative default.

@@ -12,18 +12,12 @@
  * - Unresolved precedence rules
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
 import {
   parseRequirementContent,
-  parseRequirementDocument,
   hasErrors,
   getErrors,
-  getWarnings,
-  getDiagnosticsForRequirement,
   formatDiagnostic,
   formatDiagnostics,
 } from '../../../src/requirements/parser.js';
@@ -389,7 +383,7 @@ Result.
     const result = parseRequirementContent(content, ctx);
 
     const errors = getErrors(result.diagnostics);
-    const req002Errors = getDiagnosticsForRequirement(errors, 'REQ-002');
+    const req002Errors = errors.filter(d => d.requirementId === 'REQ-002');
 
     // Should have errors for missing Status and Priority at the heading line
     expect(req002Errors.length).toBeGreaterThanOrEqual(2);
@@ -1024,7 +1018,7 @@ Result here.
     const ctx = createContext(content);
     const result = parseRequirementContent(content, ctx);
 
-    const warnings = getWarnings(result.diagnostics);
+    const warnings = result.diagnostics.filter(d => d.severity === 'warning');
     expect(warnings.some(e =>
       e.message.includes("Unknown field 'CustomField'")
     )).toBe(true);
@@ -1063,7 +1057,7 @@ They span multiple lines.
     const ctx = createContext(content);
     const result = parseRequirementContent(content, ctx);
 
-    const warnings = getWarnings(result.diagnostics);
+    const warnings = result.diagnostics.filter(d => d.severity === 'warning');
     expect(warnings.some(e =>
       e.message.includes("Unknown section 'Notes'")
     )).toBe(true);
@@ -1108,7 +1102,7 @@ Testing guidance here.
     const ctx = createContext(content);
     const result = parseRequirementContent(content, ctx);
 
-    const warnings = getWarnings(result.diagnostics);
+    const warnings = result.diagnostics.filter(d => d.severity === 'warning');
     expect(warnings.length).toBeGreaterThanOrEqual(4);
 
     const req = result.requirements[0];
@@ -1374,93 +1368,6 @@ Result.
 
     expect(hasErrors(result)).toBe(false);
     expect(result.requirements[0].requirement.status).toBe('active');
-  });
-});
-
-// ============================================================================
-// Snapshot File Resolution Tests
-// ============================================================================
-
-describe('parseRequirementDocument - snapshot resolution', () => {
-  let tempDir: string;
-
-  beforeEach(() => {
-    tempDir = join(tmpdir(), `parser-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-    mkdirSync(join(tempDir, 'sources'), { recursive: true });
-  });
-
-  afterEach(() => {
-    try {
-      rmSync(tempDir, { recursive: true, force: true });
-    } catch {
-      // Ignore cleanup errors
-    }
-  });
-
-  it('should read and parse snapshot file', () => {
-    const content = `## REQ-001: From snapshot
-
-Status: Active
-Priority: High
-
-### Description
-
-Description from snapshot file.
-
-### Expected result
-
-Result from snapshot.
-`;
-
-    const hash = computeHash(content);
-    const snapshotPath = `sources/${hash}.md`;
-    writeFileSync(join(tempDir, snapshotPath), content);
-
-    const ctx: ParseContext = {
-      projectId: 'test-project',
-      documentId: 'test-doc',
-      contentHash: hash,
-      documentsDir: tempDir,
-      snapshotPath,
-    };
-
-    const result = parseRequirementDocument(ctx);
-
-    expect(result.requirements).toHaveLength(1);
-    expect(hasErrors(result)).toBe(false);
-    expect(result.requirements[0].requirement.description).toContain('from snapshot file');
-  });
-
-  it('should report error for missing snapshot file', () => {
-    const ctx: ParseContext = {
-      projectId: 'test-project',
-      documentId: 'test-doc',
-      contentHash: 'a'.repeat(64),
-      documentsDir: tempDir,
-      snapshotPath: 'sources/nonexistent.md',
-    };
-
-    const result = parseRequirementDocument(ctx);
-
-    expect(result.requirements).toHaveLength(0);
-    expect(hasErrors(result)).toBe(true);
-    expect(result.diagnostics[0].message).toContain('Failed to read snapshot');
-  });
-
-  it('should report error for path traversal attempt', () => {
-    const ctx: ParseContext = {
-      projectId: 'test-project',
-      documentId: 'test-doc',
-      contentHash: 'a'.repeat(64),
-      documentsDir: tempDir,
-      snapshotPath: '../../../etc/passwd',
-    };
-
-    const result = parseRequirementDocument(ctx);
-
-    expect(result.requirements).toHaveLength(0);
-    expect(hasErrors(result)).toBe(true);
-    expect(result.diagnostics[0].message).toContain('escapes containment');
   });
 });
 
@@ -2071,7 +1978,7 @@ Result.
     expect(result.requirements).toHaveLength(1);
     expect(hasErrors(result)).toBe(false);
     // Should NOT report warnings for "unknown fields" inside code block
-    const warnings = getWarnings(result.diagnostics);
+    const warnings = result.diagnostics.filter(d => d.severity === 'warning');
     expect(warnings.filter(w => w.message.includes('Unknown field'))).toHaveLength(0);
   });
 
@@ -2280,170 +2187,5 @@ Result.
     expect(result.requirements).toHaveLength(1);
     expect(result.requirements[0].requirement.requirementId).toBe('REQ-001');
     expect(hasErrors(result)).toBe(false);
-  });
-});
-
-// ============================================================================
-// End-to-End Integration Test: Ingestion + Parsing + Validation
-// ============================================================================
-
-describe('parseRequirementDocument - integration with ingestion and validation', () => {
-  let testWorkspace: string;
-
-  beforeEach(async () => {
-    // Create a temporary project workspace
-    testWorkspace = join(tmpdir(), `parser-e2e-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-    mkdirSync(testWorkspace, { recursive: true });
-
-    // Create required directories
-    mkdirSync(join(testWorkspace, 'documents', 'sources'), { recursive: true });
-  });
-
-  afterEach(() => {
-    try {
-      rmSync(testWorkspace, { recursive: true, force: true });
-    } catch {
-      // Ignore cleanup errors
-    }
-  });
-
-  it('should parse requirements from ingested document and validate', async () => {
-    // Create a project config with a document declaration
-    const projectConfig = {
-      projectId: 'e2e-test-project',
-      name: 'E2E Test Project',
-      createdAt: new Date().toISOString(),
-      documents: [
-        {
-          documentId: 'test-requirements',
-          name: 'Test Requirements',
-          path: 'requirements.md',
-        },
-      ],
-    };
-    writeFileSync(
-      join(testWorkspace, 'project.config.json'),
-      JSON.stringify(projectConfig, null, 2)
-    );
-
-    // Create the source requirements document with both valid and unresolved requirements
-    const docContent = `# Test Requirements Document
-
-## REQ-001: Valid actionable requirement
-
-Status: Active
-Priority: High
-Role: Customer
-
-### Description
-
-A fully specified requirement with all required sections.
-
-### Expected result
-
-The user sees the expected outcome clearly documented.
-
-### Negative cases
-
-- Invalid input: an error message is displayed.
-- Empty input: validation prevents submission.
-
-
-## REQ-002: Unresolved requirement
-
-Status: Active
-Priority: Medium
-
-### Description
-
-A requirement where the expected behavior is not yet specified.
-
-### Unresolved
-
-The specification does not define what happens when the session expires.
-`;
-
-    // Write the source document
-    const docPath = join(testWorkspace, 'requirements.md');
-    writeFileSync(docPath, docContent);
-
-    // Import document ingestion service dynamically to avoid circular deps
-    const { ingestDocument } = await import('../../../src/documents/service.js');
-
-    // Ingest the document
-    const ingestResult = ingestDocument(
-      {
-        documentId: 'test-requirements',
-        sourcePath: 'requirements.md',
-        name: 'Test Requirements',
-      },
-      { workspace: testWorkspace }
-    );
-
-    // Verify ingestion succeeded
-    expect(ingestResult.record.documentId).toBe('test-requirements');
-    expect(ingestResult.version.contentHash).toMatch(/^[a-f0-9]{64}$/);
-
-    // Get the snapshot path and documents directory
-    const { getProjectStoragePaths } = await import('../../../src/projects/storage.js');
-    const storagePaths = getProjectStoragePaths(testWorkspace);
-
-    // Create parse context from ingestion result
-    const parseCtx: ParseContext = {
-      projectId: projectConfig.projectId,
-      documentId: 'test-requirements',
-      contentHash: ingestResult.version.contentHash,
-      documentsDir: storagePaths.documentsDir,
-      snapshotPath: ingestResult.version.snapshotPath,
-    };
-
-    // Parse the document using the snapshot
-    const parseResult = parseRequirementDocument(parseCtx);
-
-    // Verify parsing succeeded
-    expect(parseResult.requirements).toHaveLength(2);
-    expect(hasErrors(parseResult)).toBe(false);
-    expect(parseResult.documentTitle).toBe('Test Requirements Document');
-
-    // Verify source references use correct document ID and content hash
-    const req1 = parseResult.requirements[0].requirement;
-    const req2 = parseResult.requirements[1].requirement;
-
-    expect(req1.sourceReference.documentId).toBe('test-requirements');
-    expect(req1.sourceReference.contentHash).toBe(ingestResult.version.contentHash);
-    expect(req1.sourceReference.lineRange?.start).toBe(3);
-
-    expect(req2.sourceReference.documentId).toBe('test-requirements');
-    expect(req2.sourceReference.contentHash).toBe(ingestResult.version.contentHash);
-
-    // Validate the parsed requirements using validateRequirementsForProject
-    // First, we need to ensure document registry exists
-    const { loadDocumentRegistry } = await import('../../../src/documents/service.js');
-    const registry = loadDocumentRegistry(storagePaths.documentsRegistryPath);
-    expect(registry.documents['test-requirements']).toBeDefined();
-
-    // Validate individual requirements
-    const req1Validation = validateRequirement(req1, {
-      skipSourceReferenceValidation: true, // Skip registry lookup
-    });
-    expect(req1Validation.valid).toBe(true);
-    expect(isActionable(req1)).toBe(true);
-
-    const req2Validation = validateRequirement(req2, {
-      skipSourceReferenceValidation: true,
-    });
-    expect(req2Validation.valid).toBe(true);
-    // Unresolved requirement is structurally valid but NOT actionable
-    expect(isActionable(req2)).toBe(false);
-    expect(req2.unresolved).toBeDefined();
-    expect(req2.unresolved?.reason).toContain('session expires');
-  });
-
-  it('should use temp directory and not pollute project-data', () => {
-    // The test uses a temp directory, verify project-data is untouched
-    // This test simply verifies we're using temp directories properly
-    expect(testWorkspace).not.toContain('project-data');
-    // Temp directory should be in OS temp location (contains tmpdir path)
-    expect(testWorkspace.startsWith(tmpdir())).toBe(true);
   });
 });

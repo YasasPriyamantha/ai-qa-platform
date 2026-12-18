@@ -317,38 +317,6 @@ export interface ReservationResult {
 }
 
 /**
- * No budget configured error.
- *
- * Used to indicate that AI requests cannot proceed without explicit budget approval.
- */
-export class NoBudgetConfiguredError extends Error {
-  readonly code = 'NO_BUDGET_CONFIGURED' as const;
-
-  constructor() {
-    super(
-      'No budget configured. AI provider requests require explicit approved budget limits. ' +
-      'Configure a budget in config/ai-budget.json.'
-    );
-    this.name = 'NoBudgetConfiguredError';
-  }
-}
-
-/**
- * Budget exceeded error.
- */
-export class BudgetExceededError extends Error {
-  readonly code: BudgetDenialReason;
-  readonly checkResult: BudgetCheckResult;
-
-  constructor(checkResult: BudgetCheckResult) {
-    super(checkResult.message);
-    this.name = 'BudgetExceededError';
-    this.code = checkResult.reason ?? 'REQUEST_COUNT_EXCEEDED';
-    this.checkResult = checkResult;
-  }
-}
-
-/**
  * Check if a budget configuration is valid and complete.
  *
  * @param config - Budget configuration to validate
@@ -704,31 +672,6 @@ export type BudgetConfigResult =
 export const DEFAULT_BUDGET_CONFIG_PATH = 'config/ai-budget.json' as const;
 
 /**
- * @deprecated Use DEFAULT_BUDGET_CONFIG_PATH instead.
- * Retained for backward compatibility but only contains the single valid path.
- */
-export const DEFAULT_BUDGET_CONFIG_PATHS = [
-  DEFAULT_BUDGET_CONFIG_PATH,
-] as const;
-
-/**
- * Budget configuration load error.
- *
- * Used to indicate that budget configuration could not be loaded.
- */
-export class BudgetConfigLoadError extends Error {
-  readonly code: BudgetConfigErrorCode;
-  readonly details?: string[];
-
-  constructor(code: BudgetConfigErrorCode, message: string, details?: string[]) {
-    super(message);
-    this.name = 'BudgetConfigLoadError';
-    this.code = code;
-    this.details = details;
-  }
-}
-
-/**
  * Load budget configuration from a specific file path.
  *
  * @param path - Path to the budget configuration file
@@ -816,22 +759,4 @@ export function loadBudgetConfig(baseDir: string): BudgetConfigResult {
       ],
     },
   };
-}
-
-/**
- * Type guard for successful budget config result.
- */
-export function isBudgetConfigSuccess(
-  result: BudgetConfigResult
-): result is { readonly success: true; readonly config: BudgetConfig } {
-  return result.success === true;
-}
-
-/**
- * Type guard for failed budget config result.
- */
-export function isBudgetConfigError(
-  result: BudgetConfigResult
-): result is { readonly success: false; readonly error: BudgetConfigError } {
-  return result.success === false;
 }

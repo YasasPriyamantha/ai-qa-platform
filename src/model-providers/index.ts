@@ -36,7 +36,6 @@ export {
 
 // Conversation messages
 export {
-  type MessageRole,
   type TextContent,
   type ImageContent,
   type ImageUrlContent,
@@ -54,20 +53,8 @@ export {
   type ToolResultMessage,
   type ConversationMessage,
   type CacheControlHint,
-  isSystemMessage,
-  isUserMessage,
-  isAssistantMessage,
-  isToolResultMessage,
-  extractToolCalls,
-  hasToolCalls,
-  getAssistantText,
-  hasRefusal,
-  getRefusalReason,
   userMessage,
-  systemMessage,
-  assistantTextMessage,
   toolResultMessage,
-  assistantToolCallMessage,
 } from './messages.js';
 
 // Continuation state
@@ -96,13 +83,8 @@ export {
   type RequestOptions,
   type ModelRequest,
   type RequestMetadata,
-  type RequestValidationResult,
-  validateRequest,
   extractJsonSchema,
   isExternalToolSchema,
-  validateExternalToolSchema,
-  validateToolParameterSchema,
-  DEFAULT_REQUEST_OPTIONS,
 } from './request.js';
 
 // Schema types (Task 3.2a / DEC-037)
@@ -130,11 +112,6 @@ export {
   validateStructuredOutput,
   convertSchemaForProvider,
   isCanonicalSchema,
-  isValidStructuredOutput,
-  isInvalidJsonOutput,
-  isSchemaInvalidOutput,
-  isRefusalOutput,
-  isIncompleteOutput,
   z,
 } from './schema.js';
 
@@ -148,10 +125,6 @@ export {
   type ModelErrorResponse,
   type ModelSuccessResponse,
   type ModelResult,
-  isSuccessResponse,
-  isErrorResponse,
-  successResponse,
-  errorResponse,
   ResponseBuilder,
 } from './response.js';
 
@@ -165,32 +138,11 @@ export {
   type QuotaError,
   type ContextLengthError,
   type MalformedResponseError,
-  isRateLimitError,
-  isQuotaError,
-  isContextLengthError,
   isMalformedResponseError,
-  isDefinitelyNotRetryable,
   isDefinitelySafeToRetry,
-  hasAmbiguousRetrySafety,
   requiresRetryDelay,
-  isRetryable,
-  requiresBackoff,
   ProviderErrors,
-  ProviderException,
 } from './errors.js';
-
-// Validation
-export {
-  type MessageValidationResult,
-  type ToolCorrelationResult,
-  validateSystemMessage,
-  validateUserMessage,
-  validateAssistantMessage,
-  validateToolResultMessage,
-  validateMessage,
-  validateToolCorrelation,
-  validateMessageSequence,
-} from './validation.js';
 
 // Usage metadata (Task 3.3a)
 export {
@@ -205,7 +157,6 @@ export {
   type ReservationReconciliation,
   type RequestUsageMetadata,
   isKnownUsage,
-  isUnknownUsage,
   knownUsage,
   unknownUsage,
   createUnknownObservedUsage,
@@ -213,8 +164,6 @@ export {
   createReservation,
   reconcileReservation,
   getUsageValueOrUndefined,
-  addUsageValues,
-  hasCompleteUsage,
 } from './usage.js';
 
 // Adapter interface (Task 3.3a)
@@ -224,11 +173,7 @@ export {
   type AdapterSuccess,
   type AdapterError,
   type ProviderAdapter,
-  type FakeAdapterBehavior,
   isAdapterSuccess,
-  isAdapterError,
-  createFakeAdapter,
-  AdapterRegistry,
 } from './adapter-interface.js';
 
 // Config conversion (Task 3.3a)
@@ -252,7 +197,6 @@ export {
   type EstimationError,
   type EstimationErrorCode,
   estimateInputSize,
-  quickSizeCheck,
   calculateOutputReservation,
   calculateTotalReservation,
   DEFAULT_ESTIMATION_CONFIG,
@@ -282,15 +226,9 @@ export {
   generateReservationId,
   loadBudgetConfig,
   loadBudgetConfigFromPath,
-  isBudgetConfigSuccess,
-  isBudgetConfigError,
   isPricingStale,
   hasMonetaryLimit,
-  NoBudgetConfiguredError,
-  BudgetExceededError,
-  BudgetConfigLoadError,
   DEFAULT_BUDGET_CONFIG_PATH,
-  DEFAULT_BUDGET_CONFIG_PATHS,
   DEFAULT_UNKNOWN_PRICING_POLICY,
 } from './budget.js';
 

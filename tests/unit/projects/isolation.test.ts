@@ -28,7 +28,6 @@ import {
   createProject,
   loadProject,
   validateProjectId,
-  resolveProjectPath,
   isPathContained,
   ProjectServiceError,
   PROJECT_ID_PATTERN,
@@ -293,15 +292,6 @@ describe('Project Workspace Isolation', () => {
         )
       ).toThrow(ProjectServiceError);
     });
-
-    it('should reject resolveProjectPath with path traversal', () => {
-      const workspace = join(tempDir, 'test-workspace');
-      mkdirSync(workspace, { recursive: true });
-
-      expect(() => resolveProjectPath('../escape', workspace)).toThrow(ProjectServiceError);
-      expect(() => resolveProjectPath('../../etc/passwd', workspace)).toThrow(ProjectServiceError);
-      expect(() => resolveProjectPath('foo/../../escape', workspace)).toThrow(ProjectServiceError);
-    });
   });
 
   describe('Sibling-Prefix Path Prevention', () => {
@@ -320,18 +310,6 @@ describe('Project Workspace Isolation', () => {
   });
 
   describe('Absolute Path Prevention', () => {
-    it('should reject absolute paths outside workspace via resolveProjectPath', () => {
-      const workspace = join(tempDir, 'workspace');
-      mkdirSync(workspace, { recursive: true });
-
-      // Unix absolute path
-      expect(() => resolveProjectPath('/etc/passwd', workspace)).toThrow(ProjectServiceError);
-
-      // Windows absolute path (if on Windows)
-      expect(() => resolveProjectPath('C:\\Windows\\System32', workspace)).toThrow(
-        ProjectServiceError
-      );
-    });
 
     it('should reject absolute paths in testDirectory via Phase 1 loader', () => {
       const workspace = join(tempDir, 'abs-workspace');
