@@ -8,7 +8,6 @@ import { describe, it, expect } from 'vitest';
 import {
   estimateInputSize,
   calculateOutputReservation,
-  calculateTotalReservation,
   DEFAULT_ESTIMATION_CONFIG,
   type EstimationConfig,
 } from '../../../src/model-providers/estimation.js';
@@ -340,13 +339,6 @@ describe('calculateOutputReservation', () => {
 
   it('uses default for zero or negative values', () => {
     expect(calculateOutputReservation(0)).toBe(4096);
-  });
-});
-
-describe('calculateTotalReservation', () => {
-  it('sums input estimate and output reservation', () => {
-    expect(calculateTotalReservation(1000, 500)).toBe(1500);
-    expect(calculateTotalReservation(5000, 2000)).toBe(7000);
   });
 });
 

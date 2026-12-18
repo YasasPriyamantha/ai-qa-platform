@@ -9,9 +9,7 @@ import {
   validateBudgetConfig,
   checkBudget,
   calculateWindowEnd,
-  isWindowExpired,
   createInitialBudgetState,
-  generateReservationId,
   type BudgetConfig,
   type BudgetState,
   type ReservationRequest,
@@ -425,24 +423,6 @@ describe('calculateWindowEnd', () => {
   });
 });
 
-describe('isWindowExpired', () => {
-  it('returns false when window active', () => {
-    const window = { type: 'rolling' as const, durationHours: 24 };
-    const start = new Date().toISOString();
-    const now = new Date();
-
-    expect(isWindowExpired(window, start, now)).toBe(false);
-  });
-
-  it('returns true when window expired', () => {
-    const window = { type: 'rolling' as const, durationHours: 1 };
-    const start = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(); // 2 hours ago
-    const now = new Date();
-
-    expect(isWindowExpired(window, start, now)).toBe(true);
-  });
-});
-
 describe('createInitialBudgetState', () => {
   it('creates state with zero counters', () => {
     const window = { type: 'rolling' as const, durationHours: 24 };
@@ -470,20 +450,6 @@ describe('createInitialBudgetState', () => {
     const state = createInitialBudgetState(window);
 
     expect(state.windowStart).toBe('2024-01-01T00:00:00.000Z');
-  });
-});
-
-describe('generateReservationId', () => {
-  it('generates unique IDs', () => {
-    const id1 = generateReservationId();
-    const id2 = generateReservationId();
-
-    expect(id1).not.toBe(id2);
-  });
-
-  it('starts with rsv_ prefix', () => {
-    const id = generateReservationId();
-    expect(id.startsWith('rsv_')).toBe(true);
   });
 });
 
@@ -868,7 +834,7 @@ describe('Budget config loading', () => {
 
     it('does NOT load config from .qa-platform/budget.json (single location only)', () => {
       // REQUIREMENT: Budget config is loaded ONLY from config/ai-budget.json
-      // The .qa-platform/ directory is for runtime data (ledger), not configuration
+      // The .qa-platform/ directory is for runtime data, not configuration
       const baseDir = join(TEST_DIR, 'with-qa-platform');
       const qaDir = join(baseDir, '.qa-platform');
       mkdirSync(qaDir, { recursive: true });

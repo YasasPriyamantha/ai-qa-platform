@@ -46,13 +46,11 @@ tests/fixtures/**/artifacts/
 # Exploration observations (Task P4, DEC-040 §3.8): real sites may show personal data
 project-data/**/observations/
 
-# Platform runtime data (usage ledger, etc.)
-# Task 3.3: Usage ledger must never be committed
+# Platform runtime data; never committed
 .qa-platform/
 
-# Local test output and stray test ledger folders (Task N1)
+# Local test output (Task N1)
 test-output.txt
-.test-ledger-*/
 
 # Do NOT ignore:
 # - Source code and tests (*.ts)

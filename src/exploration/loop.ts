@@ -50,7 +50,7 @@ export interface ExplorationOptions {
   /** Used for every request of the session. */
   readonly adapter: ProviderAdapter;
   readonly secretContext: SecretResolutionContext;
-  /** `config/ai-budget.json`; counted per run in memory, no ledger (DEC-039). */
+  /** `config/ai-budget.json`; counted per run in memory (DEC-039); there is no usage ledger (DEC-044). */
   readonly budgetConfig: BudgetConfig;
   readonly gateway: Pick<ToolGateway, 'tools' | 'call'>;
   /** Closed when the loop ends, whatever the outcome. */

@@ -12,8 +12,6 @@ import {
   isKnownUsage,
   createUnknownObservedUsage,
   createObservedUsage,
-  createReservation,
-  reconcileReservation,
   getUsageValueOrUndefined,
 } from '../../../src/model-providers/usage.js';
 
@@ -153,98 +151,6 @@ describe('ObservedUsage creation', () => {
   });
 });
 
-describe('ReservedUsage', () => {
-  describe('createReservation', () => {
-    it('creates a reservation with correct totals', () => {
-      const reservation = createReservation(100, 50);
-
-      expect(reservation.inputReserved).toBe(100);
-      expect(reservation.outputReserved).toBe(50);
-      expect(reservation.totalReserved).toBe(150);
-      expect(reservation.reconciled).toBe(false);
-      expect(reservation.reconciliation).toBeUndefined();
-    });
-
-    it('includes timestamp', () => {
-      const before = new Date().toISOString();
-      const reservation = createReservation(100, 50);
-      const after = new Date().toISOString();
-
-      expect(reservation.reservedAt >= before).toBe(true);
-      expect(reservation.reservedAt <= after).toBe(true);
-    });
-  });
-
-  describe('reconcileReservation', () => {
-    it('reconciles when actual usage is less than reserved', () => {
-      const reservation = createReservation(100, 50);
-      const observed = createObservedUsage({
-        inputTokens: 80,
-        outputTokens: 40,
-      });
-
-      const reconciled = reconcileReservation(reservation, observed);
-
-      expect(reconciled.reconciled).toBe(true);
-      expect(reconciled.reconciliation).toBeDefined();
-      expect(reconciled.reconciliation!.returnedToBudget).toBe(30); // 150 - 120
-      expect(reconciled.reconciliation!.exceededReservation).toBe(false);
-    });
-
-    it('handles when actual usage exceeds reservation', () => {
-      const reservation = createReservation(100, 50);
-      const observed = createObservedUsage({
-        inputTokens: 120,
-        outputTokens: 60,
-      });
-
-      const reconciled = reconcileReservation(reservation, observed);
-
-      expect(reconciled.reconciliation!.returnedToBudget).toBe(0);
-      expect(reconciled.reconciliation!.exceededReservation).toBe(true);
-    });
-
-    it('conservatively keeps reservation when usage is unknown', () => {
-      const reservation = createReservation(100, 50);
-      const observed = createUnknownObservedUsage('not_reported');
-
-      const reconciled = reconcileReservation(reservation, observed);
-
-      expect(reconciled.reconciled).toBe(true);
-      expect(reconciled.reconciliation!.returnedToBudget).toBe(0); // Keep reservation
-      expect(reconciled.reconciliation!.exceededReservation).toBe(false);
-    });
-
-    it('conservatively keeps reservation when only some fields are unknown', () => {
-      const reservation = createReservation(100, 50);
-      const observed = createObservedUsage({
-        inputTokens: 80,
-        // outputTokens not provided (unknown)
-      });
-
-      const reconciled = reconcileReservation(reservation, observed);
-
-      // Both must be known to return anything
-      expect(reconciled.reconciliation!.returnedToBudget).toBe(0);
-    });
-
-    it('includes reconciliation timestamp', () => {
-      const reservation = createReservation(100, 50);
-      const observed = createObservedUsage({
-        inputTokens: 80,
-        outputTokens: 40,
-      });
-
-      const before = new Date().toISOString();
-      const reconciled = reconcileReservation(reservation, observed);
-      const after = new Date().toISOString();
-
-      expect(reconciled.reconciliation!.reconciledAt >= before).toBe(true);
-      expect(reconciled.reconciliation!.reconciledAt <= after).toBe(true);
-    });
-  });
-});
-
 describe('UsageValue utilities', () => {
   describe('getUsageValueOrUndefined', () => {
     it('returns value for known usage', () => {
@@ -278,7 +184,7 @@ describe('Usage separation principle', () => {
       safetyMarginPercent: 20,
     };
 
-    const reserved = createReservation(120, 60); // With safety margin
+    const reserved = { inputReserved: 120, outputReserved: 60, totalReserved: 180 }; // With safety margin
 
     // These are intentionally different values representing different data:
     // - observed: what the provider reported

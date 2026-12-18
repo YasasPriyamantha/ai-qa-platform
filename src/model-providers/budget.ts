@@ -292,31 +292,6 @@ export interface ReservationRequest {
 }
 
 /**
- * Result of a reservation attempt.
- */
-export interface ReservationResult {
-  /**
-   * Whether reservation succeeded.
-   */
-  readonly success: boolean;
-
-  /**
-   * Reservation ID if successful.
-   */
-  readonly reservationId?: string;
-
-  /**
-   * Budget check that was performed.
-   */
-  readonly check: BudgetCheckResult;
-
-  /**
-   * Tokens reserved (input + output).
-   */
-  readonly tokensReserved?: number;
-}
-
-/**
  * Check if a budget configuration is valid and complete.
  *
  * @param config - Budget configuration to validate
@@ -580,14 +555,6 @@ export function calculateWindowEnd(window: BudgetWindow, windowStart: string): s
 }
 
 /**
- * Check if a budget window has expired.
- */
-export function isWindowExpired(window: BudgetWindow, windowStart: string, now: Date = new Date()): boolean {
-  const end = new Date(calculateWindowEnd(window, windowStart));
-  return now >= end;
-}
-
-/**
  * Create an initial budget state.
  */
 export function createInitialBudgetState(window: BudgetWindow): BudgetState {
@@ -611,7 +578,7 @@ export function createInitialBudgetState(window: BudgetWindow): BudgetState {
 
 /**
  * Count one executeRequest() call in a per-run, in-memory budget state
- * (DEC-039; the usage ledger is not used). executeRequest() does not update
+ * (DEC-039; there is no usage ledger, DEC-044). executeRequest() does not update
  * the state itself. A request refused by the gate (no attempt made) is not
  * counted. Unknown output usage counts as the full reservation, never as zero.
  */
@@ -629,15 +596,6 @@ export function countRunRequest(
     cumulativeInputTokens: state.cumulativeInputTokens + (known(observed?.inputTokens) ?? 0),
     cumulativeOutputTokens: state.cumulativeOutputTokens + (known(observed?.outputTokens) ?? maxOutputTokens),
   };
-}
-
-/**
- * Generate a unique reservation ID.
- */
-export function generateReservationId(): string {
-  const timestamp = Date.now().toString(36);
-  const random = Math.random().toString(36).substring(2, 8);
-  return `rsv_${timestamp}_${random}`;
 }
 
 /**
@@ -666,8 +624,8 @@ export type BudgetConfigResult =
 /**
  * Default path for budget configuration.
  * This is the ONLY location for budget configuration.
- * The .qa-platform/ directory is reserved for runtime data (usage ledger),
- * not configuration.
+ * Nothing is read from .qa-platform/. Budgets are counted per run in memory;
+ * there is no usage ledger (DEC-044).
  */
 export const DEFAULT_BUDGET_CONFIG_PATH = 'config/ai-budget.json' as const;
 

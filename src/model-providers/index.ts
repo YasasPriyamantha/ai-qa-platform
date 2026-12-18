@@ -161,8 +161,6 @@ export {
   unknownUsage,
   createUnknownObservedUsage,
   createObservedUsage,
-  createReservation,
-  reconcileReservation,
   getUsageValueOrUndefined,
 } from './usage.js';
 
@@ -198,7 +196,6 @@ export {
   type EstimationErrorCode,
   estimateInputSize,
   calculateOutputReservation,
-  calculateTotalReservation,
   DEFAULT_ESTIMATION_CONFIG,
 } from './estimation.js';
 
@@ -212,7 +209,6 @@ export {
   type BudgetState,
   type CostEstimate,
   type ReservationRequest,
-  type ReservationResult,
   type BudgetConfigErrorCode,
   type BudgetConfigError,
   type BudgetConfigResult,
@@ -220,10 +216,8 @@ export {
   validateBudgetConfig,
   checkBudget,
   calculateWindowEnd,
-  isWindowExpired,
   createInitialBudgetState,
   countRunRequest,
-  generateReservationId,
   loadBudgetConfig,
   loadBudgetConfigFromPath,
   isPricingStale,
@@ -231,42 +225,6 @@ export {
   DEFAULT_BUDGET_CONFIG_PATH,
   DEFAULT_UNKNOWN_PRICING_POLICY,
 } from './budget.js';
-
-// Usage ledger (Task 3.3a)
-export {
-  type UsageLedger,
-  type LedgerEntry,
-  type LedgerReset,
-  type ResetReason,
-  type ActiveReservation,
-  type LedgerOperationResult,
-  type LedgerError,
-  type LedgerErrorCode,
-  type LedgerSummary,
-  type LockAcquisitionResult,
-  type LockAcquisitionFailure,
-  type LockResult,
-  loadLedger,
-  saveLedger,
-  createEmptyLedger,
-  initializeLedger,
-  addLedgerEntry,
-  addReservation,
-  removeReservation,
-  resetBudget,
-  isLedgerWindowExpired,
-  getLedgerSummary,
-  validateEntrySafety,
-  validateRecordSafety,
-  getLockPath,
-  isLockStale,
-  acquireLedgerLock,
-  withLedgerLock,
-  modifyLedger,
-  DEFAULT_LEDGER_PATH,
-  LEDGER_SCHEMA_VERSION,
-  DEFAULT_STALE_LOCK_THRESHOLD_MS,
-} from './ledger.js';
 
 // Request lifecycle (Task 3.3a)
 export {

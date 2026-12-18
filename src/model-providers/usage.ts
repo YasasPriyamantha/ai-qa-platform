@@ -301,61 +301,6 @@ export function createObservedUsage(values: {
 }
 
 /**
- * Create a reservation from estimated usage.
- */
-export function createReservation(
-  inputReserved: number,
-  outputReserved: number
-): ReservedUsage {
-  return {
-    inputReserved,
-    outputReserved,
-    totalReserved: inputReserved + outputReserved,
-    reservedAt: new Date().toISOString(),
-    reconciled: false,
-  };
-}
-
-/**
- * Reconcile a reservation against observed usage.
- *
- * If observed usage is unknown, conservatively keeps the reservation.
- */
-export function reconcileReservation(
-  reservation: ReservedUsage,
-  observed: ObservedUsage
-): ReservedUsage {
-  const actualInput = observed.inputTokens;
-  const actualOutput = observed.outputTokens;
-
-  // Calculate amount to return to budget
-  let returnedToBudget = 0;
-  let exceededReservation = false;
-
-  if (isKnownUsage(actualInput) && isKnownUsage(actualOutput)) {
-    const actualTotal = actualInput.value + actualOutput.value;
-    if (actualTotal < reservation.totalReserved) {
-      returnedToBudget = reservation.totalReserved - actualTotal;
-    } else if (actualTotal > reservation.totalReserved) {
-      exceededReservation = true;
-    }
-  }
-  // If unknown, returnedToBudget stays 0 (conservatively keep reservation)
-
-  return {
-    ...reservation,
-    reconciled: true,
-    reconciliation: {
-      actualInput,
-      actualOutput,
-      returnedToBudget,
-      exceededReservation,
-      reconciledAt: new Date().toISOString(),
-    },
-  };
-}
-
-/**
  * Get numeric value from UsageValue, returning undefined if unknown.
  */
 export function getUsageValueOrUndefined(value: UsageValue): number | undefined {

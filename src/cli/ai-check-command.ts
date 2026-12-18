@@ -7,8 +7,8 @@
  *
  * With --live: sends one bounded structured request through executeRequest()
  * with the OpenAI adapter and validates the reply locally. Limits come from
- * config/ai-budget.json and are tracked per run in memory; the usage ledger is
- * not used.
+ * config/ai-budget.json and are counted per run in memory; there is no usage
+ * ledger (DEC-044).
  *
  * The status and the refusals come from the shared AI setup (ai-setup.ts), so
  * --live refuses exactly when explore, plan and requirements propose would.

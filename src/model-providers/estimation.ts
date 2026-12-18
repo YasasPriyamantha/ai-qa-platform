@@ -432,17 +432,3 @@ export function calculateOutputReservation(
   }
   return defaultMax;
 }
-
-/**
- * Calculate total reservation for a request.
- *
- * @param inputEstimate - Estimated input tokens
- * @param outputReservation - Output tokens to reserve
- * @returns Total tokens to reserve against budget
- */
-export function calculateTotalReservation(
-  inputEstimate: number,
-  outputReservation: number
-): number {
-  return inputEstimate + outputReservation;
-}

@@ -1027,7 +1027,7 @@ Tasks:
 
 **Known limitations (T9b):**
 - `.env` and `config/` are read from the platform folder. If the platform is ever installed as a package for other users, where their settings live must be decided (Phase 10).
-- Four unused defaults still depend on the current folder: `parseEnvFile`'s default path, `loadProvidersConfig`'s default, `createSecretResolutionContext(options = {})` and `DEFAULT_LEDGER_PATH`. Nothing calls them with the default; remove them with the dead code (T14, T15). (three removed in T14; DEFAULT_LEDGER_PATH goes with the ledger in T15)
+- Four unused defaults still depend on the current folder: `parseEnvFile`'s default path, `loadProvidersConfig`'s default, `createSecretResolutionContext(options = {})` and `DEFAULT_LEDGER_PATH`. Nothing calls them with the default; remove them with the dead code (T14, T15). (three removed in T14, DEFAULT_LEDGER_PATH in T15)
 
 **T9c done (2026-12-13):** CI token, demo app request limit and runner test writes (audit A11, A17, AGENTS rule 7). `ci.yml` has a top-level `permissions: contents: read` (the integration job's own block is gone), and every `actions/checkout` step sets `persist-credentials: false`, so the token is not kept for `npm ci` scripts and the Playwright tests; a green CI run on the pushed commit is still to be confirmed. The Release Demo's `readForm` destroys the request once the body passes `MAX_BODY_BYTES`, so the rest of an oversized upload is never read; the new demo app test fails on the old code, where the server read all 20,971,582 bytes. `runner.test.ts` runs the fixture projects from a copy under `os.tmpdir()` (without their `artifacts/` folders, with a `node_modules` junction), so it writes nothing under `tests/fixtures`.
 
@@ -1107,6 +1107,13 @@ Tasks:
 - `ParseContext.documentsDir` and `ParseContext.snapshotPath` are no longer read (only the deleted `parseRequirementDocument` used them); `importRequirements` still fills them in.
 - The `update` and `retire` branches of `applyRequirementChange` (with `applyRetireChange`) run only in tests; production calls it only with `type: 'register'` (`acceptProposedRequirement`). Remove them or give them a caller when the registry mutation code is next changed (audit C maintainability item 4).
 
+**T15 done (2026-12-18):** dead code, part 2 (audit C group D1, the frozen usage ledger, allowed by DEC-044). `src/` lost 1,119 lines and gained 6 (comments only): `model-providers/ledger.ts` (the ledger's persistence, lock file, reset and safety checks) with its barrel exports, and the per-attempt reservation helpers `ReservationResult`, `isWindowExpired`, `generateReservationId`, `createReservation`, `reconcileReservation` and `calculateTotalReservation`. The tests lost 1,400 lines and gained 2: all of `ledger.test.ts` (84 cases, including the two-process lock test that was skipped on Windows) and 12 cases whose subject was a deleted helper (usage 7, budget 4, estimation 1); one setup line in `usage.test.ts` now builds its reserved value as a plain object. Unit tests went from 1,911 passed and 1 skipped (Windows) to 1,816 passed and none skipped. AI budgets are still counted per run in memory from `config/ai-budget.json` (DEC-039). `.gitignore` no longer lists `.test-ledger-*/`; `.qa-platform/` stays ignored.
+
+**Known limitations (T15):**
+- ReservedUsage, ReservationReconciliation and RequestUsageMetadata.reserved (usage.ts) are no longer created by anything; remove them when the usage types are next changed.
+- The comment above `ReservedUsage` ("They are reconciled against observed usage when the response arrives") is no longer true; it goes with those types.
+- AGENTS.md (the Phase 3 and CI-mode lines) still names the usage ledger as deferred; T17 rewords it.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1127,7 +1134,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow docs/PHASE_8_PLAN.md, one task at a time. Next: T15 (dead code, part 2: the usage ledger).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T16 (release triggers in CI).
 
 ## References
 
