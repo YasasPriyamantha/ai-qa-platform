@@ -4,7 +4,7 @@
  * CLI entry point for the AI QA Automation Platform
  *
  * Supports the following commands:
- *   npm run qa -- run --config <project-config-path> [--release <id>]
+ *   npm run qa -- run --config <project-config-path> [--release <id> [--ci-run-url <url>]]
  *   npm run qa -- ai-check [--live]
  *   npm run qa -- mcp-check --config <project-config-path>
  *   npm run qa -- explore --config <project-config-path> [--start <url>] [--requirement <ID>[,…]]
@@ -19,6 +19,7 @@
  *   npm run qa -- release create --config <project-config-path> --release <id>
  *   npm run qa -- release review --config <project-config-path> --release <id> --reviewer <name> --reason <text> (--requirement <IDs> --confirm | --scenario <IDs> --keep|--retire)
  *   npm run qa -- release report --config <project-config-path> --release <id>
+ *   npm run qa -- release import-run --config <project-config-path> --release <id> --file <path>
  *   npm run qa -- help
  *
  * Run results reconcile the Playwright process outcome with its parsed JSON report (Task 1.7);
@@ -36,7 +37,7 @@ import { executePlanCommand } from './plan-command.js';
 import { executeGenerateCommand } from './generate-command.js';
 import { executeValidateCommand } from './validate-command.js';
 import { executeApproveCommand, executeRejectCommand } from './approve-command.js';
-import { executeReleaseCreateCommand, executeReleaseReviewCommand, executeReleaseReportCommand } from './release-command.js';
+import { executeReleaseCreateCommand, executeReleaseReviewCommand, executeReleaseReportCommand, executeReleaseImportRunCommand } from './release-command.js';
 
 /**
  * Main CLI entry point.
@@ -71,7 +72,7 @@ async function main(): Promise<void> {
         return;
       }
 
-      const exitCode = await executeRunCommand(parsed.runOptions.configPath, undefined, parsed.runOptions.releaseId);
+      const exitCode = await executeRunCommand(parsed.runOptions.configPath, undefined, parsed.runOptions.releaseId, parsed.runOptions.ciRunUrl);
       process.exit(exitCode);
       break;
 
@@ -118,6 +119,7 @@ async function main(): Promise<void> {
     case 'release': {
       const options = parsed.releaseOptions!;
       if (options.action === 'review') process.exit(executeReleaseReviewCommand(options));
+      else if (options.action === 'import-run') process.exit(executeReleaseImportRunCommand(options));
       else process.exit(options.action === 'report' ? executeReleaseReportCommand(options) : executeReleaseCreateCommand(options));
       break;
     }

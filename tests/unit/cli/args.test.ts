@@ -251,7 +251,7 @@ describe('getHelpText', () => {
     expect(help.startsWith('AI QA Automation Platform - CLI\n')).toBe(true);
     expect(help).not.toContain('PROVISIONAL');
     expect(help).not.toContain('Task 1.7');
-    expect(help).toContain('run --config <project-config-path> [--release <id>]');
+    expect(help).toContain('run --config <project-config-path> [--release <id> [--ci-run-url <url>]]');
     expect(help).toContain('release report --config <project-config-path> --release <id>');
   });
 

@@ -35,6 +35,20 @@ const snapshotEntry = z.object({
 
 type SnapshotEntry = z.infer<typeof snapshotEntry>;
 
+/**
+ * A run's CI address (`ciRunUrl`, DEC-050): an https: URL without a user name or password. Whitespace and
+ * control characters are refused too, because the URL parser would drop them silently and they would reach the report.
+ */
+export function isCiRunUrl(value: string): boolean {
+  if (/[\s\x00-\x1f\x7f]/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.username === '' && url.password === '';
+  } catch {
+    return false;
+  }
+}
+
 export const RELEASE_RECORD = z.object({
   schemaVersion: z.literal(1),
   releaseId: z.string().regex(RELEASE_ID_PATTERN),
@@ -74,6 +88,8 @@ export const RELEASE_RECORD = z.object({
     finishedAt: z.string(),
     runStatus: z.enum(['passed', 'failed', 'timed_out', 'infrastructure_error']),
     reportStatus: z.enum(['complete', 'partial', 'failed']),
+    /** The address of the CI run that produced this run (DEC-050); absent for local runs and older records. */
+    ciRunUrl: z.string().refine(isCiRunUrl, 'must be an https: URL without a user name or password').optional(),
     tests: z.array(z.object({
       /** Relative to the project's test folder, as in the Playwright report. */
       file: z.string(),

@@ -6,13 +6,13 @@
  * No AI calls.
  */
 
-import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import { loadDocumentRegistry } from '../documents/index.js';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { loadRequirementRegistry } from '../requirements/index.js';
-import { RELEASE_ID_PATTERN, RELEASE_RECORD, buildReleaseRecord, loadReleases, releasePath } from '../releases/release.js';
+import { RELEASE_ID_PATTERN, RELEASE_RECORD, buildReleaseRecord, loadReleases, releasePath, type ReleaseRecord } from '../releases/release.js';
 import { buildReleaseReport, renderReleaseReport, runState } from '../releases/report.js';
 import type { TestScenario } from '../planning/scenario.js';
 import { approvedFileOf, listPlans, restorePlans, savePlans } from '../planning/plan-store.js';
@@ -31,6 +31,11 @@ export interface ReleaseReviewOptions extends ReleaseCreateOptions {
   /** `confirm` takes requirement IDs; `keep` and `retire` take scenario IDs. */
   readonly decision: 'confirm' | 'keep' | 'retire';
   readonly ids: readonly string[];
+}
+
+export interface ReleaseImportRunOptions extends ReleaseCreateOptions {
+  /** A release record downloaded from a CI Release run (DEC-050). */
+  readonly file: string;
 }
 
 const refuse = (title: string, details?: string) => {
@@ -283,7 +288,9 @@ export function executeReleaseReportCommand(options: ReleaseCreateOptions): numb
   console.log('');
   console.log(`  Release ${release.releaseId} report: ${target}`);
   console.log(`  Latest run: ${report.latest ? `${report.latest.runId} (${runState(report.latest)})` : 'none'}`);
+  if (report.latest?.ciRunUrl) console.log(`  Latest run CI address: ${report.latest.ciRunUrl}`);
   console.log(`  Baseline: ${report.baseline ? `${previous!.releaseId} run ${report.baseline.runId}` : 'no baseline'}`);
+  if (report.baseline?.ciRunUrl) console.log(`  Baseline CI address: ${report.baseline.ciRunUrl}`);
   if (report.notCompared) console.log(`  ${report.notCompared}`);
   if (report.tests) {
     const counts = new Map<string, number>();
@@ -296,4 +303,79 @@ export function executeReleaseReportCommand(options: ReleaseCreateOptions): numb
   console.log(`  Result: ${report.passed ? 'PASS' : 'FAIL'} (${report.regressions} regression(s))`);
   console.log('');
   return report.passed ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
+/**
+ * release import-run (Task T16, DEC-050): appends to the local release record the runs of a downloaded record
+ * (from a CI Release run) that it does not have yet, in the file's order, and changes nothing else. Refuses,
+ * writing nothing, a file of another project, release or creation time, a release with a newer release, a run
+ * that differs from the local run with its ID, and a run that finished before the local latest run.
+ */
+export function executeReleaseImportRunCommand(options: ReleaseImportRunOptions): number {
+  if (!RELEASE_ID_PATTERN.test(options.releaseId)) return refuse(`Import refused: invalid release ID "${options.releaseId}"`);
+  let config;
+  try {
+    config = loadPhase2ProjectConfig(resolve(process.cwd(), options.configPath));
+  } catch (err) {
+    return refuse(`Import refused: ${err instanceof ConfigValidationError ? 'invalid' : 'cannot load'} project configuration`, (err as Error).message);
+  }
+  const file = resolve(process.cwd(), options.file);
+  let text;
+  try {
+    if (statSync(file).size > 5 * 1024 * 1024) return refuse(`Import refused: ${file} is larger than 5 MB`);
+    text = readFileSync(file, 'utf-8');
+  } catch (err) {
+    return refuse(`Import refused: cannot read ${file}`, (err as Error).message);
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch (err) {
+    return refuse(`Import refused: ${file} is not valid JSON`, (err as Error).message);
+  }
+  const parsed = RELEASE_RECORD.safeParse(json);
+  if (!parsed.success) return refuse(`Import refused: ${file} is not a valid release record`, parsed.error.message);
+  const incoming = parsed.data;
+  if (incoming.projectId !== config.projectId) return refuse(`Import refused: the file is a record of project ${incoming.projectId}, not ${config.projectId}`);
+  if (incoming.releaseId !== options.releaseId) return refuse(`Import refused: the file is a record of release ${incoming.releaseId}, not ${options.releaseId}`);
+  let releases;
+  try {
+    releases = loadReleases(config.projectWorkspace);
+  } catch (err) {
+    return refuse('Import refused: cannot read the release records', (err as Error).message);
+  }
+  const local = releases.find((r) => r.releaseId === options.releaseId);
+  if (!local) return refuse(`Import refused: release ${options.releaseId} does not exist locally`);
+  if (incoming.createdAt !== local.createdAt) {
+    return refuse(`Import refused: release ${local.releaseId} in the file was created at ${incoming.createdAt}, the local one at ${local.createdAt}`, 'It is another release with the same ID.');
+  }
+  // As for run --release (audit B6): a run added to an older release would replace the baseline of the release after it.
+  const newer = releases.filter((r) => r.createdAt > local.createdAt).map((r) => r.releaseId);
+  if (newer.length > 0) return refuse(`Import refused: release ${local.releaseId} already has a newer release: ${newer.join(', ')}`);
+  // Both records come from RELEASE_RECORD, so equal runs serialize alike.
+  const localRuns = new Map(local.runs.map((r) => [r.runId, JSON.stringify(r)]));
+  const differing = incoming.runs.find((r) => localRuns.has(r.runId) && localRuns.get(r.runId) !== JSON.stringify(r));
+  if (differing) return refuse(`Import refused: run ${differing.runId} in the file differs from the local run with the same ID`);
+  const added = incoming.runs.filter((r) => !localRuns.has(r.runId));
+  if (added.length === 0) {
+    console.log('');
+    console.log(`  Nothing imported: release ${local.releaseId} already has every run in ${file}.`);
+    console.log('');
+    return EXIT_SUCCESS;
+  }
+  const latest = local.runs.at(-1);
+  const older = latest && added.find((r) => r.finishedAt < latest.finishedAt);
+  if (older) return refuse(`Import refused: run ${older.runId} finished before the local latest run ${latest.runId} (${latest.finishedAt}); start a new Release run.`);
+  const target = releasePath(config.projectWorkspace, local.releaseId);
+  const written = atomicWriteRegistry(target, RELEASE_RECORD.parse({ ...local, runs: [...local.runs, ...added] }));
+  if (!written.success) return refuse(`Import failed: cannot write ${target}`, written.error?.message);
+
+  console.log('');
+  for (const r of added) console.log(`  Imported run ${r.runId} (${r.runStatus}, ${r.tests.length} tests, CI: ${r.ciRunUrl ?? 'no CI address'})`);
+  const rest = (r: ReleaseRecord) => JSON.stringify({ ...r, runs: [] });
+  if (rest(incoming) !== rest(local)) console.log('  The rest of the file (reviews and other fields) differs from the local record; only its runs were imported, and the rest of the local record was kept.');
+  console.log(`  Release ${local.releaseId} updated: ${target}`);
+  console.log(`  Next: run release report --config ${options.configPath} --release ${local.releaseId}, then commit releases/${local.releaseId}.json and its report.`);
+  console.log('');
+  return EXIT_SUCCESS;
 }

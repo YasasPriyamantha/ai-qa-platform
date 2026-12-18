@@ -95,6 +95,19 @@ CI gets role credentials from these GitHub Actions repository secrets (Settings 
 
 A missing secret makes the tests that need it fail with "Environment variable … is not set".
 
+## Release runs in CI
+
+A release run can be started from GitHub Actions (DEC-050). CI never writes to the repository, so you bring its results back by hand:
+
+1. Create the release locally (`npm run qa -- release create --config <project-config-path> --release <id>`), commit and push.
+2. In GitHub, open **Actions → "Release run" → "Run workflow"**, choose the project and enter the release ID. The job runs `run --release <id>` and then `release report`, and fails when either fails.
+3. When it finishes, download its artifact and extract it into a new folder outside the repository. Never extract it into `project-data/`: that would overwrite the local record. It holds `releases/<id>.json`, `releases/<id>-report.md`, and each run's `artifacts/<run>/results.json` and `logs/`.
+4. `npm run qa -- release import-run --config <project-config-path> --release <id> --file <extracted releases/<id>.json>` adds only the new runs to your local record, after checking the file.
+5. `npm run qa -- release report --config <project-config-path> --release <id>` writes the report you commit (the one in the download is only for reading).
+6. Commit the release record and its report.
+
+The workflow uses the same GitHub Actions secrets as CI: `RELEASE_DEMO_USERNAME` and `RELEASE_DEMO_PASSWORD` for `release-demo`; `SAUCEDEMO_STANDARD_USER_USERNAME`, `SAUCEDEMO_STANDARD_USER_PASSWORD`, `SAUCEDEMO_LOCKED_OUT_USERNAME` and `SAUCEDEMO_LOCKED_OUT_PASSWORD` for `saucedemo`. A missing secret makes the release run refused, and the job fails. The download is kept for 14 days. If you record a run locally while a CI run is going, that CI run's import may be refused; start a new Release run.
+
 ## Project Structure
 
 ```

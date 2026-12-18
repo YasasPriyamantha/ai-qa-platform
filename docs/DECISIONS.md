@@ -1369,3 +1369,26 @@ Diagnostics never contain:
 - Guarded tests run a little slower, because routing turns off the browser cache.
 - Plan values that only contain code-like text (for example `css=.x`, `$(5)` or `waitForTimeout`) now generate: they are typed or checked as plain text. MCP references, off-domain addresses and literal credential values in plan values are still refused.
 - Accepted gaps: a page that moves on its own between two exploration steps; a key pressed while focus is inside a frame; redirects made by the site after a real sign-in.
+
+## DEC-050 — Release Runs in CI
+
+**Status:** Accepted
+
+**Date:** 2026-12-18 (download and import chosen by the user on 2026-12-18, Task T16)
+
+**Context:** Phase 8 task T16. Release records live in Git (DEC-043 §3.5), and CI's token can only read the repository (audit A11). A release run in CI has to leave a record that the user can trust and keep.
+
+**Decision:**
+
+1. A separate workflow (`.github/workflows/release.yml`), started only by hand, with a project and a release ID as inputs. It runs `run --release <id> --ci-run-url <address>`, then `release report`. The job fails when either fails. Its token can only read the repository. The release ID reaches the shell only through an environment variable; the workflow checks it against the release ID pattern first, and the platform checks it again.
+2. Each run summary may carry `ciRunUrl`, the address of the CI run that produced it. `release report` shows it.
+3. CI uploads the updated release record and the report as a download, with the runs' `results.json` and logs, but never the HTML report, traces or test output (DEC-042 §3.2, corrected by DEC-044). CI never writes to the repository.
+4. `release import-run` adds to the local release record only the runs it does not have yet, after checking the file: schema, project, release and its creation time, no newer release, and no run older than the local latest run. The imported run becomes the release's latest run. The user then runs `release report` locally and commits.
+
+**Consequences:**
+
+- Bringing CI results back takes four manual steps: download, `release import-run`, `release report`, commit. The download expires after 14 days.
+- The report in the download is for reading; the committed report is the one written locally.
+- A run recorded locally after a CI run started makes that CI run's import refused; start a new Release run.
+- The workflow starts Release Demo V2 for `release-demo`; it must be updated when a new demo version is added.
+- Old run records have no CI address; that stays valid.

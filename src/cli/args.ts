@@ -23,6 +23,8 @@ export interface ParsedArgs {
     configPath: string;
     /** run --release: the release to record the run in (absent without --release) */
     releaseId?: string;
+    /** run --ci-run-url: the CI run's address; the run command refuses it without --release (DEC-050) */
+    ciRunUrl?: string;
   };
 
   /** Options for the ai-check command */
@@ -87,9 +89,10 @@ export interface ParsedArgs {
     reason?: string;
   };
 
-  /** Options for release create, review and report */
+  /** Options for release create, review, report and import-run */
   releaseOptions?:
     | { action: 'create' | 'report'; configPath: string; releaseId: string }
+    | { action: 'import-run'; configPath: string; releaseId: string; file: string }
     | { action: 'review'; configPath: string; releaseId: string; reviewer: string; reason: string; decision: 'confirm' | 'keep' | 'retire'; ids: string[] };
 
   /** Parse errors encountered */
@@ -133,15 +136,22 @@ export function parseArgs(args: string[]): ParsedArgs {
   }
 
   // Run command: --config, plus optional --release <id> that records the run in that release (DEC-043 §3.5)
+  // and --ci-run-url <url> (DEC-050; the run command refuses it without --release or when it is not a valid address)
   if (command === 'run') {
     const rest = args.slice(1);
-    const at = rest.indexOf('--release');
-    if (at === -1) return parseRunArgs(rest);
-    const releaseId = rest[at + 1];
-    rest.splice(at, 2);
-    if (!releaseId || releaseId.startsWith('-')) return { command, errors: ['--release requires a release ID'] };
+    const values: Record<string, string | undefined> = {};
+    for (const flag of ['--release', '--ci-run-url']) {
+      const at = rest.indexOf(flag);
+      if (at === -1) continue;
+      values[flag] = rest[at + 1];
+      rest.splice(at, 2);
+      if (!values[flag] || values[flag]!.startsWith('-')) return { command, errors: [flag === '--release' ? '--release requires a release ID' : '--ci-run-url requires a URL'] };
+    }
     const parsed = parseRunArgs(rest);
-    return parsed.runOptions ? { command, runOptions: { ...parsed.runOptions, releaseId }, errors: [] } : parsed;
+    if (!parsed.runOptions) return parsed;
+    const releaseId = values['--release'];
+    const ciRunUrl = values['--ci-run-url'];
+    return { command, runOptions: { ...parsed.runOptions, ...(releaseId ? { releaseId } : {}), ...(ciRunUrl ? { ciRunUrl } : {}) }, errors: [] };
   }
 
   // ai-check command
@@ -326,14 +336,18 @@ export function parseArgs(args: string[]): ParsedArgs {
     };
   }
 
-  // release create | review | report: --config as for run, plus required --release <id> (validated by the command).
+  // release create | review | report | import-run: --config as for run, plus required --release <id> (validated by the command).
   // review also takes --reviewer, --reason and exactly one of --requirement <IDs> --confirm, --scenario <IDs> --keep|--retire.
+  // import-run also takes --file <path>.
   if (command === 'release') {
     const action = args[1];
-    if (action !== 'create' && action !== 'review' && action !== 'report') return { command, errors: ['release needs an action: create, review or report'] };
+    if (action !== 'create' && action !== 'review' && action !== 'report' && action !== 'import-run') {
+      return { command, errors: ['release needs an action: create, review, report or import-run'] };
+    }
     const rest = args.slice(2);
     const values: Record<string, string | undefined> = {};
-    for (const flag of action !== 'review' ? ['--release'] : ['--release', '--reviewer', '--reason', '--requirement', '--scenario']) {
+    const flags = action === 'review' ? ['--release', '--reviewer', '--reason', '--requirement', '--scenario'] : action === 'import-run' ? ['--release', '--file'] : ['--release'];
+    for (const flag of flags) {
       const at = rest.indexOf(flag);
       if (at === -1) continue;
       values[flag] = rest[at + 1];
@@ -341,6 +355,7 @@ export function parseArgs(args: string[]): ParsedArgs {
       if (!values[flag] || values[flag]!.startsWith('-')) return { command, errors: [flag === '--release' ? '--release requires a release ID' : `${flag} requires a value`] };
     }
     if (!values['--release']) return { command, errors: ['--release requires a release ID'] };
+    if (action === 'import-run' && !values['--file']) return { command, errors: ['--file requires a value'] };
     let review;
     if (action === 'review') {
       const decisions = (['--confirm', '--keep', '--retire'] as const).filter((d) => rest.includes(d));
@@ -358,6 +373,7 @@ export function parseArgs(args: string[]): ParsedArgs {
     const parsed = parseRunArgs(rest);
     if (!parsed.runOptions) return { command, errors: parsed.errors };
     const base = { configPath: parsed.runOptions.configPath, releaseId: values['--release'] };
+    if (action === 'import-run') return { command, releaseOptions: { action, ...base, file: values['--file']! }, errors: [] };
     return { command, releaseOptions: action === 'review' ? { action, ...base, ...review! } : { action, ...base }, errors: [] };
   }
 
@@ -465,7 +481,7 @@ export function getHelpText(): string {
 AI QA Automation Platform - CLI
 
 Usage:
-  npm run qa -- run --config <project-config-path> [--release <id>]
+  npm run qa -- run --config <project-config-path> [--release <id> [--ci-run-url <url>]]
   npm run qa -- ai-check [--live]
   npm run qa -- mcp-check --config <project-config-path>
   npm run qa -- explore --config <project-config-path> [--start <url>] [--requirement <ID>[,…]]
@@ -482,6 +498,7 @@ Usage:
   npm run qa -- release review --config <project-config-path> --release <id> --reviewer <name> --reason <text>
                  (--requirement <IDs> --confirm | --scenario <IDs> --keep | --scenario <IDs> --retire)
   npm run qa -- release report --config <project-config-path> --release <id>
+  npm run qa -- release import-run --config <project-config-path> --release <id> --file <path>
   npm run qa -- help
 
 Commands:
@@ -511,6 +528,8 @@ Commands:
                   affected tests (retired files move to tests/retired/)
   release report  Compare the release's latest run with the previous release's
                   latest run and write releases/<id>-report.md (no AI)
+  release import-run  Add to releases/<id>.json the new runs of a release record
+                      downloaded from a CI Release run; changes nothing else
   help       Show this help message
 
 Run Command Options:
@@ -518,6 +537,8 @@ Run Command Options:
                         Example: project-data/saucedemo/project.config.json
   --release <id>        Existing release ID; the run's per-test summary is
                         appended to releases/<id>.json
+  --ci-run-url <url>    With --release only: the https: address of the CI run,
+                        saved with the run and shown by release report
 
 mcp-check Options:
   --config, -c <path>   Path to the project configuration file (required)
@@ -582,6 +603,12 @@ release report Options:
   --config, -c <path>   Path to the project configuration file (required)
   --release <id>        Existing release ID (required). Exits 0 only with no
                         regression, no pending review and a passing latest run.
+
+release import-run Options:
+  --config, -c <path>   Path to the project configuration file (required)
+  --release <id>        Existing release ID (required)
+  --file <path>         releases/<id>.json from the downloaded CI artifact,
+                        extracted outside the repository (required, at most 5 MB)
 
 ai-check Options:
   --live                Send one bounded request to the configured provider.

@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14; T10c done, 2026-12-14; T11a done, 2026-12-14; T11b done, 2026-12-14; T11c done, 2026-12-14; T11d done, 2026-12-14; T12 done, 2026-12-15; T13 done, 2026-12-15; T14 done, 2026-12-18; T15 done, 2026-12-18).
+**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14; T10c done, 2026-12-14; T11a done, 2026-12-14; T11b done, 2026-12-14; T11c done, 2026-12-14; T11d done, 2026-12-14; T12 done, 2026-12-15; T13 done, 2026-12-15; T14 done, 2026-12-18; T15 done, 2026-12-18; T16 done, 2026-12-18).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -291,10 +291,10 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
 - **T13 Browser boundary: build.** Implements T12, with tests. (Done in T13, 2026-12-15. Tests approved before T13 keep running without the guard until re-planned; their migration is a separate task.)
 - **T14 Dead code, part 1.** C groups D2, D4, D5 and D6 and the `createFakeAdapter` move, following audit C's rules for deleting tests without weakening coverage. (Done in T14, 2026-12-18.)
 - **T15 Dead code, part 2.** C group D1: the usage ledger and its tests. (Done in T15, 2026-12-18.)
-- **T16 Release triggers in CI.**
+- **T16 Release triggers in CI.** (Done in T16, 2026-12-18.)
   - A manual workflow input `release`. CI runs `run --release <id>`, then `release report`, and the job fails when the report fails.
   - The CI run URL is stored in the release's run record.
-  - The release records still live in Git. How CI results come back into the repository is decided in this task: commit from CI, or download and record by hand.
+  - The release records still live in Git. How CI results come back into the repository is decided in this task: commit from CI, or download and record by hand. (Decided 2026-12-18: download and release import-run, DEC-050.)
 - **T17 Docs match the code.** Every line from the 2026-12-11 inventory's "documentation drift" list:
   - SQLite;
   - providers;

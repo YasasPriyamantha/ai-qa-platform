@@ -40,7 +40,7 @@ import {
 } from './output.js';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
-import { RELEASE_ID_PATTERN, RELEASE_RECORD, loadReleases, releasePath, summarizeRun, type ReleaseRun } from '../releases/release.js';
+import { RELEASE_ID_PATTERN, RELEASE_RECORD, isCiRunUrl, loadReleases, releasePath, summarizeRun, type ReleaseRun } from '../releases/release.js';
 
 /**
  * Default runner timeout: 30 minutes.
@@ -107,9 +107,21 @@ function recordReleaseRun(workspace: string, releaseId: string, summary: Release
  * @param configPath - Path to the project configuration file
  * @param rootDir - Directory holding the root .env (default: the platform folder)
  * @param releaseId - Release to record the run in (`run --release`, DEC-043 §3.5); the release must exist
+ * @param ciRunUrl - With `releaseId` only: the CI run's address, saved in every summary this run writes (DEC-050)
  * @returns Exit code (0 for success, non-zero for failure)
  */
-export async function executeRunCommand(configPath: string, rootDir: string = PLATFORM_ROOT, releaseId?: string): Promise<number> {
+export async function executeRunCommand(configPath: string, rootDir: string = PLATFORM_ROOT, releaseId?: string, ciRunUrl?: string): Promise<number> {
+  if (ciRunUrl !== undefined && releaseId === undefined) {
+    displayError('Run refused: --ci-run-url is only valid with --release');
+    return EXIT_FAILURE;
+  }
+  // The address is not printed: a rejected one may hold a user name or password.
+  if (ciRunUrl !== undefined && !isCiRunUrl(ciRunUrl)) {
+    displayError('Run refused: --ci-run-url must be an https: address without a user name or password');
+    return EXIT_FAILURE;
+  }
+  const ci = ciRunUrl === undefined ? {} : { ciRunUrl };
+
   // Resolve config path to absolute
   const absoluteConfigPath = isAbsolute(configPath)
     ? configPath
@@ -169,7 +181,7 @@ export async function executeRunCommand(configPath: string, rootDir: string = PL
     }
     // Until the run ends, the release holds it as blocked, so a killed CLI leaves no older run standing in (audit B7).
     const startedAt = new Date().toISOString();
-    const placeholder: ReleaseRun = { runId: `unfinished-${startedAt}`, finishedAt: startedAt, runStatus: 'infrastructure_error', reportStatus: 'failed', tests: [] };
+    const placeholder: ReleaseRun = { runId: `unfinished-${startedAt}`, finishedAt: startedAt, runStatus: 'infrastructure_error', reportStatus: 'failed', ...ci, tests: [] };
     if (!recordReleaseRun(config.projectWorkspace, releaseId, placeholder, null)) return EXIT_FAILURE;
     placeholderId = placeholder.runId;
   }
@@ -207,7 +219,7 @@ export async function executeRunCommand(configPath: string, rootDir: string = PL
       );
       // A run that never started is still recorded, as blocked, so an older run cannot stand in for it.
       if (releaseId !== undefined) {
-        recordReleaseRun(config.projectWorkspace, releaseId, { runId, finishedAt: new Date().toISOString(), runStatus: 'infrastructure_error', reportStatus: 'failed', tests: [] }, placeholderId);
+        recordReleaseRun(config.projectWorkspace, releaseId, { runId, finishedAt: new Date().toISOString(), runStatus: 'infrastructure_error', reportStatus: 'failed', ...ci, tests: [] }, placeholderId);
       }
       return EXIT_FAILURE;
     }
@@ -225,7 +237,7 @@ export async function executeRunCommand(configPath: string, rootDir: string = PL
   displayRunComplete(metadata, result);
 
   if (releaseId !== undefined) {
-    const summary = summarizeRun(metadata.runId, metadata.processResult.endTime, result);
+    const summary = { ...summarizeRun(metadata.runId, metadata.processResult.endTime, result), ...ci };
     // A target that went down during the run makes its results untrustworthy: blocked, not failed (audit B8).
     const down = await checkTargetReachable(config.baseUrl);
     if (down) displayError(`Run recorded as infrastructure_error: ${down}`);

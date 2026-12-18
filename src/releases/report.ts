@@ -134,6 +134,12 @@ export function renderReleaseReport(report: ReleaseReport, previous: ReleaseReco
   lines.push(runRow('Latest', release.releaseId, latest));
   if (previous) lines.push(runRow('Baseline', previous.releaseId, baselineRun));
   lines.push('');
+  // The CI runs that produced the runs in the table, when they came from CI (DEC-050).
+  const ciLines = [
+    ...(latest?.ciRunUrl ? [`- Latest run CI address: ${latest.ciRunUrl}`] : []),
+    ...(baselineRun?.ciRunUrl ? [`- Baseline run CI address: ${baselineRun.ciRunUrl}`] : []),
+  ];
+  if (ciLines.length > 0) lines.push(...ciLines, '');
   if (!previous) lines.push('No baseline: this release has no previous release.', '');
   else if (!baselineRun) lines.push(`No baseline: release ${previous.releaseId} has no run.`, '');
   else if (!baseline) lines.push(`No baseline: the latest run of release ${previous.releaseId} is blocked.`, '');

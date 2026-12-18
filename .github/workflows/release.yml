@@ -1,0 +1,121 @@
+# Release run (DEC-050): started only by hand, from Actions → "Release run" → "Run workflow", with a project and the
+# ID of a release that is already committed. It runs `run --release <id> --ci-run-url <this CI run's address>`, then
+# `release report`; the job fails when either fails. The run is recorded in the job's copy of the release record only.
+# CI never writes to the repository: its token can only read it. The updated release record and report, with the runs'
+# results.json and logs (never the HTML report, traces or test output), are uploaded as one download, kept 14 days.
+# To bring the results back (README, "Release runs in CI"):
+#   1. download the artifact and extract it into a new folder outside the repository (never into project-data/);
+#   2. npm run qa -- release import-run --config <project-config-path> --release <id> --file <folder>/releases/<id>.json
+#   3. npm run qa -- release report --config <project-config-path> --release <id>
+#   4. commit the release record and its report.
+# No AI provider, AI key or usage ledger (DEC-039).
+name: Release run
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Project
+        type: choice
+        required: true
+        options:
+          - release-demo
+          - saucedemo
+      release:
+        description: Release ID (an existing release, committed and pushed)
+        type: string
+        required: true
+
+# The token can only read the repository; nothing in this workflow writes to it (audit A11).
+permissions:
+  contents: read
+
+# One release run per project at a time; a second one waits for the first instead of cancelling it.
+concurrency:
+  group: release-run-${{ inputs.project }}
+  cancel-in-progress: false
+
+jobs:
+  release-run:
+    name: Release run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # Inputs reach scripts only through env: variables, never as expressions inside run:, so they cannot inject
+      # shell code. The release ID is also part of the artifact's name and paths, so it is checked first; the
+      # platform checks it again. The value is not printed.
+      - name: Check release ID
+        id: release-id
+        env:
+          RELEASE_ID: ${{ inputs.release }}
+          LC_ALL: C
+        run: |
+          pattern='^[a-z0-9][a-z0-9.-]{0,31}$'
+          if [[ ! "$RELEASE_ID" =~ $pattern ]]; then
+            echo "Invalid release ID: use 1-32 lowercase letters, digits, '.' and '-', starting with a letter or digit."
+            exit 1
+          fi
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      # Update this step when a new demo version is added (DEC-050).
+      - name: Start Release Demo V2
+        if: inputs.project == 'release-demo'
+        run: |
+          npm run demo:v2 > release-demo-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4310/ > /dev/null && exit 0
+            sleep 1
+          done
+          echo "Release Demo did not answer on port 4310"; cat release-demo-server.log; exit 1
+      # A failed or refused run fails the job. A refused run records nothing, so the report alone would judge the
+      # committed latest run, which may pass. Each step gets only its own project's secrets (DEC-042 §3.9).
+      - name: Run release (release-demo)
+        if: inputs.project == 'release-demo'
+        run: npm run qa -- run --config project-data/release-demo/project.config.json --release "$RELEASE_ID" --ci-run-url "$CI_RUN_URL"
+        env:
+          RELEASE_DEMO_USERNAME: ${{ secrets.RELEASE_DEMO_USERNAME }}
+          RELEASE_DEMO_PASSWORD: ${{ secrets.RELEASE_DEMO_PASSWORD }}
+          RELEASE_ID: ${{ inputs.release }}
+          CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Run release (saucedemo)
+        if: inputs.project == 'saucedemo'
+        run: npm run qa -- run --config project-data/saucedemo/project.config.json --release "$RELEASE_ID" --ci-run-url "$CI_RUN_URL"
+        env:
+          SAUCEDEMO_STANDARD_USER_USERNAME: ${{ secrets.SAUCEDEMO_STANDARD_USER_USERNAME }}
+          SAUCEDEMO_STANDARD_USER_PASSWORD: ${{ secrets.SAUCEDEMO_STANDARD_USER_PASSWORD }}
+          SAUCEDEMO_LOCKED_OUT_USERNAME: ${{ secrets.SAUCEDEMO_LOCKED_OUT_USERNAME }}
+          SAUCEDEMO_LOCKED_OUT_PASSWORD: ${{ secrets.SAUCEDEMO_LOCKED_OUT_PASSWORD }}
+          RELEASE_ID: ${{ inputs.release }}
+          CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # The gate: runs after a failed run too, and the job fails when the report fails.
+      - name: Release report
+        if: always() && steps.release-id.outcome == 'success'
+        run: npm run qa -- release report --config "project-data/$PROJECT/project.config.json" --release "$RELEASE_ID"
+        env:
+          PROJECT: ${{ inputs.project }}
+          RELEASE_ID: ${{ inputs.release }}
+      # Trace gate (DEC-042 §3.2, corrected by DEC-044): the HTML report of every run, passing or failing,
+      # contains typed credential values, and so can the traces and test-output files of failed tests.
+      # The HTML report and traces are therefore kept local: CI uploads only results.json and logs.
+      - name: Upload release record and report
+        if: always() && steps.release-id.outcome == 'success'
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-run-${{ inputs.project }}-${{ inputs.release }}
+          path: |
+            project-data/${{ inputs.project }}/releases/${{ inputs.release }}.json
+            project-data/${{ inputs.project }}/releases/${{ inputs.release }}-report.md
+            project-data/${{ inputs.project }}/artifacts/**/results.json
+            project-data/${{ inputs.project }}/artifacts/**/logs/**
+            !project-data/${{ inputs.project }}/artifacts/**/html-report/**
+            !project-data/${{ inputs.project }}/artifacts/**/test-output/**
+          if-no-files-found: warn
+          retention-days: 14

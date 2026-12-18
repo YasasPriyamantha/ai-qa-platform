@@ -367,4 +367,71 @@ describe('run --release (criterion 1)', () => {
     expect(logs).not.toContain('recorded in release');
     expect(existsSync(reportFile('v2'))).toBe(false);
   });
+
+  describe('run --release --ci-run-url (T16, DEC-050)', () => {
+    const CI = 'https://github.com/owner/repo/actions/runs/123';
+    const MESSAGE = 'Run refused: --ci-run-url must be an https: address without a user name or password';
+    type CiRun = Run & { ciRunUrl?: string };
+
+    it('records the CI address in the final summary, and in the summary of a run that cannot start', async () => {
+      expect(parseArgs(['run', '--config', 'p.json', '--release', 'v2', '--ci-run-url', CI]).runOptions).toEqual({ configPath: 'p.json', releaseId: 'v2', ciRunUrl: CI });
+      expect(parseArgs(['run', '--config', 'p.json', '--ci-run-url']).errors).toEqual(['--ci-run-url requires a URL']);
+      writeRelease('v2', null, []);
+      mockRun([suite('SCN-0001.spec.ts', 'expected')], 0);
+      expect(await executeRunCommand(configPath, root, 'v2', CI)).toBe(0);
+      expect(readJson(releaseFile('v2')).runs).toMatchObject([{ runId: 'run-1', runStatus: 'passed', ciRunUrl: CI }]);
+      vi.mocked(runPlaywrightTests).mockRejectedValueOnce(new ProcessStartupError('spawn failed', {} as never));
+      expect(await executeRunCommand(configPath, root, 'v2', CI)).toBe(1);
+      expect(readJson(releaseFile('v2')).runs.map((r: CiRun) => [r.runStatus, r.ciRunUrl])).toEqual([['passed', CI], ['infrastructure_error', CI]]);
+    });
+
+    it('holds the unfinished placeholder with the CI address while the run is going', async () => {
+      writeRelease('v2', null, []);
+      let duringRuns: CiRun[] = [];
+      mockRun([suite('SCN-0001.spec.ts', 'expected')], 0, {}, async () => {
+        duringRuns = readJson(releaseFile('v2')).runs;
+      });
+      expect(await executeRunCommand(configPath, root, 'v2', CI)).toBe(0);
+      expect(duringRuns).toMatchObject([{ runId: expect.stringMatching(/^unfinished-/), runStatus: 'infrastructure_error', reportStatus: 'failed', ciRunUrl: CI }]);
+    });
+
+    it.each([
+      ['without --release', undefined, CI, 'Run refused: --ci-run-url is only valid with --release'],
+      ['with an http: address', 'v2', 'http://github.com/owner/repo/actions/runs/123', MESSAGE],
+      ['with a user name and password in the address', 'v2', 'https://someone:secret@github.com/owner/repo/actions/runs/123', MESSAGE],
+      ['with a value that is not a URL', 'v2', 'not a url', MESSAGE],
+    ])('refuses --ci-run-url %s before running anything and records nothing', async (_case, releaseId, url, message) => {
+      writeRelease('v2', null, []);
+      const before = readFileSync(releaseFile('v2'), 'utf-8');
+      mockRun([suite('SCN-0001.spec.ts', 'expected')], 0);
+      expect(await executeRunCommand(configPath, root, releaseId, url)).toBe(1);
+      expect(runPlaywrightTests).not.toHaveBeenCalled();
+      expect(checkTargetReachable).not.toHaveBeenCalled();
+      expect(logs).toContain(message);
+      expect(logs).not.toContain('secret');
+      expect(readFileSync(releaseFile('v2'), 'utf-8')).toBe(before);
+    });
+  });
+});
+
+describe('release report: CI addresses (T16, DEC-050)', () => {
+  it('shows the CI address of the latest and the baseline run below the Runs table and below the console lines', () => {
+    const ciV1 = 'https://github.com/owner/repo/actions/runs/1';
+    const ciV2 = 'https://github.com/owner/repo/actions/runs/2';
+    const baselineRun = { ...run('run-v1', [test('SCN-0001.spec.ts', 'passed')]), ciRunUrl: ciV1 };
+    const latestRun = { ...run('run-v2', [test('SCN-0001.spec.ts', 'passed')]), ciRunUrl: ciV2 };
+    writeRelease('v1', null, [baselineRun]);
+    writeRelease('v2', 'v1', [latestRun]);
+    expect(report()).toBe(0);
+    expect(readFileSync(reportFile('v2'), 'utf-8')).toContain([
+      '| Latest | v2 | run-v2 | 2026-11-28T00:00:00.000Z | passed | complete | yes |',
+      '| Baseline | v1 | run-v1 | 2026-11-28T00:00:00.000Z | passed | complete | yes |',
+      '',
+      `- Latest run CI address: ${ciV2}`,
+      `- Baseline run CI address: ${ciV1}`,
+      '',
+      '## Tests',
+    ].join('\n'));
+    expect(logs).toContain(`  Latest run: run-v2 (passed)\n  Latest run CI address: ${ciV2}\n  Baseline: v1 run run-v1\n  Baseline CI address: ${ciV1}\n`);
+  });
 });

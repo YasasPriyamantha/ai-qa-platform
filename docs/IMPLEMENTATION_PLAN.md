@@ -1114,6 +1114,13 @@ Tasks:
 - The comment above `ReservedUsage` ("They are reconciled against observed usage when the response arrives") is no longer true; it goes with those types.
 - AGENTS.md (the Phase 3 and CI-mode lines) still names the usage ledger as deferred; T17 rewords it.
 
+**T16 done (2026-12-18):** release runs in CI (DEC-050). On 2026-12-18 the user chose download and import over CI committing or opening a pull request, so CI's token stays read-only. A new, manually started "Release run" workflow (`.github/workflows/release.yml`, inputs: project and release ID) runs `run --release <id> --ci-run-url <address>` and then `release report`, fails when either fails, and uploads the updated release record, its report and the runs' `results.json` and logs (never the HTML report, traces or test output). Run summaries carry an optional `ciRunUrl`, which `release report` shows. The new `release import-run` command checks a downloaded record and appends only its new runs to the local record; the user then runs `release report` and commits (README, "Release runs in CI"). Unit tests went from 1,816 to 1,847.
+
+**Known limitations (T16):**
+- The Release run workflow starts Release Demo V2; update it when a new demo version is added.
+- The job's time limit (about 20 minutes) is shorter than the runner's own (30 minutes); a run cut off by the job leaves a blocked placeholder run.
+- The workflow was not run by the agent; the user runs it once after the commit (see the T16 report).
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1134,7 +1141,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T16 (release triggers in CI).
+1. Phase 8: follow docs/PHASE_8_PLAN.md, one task at a time. Next: T17 (docs match the code).
 
 ## References
 
