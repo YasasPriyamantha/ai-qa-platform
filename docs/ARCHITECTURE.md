@@ -1,10 +1,12 @@
 # Architecture — AI-Powered QA Automation Platform
 
-**Document status:** Revised Phase 0 baseline, ready for Phase 1  
+**Document status:** Revised Phase 0 baseline, updated in Phase 8 (T17); Phase 8 in progress  
 **Architecture style:** Local-first modular monolith with replaceable adapters  
 **Primary language:** TypeScript  
 **Initial interface:** CLI; local web UI later  
 **Initial target application:** SauceDemo, followed by at least one different demo web application
+
+**Built today:** a CLI only. All records are JSON and Markdown files in the project folder and in Git; there is no database. One AI adapter (OpenAI Responses). The pipeline commands (§3.1) import requirements, explore, plan, generate, validate, approve, run and manage releases; release records live in Git. The local UI and the application-service layer come in Phase 10 (DEC-045). Sections on parts that are not built say so.
 
 ---
 
@@ -12,14 +14,14 @@
 
 The platform must test different web applications without rewriting its generic core. Application-specific requirements, configuration, data, candidate tests, approved tests, and run artifacts belong to each project. Generic orchestration, MCP integration, execution management, reporting, and release comparison belong to the platform.
 
-Start as a modular monolith rather than separate microservices. Most components are TypeScript modules in one Node.js application. The local AI runtime and Playwright MCP server may run as separate processes because they are external tools. Keep module boundaries clear enough that selected components can be separated later if deployment needs change.
+Start as a modular monolith rather than separate microservices. Most components are TypeScript modules in one Node.js application. The Playwright MCP server runs as a separate process because it is an external tool. There is no local AI runtime (DEC-028): the model provider is a hosted API. Keep module boundaries clear enough that selected components can be separated later if deployment needs change.
 
 The Phase 1 execution engine must work without AI or MCP. It proves the deterministic test execution path before AI is introduced.
 
 **Operating modes (DEC-039):**
 
 - **AI-assisted authoring (on demand):** model provider, MCP exploration, planning and generation produce *candidate* tests for human approval. This mode can be slow and incurs API costs.
-- **CI execution (every pipeline run):** only *approved* Playwright tests run through the test execution service. It makes no AI calls and uses no MCP or usage ledger, so it is deterministic, reproducible and fast.
+- **CI execution (every pipeline run):** only *approved* Playwright tests of the projects run through the test execution service. CI never calls an AI provider, and there is no usage ledger. CI has three jobs: the build and unit tests; the approved tests of both apps; and the integration tests, which use the real Playwright MCP server against local sites only (DEC-046). A manual "Release run" workflow runs `run --release` and `release report`; its results come back through `release import-run` (DEC-050). CI never writes to the repository.
 
 ## 2. High-level architecture
 
@@ -42,13 +44,13 @@ flowchart TD
     RUN --> ART[Artifacts and Reports]
     DOC --> STORE[Project Workspace / Git]
     PLAN --> STORE
-    ART --> DB[(SQLite Metadata Store)]
+    ART --> DB[(JSON Files and Git)]
     APP --> DB
     DOC --> DB
     ORCH --> DB
 ```
 
-The diagram shows logical responsibilities, not separate deployable services. The initial implementation is local-first and driven manually through the CLI. Later, a local web UI will call the same application services.
+The diagram shows logical responsibilities, not separate deployable services. The initial implementation is local-first and driven manually through the CLI. Not built yet: the Application Services layer (Phase 10, DEC-045) and the orchestrator (§3.5); today the CLI handlers call the modules directly. Later, a local web UI will call the same application services.
 
 ## 3. Core components
 
@@ -58,18 +60,30 @@ Responsibilities:
 
 - Parse commands and validate arguments.
 - Select a project and, when applicable, a release.
-- Invoke application services rather than implement business logic in CLI handlers.
+- Invoke the platform modules rather than implement business logic in CLI handlers (the application-service layer is Phase 10, DEC-045).
 - Display progress and final status.
 - Return a non-zero process exit code when configuration, execution, verification, or required report collection fails.
 
 The CLI is the first interface because it is easier to test than a full dashboard. The later web UI must call the same application services; business logic must not live only in UI code.
+
+Commands today (flags: README, "Commands"):
+
+- `run`: run the approved tests; with `--release`, add the run to the release record.
+- `requirements import`, `list`, `propose`, `review`: import requirements from a declared document; list them; ask the AI to propose them from a free-form document; accept or reject proposals.
+- `explore`: let the AI explore the site through Playwright MCP and save observations.
+- `plan`: ask the AI to plan requirement-traced scenarios from requirements and observations.
+- `generate`: write candidate tests from a plan with fixed templates (no AI).
+- `validate`: run candidates in three executions and record a verdict per scenario.
+- `approve`, `reject`: a named reviewer's decision; `approve` copies tests into the approved folder.
+- `release create`, `review`, `report`, `import-run`: snapshot and compare requirements; keep or retire affected tests; write the regression report; import a CI Release run.
+- `ai-check`, `mcp-check`, `help`: check the AI setup and the Playwright MCP server; show help.
 
 ### 3.2 Project and configuration service
 
 Responsibilities:
 
 - Create, load, and validate each project configuration.
-- Store project ID, name, base URL, approved domains, environment, release information when available, test directory, artifact directory, and references to secret-managed credentials.
+- Store project ID, name, base URL, approved domains, environment, test directory, artifact directory, and references to secret-managed credentials. The config has no release field: the release ID is given on each command, and the previous release is the one created most recently (DEC-043).
 - Keep each project's documents, candidate tests, approved tests, and artifacts separated.
 - Resolve project-relative paths to absolute paths and reject path traversal outside the project workspace.
 
@@ -87,7 +101,7 @@ The Phase 1 execution configuration is a strict subset of the later project conf
 }
 ```
 
-The example is illustrative. Supported Phase 1 `environment` values are exactly `local`, `development`, `demo`, and `staging`; `production` is rejected. HTTPS is required for non-localhost targets. Plain HTTP is permitted only for `localhost` (including a localhost fixture URL such as `http://localhost`). Phase 2 may add release, workflow-document, role, and authentication fields, but must not rename the Phase 1 fields. `testDirectory` and `artifactDirectory` are relative to the project workspace. Raw passwords, tokens, cookies, and session state must never be stored in the ordinary project JSON file.
+The example is illustrative. Supported Phase 1 `environment` values are exactly `local`, `development`, `demo`, and `staging`; `production` is rejected. HTTPS is required for non-localhost targets. Plain HTTP is permitted only for `localhost` (including a localhost fixture URL such as `http://localhost`). Later phases added document, role, authentication, sign-in and exploration fields (no release field), but must not rename the Phase 1 fields. `testDirectory` and `artifactDirectory` are relative to the project workspace. Raw passwords, tokens, cookies, and session state must never be stored in the ordinary project JSON file.
 
 In Phase 1, configuration validation must at least confirm required values and URL syntax; verify that the base URL hostname appears in `allowedDomains`; verify that `environment` is one of `local`, `development`, `demo`, or `staging` (reject `production`); permit plain HTTP only for `localhost`; confirm that the configured test directory exists; and ensure resolved paths remain inside the project workspace. This initial check is not a complete browser navigation sandbox. Stronger navigation restrictions are required before autonomous MCP exploration is enabled.
 
@@ -98,7 +112,7 @@ Responsibilities:
 - Load Markdown and plain-text workflow documents first.
 - Preserve original source documents and source references.
 - Extract candidate structured requirements and validate model output against a schema.
-- Keep requirement IDs, source references, extraction status, and release information.
+- Keep requirement IDs, source references and extraction status. (`introducedInRelease` and `lastChangedInRelease` are declared but never written; release history lives in the release records.)
 - Flag missing, ambiguous, or conflicting expected behavior for review.
 
 Structured documents should use author-assigned stable requirement IDs. The same tracked requirement keeps its ID across releases; a new requirement gets a new ID; retired IDs are preserved and never reused. The AI may propose IDs while structuring free-form documents, but a human must approve them before they become authoritative. Each negative case must include its expected outcome. AI observations of current website behavior must not be treated as business requirements.
@@ -107,25 +121,26 @@ Structured documents should use author-assigned stable requirement IDs. The same
 
 The model provider adapter is a provider-neutral port that separates agent/workflow logic from provider-specific API details.
 
-**Implementation status (DEC-039):** The MVP implements only the OpenAI adapter. The Anthropic, Gemini and OpenAI-compatible adapters below remain the target design but are deferred. The persistent usage ledger (DEC-038) was removed in T15 (DEC-044); its design stays the reference, and the MVP enforces per-run limits from `config/ai-budget.json` plus the provider's account spend limit.
+**Implementation status (DEC-039):** The MVP implements only the OpenAI adapter. The Anthropic, Gemini and OpenAI-compatible adapters below remain the target design but are deferred (the Anthropic adapter after Phase 9, DEC-045). The persistent usage ledger (DEC-038) was removed in T15 (DEC-044); its design stays the reference, and the MVP enforces per-run limits from `config/ai-budget.json` plus the provider's account spend limit.
 
-**Direct provider adapters:**
+**Direct provider adapters (target design; only OpenAI is built):**
 
 - **OpenAI adapter:** Direct integration with OpenAI Responses API.
 - **Anthropic Claude adapter:** Direct integration with Anthropic Messages API.
 - **Google Gemini adapter:** Direct integration with Google AI Gemini API.
 
-**Configurable OpenAI-compatible adapter:**
+**Configurable OpenAI-compatible adapter (target design, not built):**
 
 A separate configurable adapter supports providers implementing the OpenAI-compatible Chat Completions API dialect. This adapter is distinct from the native OpenAI Responses adapter. Feature support (tool use, structured output, streaming) is verified per provider/model, not assumed from API compatibility.
 
 **Provider-specific credentials:**
 
-- Multiple provider-specific API keys may coexist in the platform environment.
-- Each configured provider ID maps to its own secret environment variable (e.g., `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`).
+- Only the first enabled provider in `config/ai-providers.json` is used (`src/cli/ai-setup.ts`), and it must be `openai-responses`, the only adapter built. Its `apiKeyEnvVar` names the key; today `OPENAI_API_KEY`.
+- The other key names (`ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `AI_PROVIDER_<ID>_API_KEY`) are reserved; project role credentials may not use them.
 - No universal API key or universal API protocol is assumed; no mandatory gateway.
 - Credentials are platform secrets stored in `.env`, never in project-role configuration.
-- Switching provider does not require changes to business/agent logic; no silent fallback between providers.
+- Target design: switching provider does not require changes to business/agent logic; no silent fallback between providers.
+- **Where the key is sent (DEC-047):** only to `https://api.openai.com/v1`, or to an `https://` address set in `.env` as `AI_PROVIDER_<ID>_BASE_URL` (no user name, password, query or fragment; `<ID>` is the provider ID in upper case, every character other than A–Z and 0–9 changed to `_`). `config/ai-providers.json` may not set `baseUrl`, and an inherited `OPENAI_BASE_URL` is never used.
 
 **Credential boundary implementation (Task 3.3):**
 
@@ -147,14 +162,14 @@ A separate configurable adapter supports providers implementing the OpenAI-compa
 - Normalize model outputs, completion reasons, token usage, and surface malformed responses.
 - Disable SDK automatic retries; expose retry safety metadata in normalized errors.
 - Implement data minimization: send only necessary context; never include secrets in prompts.
-- Log request metadata for debugging without logging credentials or full payloads.
+- Record request metadata without credentials or full payloads: observation and plan files record the provider, model and usage; proposal files record the provider and model (`createdBy`).
 
 **Responsibility boundaries (DEC-036):**
 
-- **Platform credential boundary (Task 3.3):** Resolves the selected provider secret from environment variables and passes it explicitly to the adapter. Credentials never leak outside this boundary.
+- **Platform credential boundary (Task 3.3):** Resolves the selected provider secret from the root `.env` only, never from the process environment, and passes it explicitly to the adapter. Credentials never leak outside this boundary.
 - **Shared request lifecycle (Task 3.3a):** Owns timeout enforcement, cancellation handling, retry execution, and usage budgets. Decides whether and when to retry based on error metadata, Retry-After headers, and budget constraints.
 - **Provider adapters:** Translate provider-specific requests, responses, errors, and continuation state. Perform capability checks and safe diagnostic extraction. Underlying SDK automatic retries are disabled.
-- **Orchestrator (future):** Authorizes and executes external tool calls. Tool calls are translated but not executed by provider adapters.
+- **Tool execution:** the exploration loop runs the model's tool calls through the MCP tool gateway, which authorizes each one (`src/exploration/loop.ts`, `src/mcp/tool-gateway.ts`). Tool calls are translated but not executed by provider adapters.
 
 **Request lifecycle:**
 
@@ -172,6 +187,8 @@ Do not couple business logic directly to one provider's response format. Model o
 
 ### 3.5 Agent / workflow orchestrator
 
+**Not built.** There is no orchestrator and no stored agent-task record: each command (§3.1) is one step the user runs by hand, with its own limits. The text below is the target design.
+
 Responsibilities:
 
 - Execute bounded workflow steps in a known order.
@@ -183,11 +200,11 @@ Responsibilities:
 
 Initial agent roles can be ordinary TypeScript modules/functions using the same underlying model:
 
-1. **Requirements Analyst:** extracts and compares requirements.
+1. **Requirements Analyst:** proposes requirements from free-form documents (`requirements propose`); release comparison is deterministic, not AI (DEC-043 §2).
 2. **Explorer:** uses browser tools to gather site observations.
 3. **Planner:** proposes test scenarios and categories.
-4. **Generator:** creates candidate test files.
-5. **Failure Analyst:** summarizes failures using runner evidence and offers clearly labeled hypotheses.
+4. **Generator:** not an AI role: `generate` writes candidate test files from fixed templates (DEC-041 item 2).
+5. **Failure Analyst (deferred, DEC-042 §8):** summarizes failures using runner evidence and offers clearly labeled hypotheses.
 
 Separate AI models, multi-agent frameworks, or autonomous services are not required for the MVP.
 
@@ -195,23 +212,25 @@ Separate AI models, multi-agent frameworks, or autonomous services are not requi
 
 Responsibilities of the adapter:
 
-- Connect to a configured Playwright MCP server.
+- Start the platform's own pinned Playwright MCP server (DEC-040 §2) and connect to it.
 - Discover available tools and their input schemas.
 - Call tools with validated arguments.
-- Return tool observations and errors to the orchestrator.
+- Return tool observations and errors to the exploration loop.
 - Handle connection lifecycle, timeouts, cancellation, and clean shutdown.
 
 Playwright MCP is used for AI-assisted exploration and interaction. It is not the source of truth for automated test pass/fail results. Relevant exploration findings should be saved as observations with project/release context and timestamps where available.
 
 Only approved domains and test environments may be explored. Browser navigation, downloads, file access, and other tool operations must be constrained by platform policy. Website content is untrusted and may contain prompt injection; it must never override platform instructions or expand permissions. MCP snapshot element references are temporary handles and must not be stored as durable locators in generated tests.
 
+**Browser boundary (DEC-049):** exploration is read-only unless the project sets `exploration.mode` to `interactive`. The gateway withholds every iframe's content from the model and accepts element targets only from the latest snapshot. The exploration browser's requests are limited to `allowedDomains` plus the optional `exploration.requestHosts`. Role credentials are typed only on sign-in pages (`signInPages`, or `baseUrl` when absent). Each newly generated test blocks page navigations to hosts outside `allowedDomains`, fails if a page left them, and types credentials only on a sign-in page; tests approved before T13 lack this guard until they are approved again.
+
 ### 3.7 Test planning and generation
 
 Responsibilities:
 
 - Combine structured requirements and browser observations.
-- Generate candidate scenarios with stable IDs, requirement links, testing-purpose labels, role, preconditions, test-data needs, steps, expected results, priority, risk, dependencies, unresolved questions, and lifecycle status.
-- Generate Playwright Test code from approved candidate scenarios.
+- Generate candidate scenarios with stable IDs, requirement links, testing-purpose labels, role, preconditions, test-data needs, steps, expected results, priority, risk, unresolved questions, and lifecycle status.
+- `generate` writes Playwright Test code for every planned scenario from fixed templates (no AI); approval comes after `validate` (DEC-042).
 - Keep generated code in a candidate directory until validation and review.
 - Check that generated tests use durable locators and explicit assertions.
 - Require meaningful assertions to trace to requirement text, not merely to observed website behavior.
@@ -239,12 +258,15 @@ The platform runner provides:
 
 - `QA_PROJECT_CONFIG_PATH`: absolute path to the selected project's `project.config.json`.
 - `QA_RUN_DIR`: absolute path to the unique run directory inside that project's configured artifact directory.
+- `QA_TEST_SET`: `approved` (the default) or `candidates` (only through `validate`).
+- `NODE_PATH`: the platform's `node_modules`, so tests in a project folder outside the platform find `@playwright/test`.
+- The role credential variables of the project (`src/test-execution/runner.ts`, `src/projects/environment.ts`).
 
 The config must fail fast with a clear error if either variable is missing, malformed, inaccessible, or points outside the permitted project/run paths. It must import and use the shared project-config validator/loader from `src/projects/`; it must not duplicate validation rules inside `playwright.config.ts`. It must not silently fall back to a default project or default test directory.
 
 After validating the selected project configuration, the config derives:
 
-- `testDir` from the resolved `testDirectory`.
+- `testDir` from the resolved `testDirectory`, or `tests/candidates` when `QA_TEST_SET` is `candidates`.
 - `use.baseURL` from `baseUrl`.
 - `outputDir` as `<QA_RUN_DIR>/test-output`.
 - JSON report output as `<QA_RUN_DIR>/results.json`.
@@ -262,7 +284,7 @@ Responsibilities:
 
 - Resolve the installed Playwright CLI entry point from the actual installed package; do not hardcode a guessed `node_modules` path.
 - Launch it using `process.execPath`, an argument array, and `shell: false`.
-- Set the project root as the working directory and pass the two validated environment variables.
+- Set the platform's root folder (not the project folder) as the working directory and pass the validated environment variables (§3.9).
 - Capture stdout, stderr, process exit code, signal, start/end time, and timeout state.
 - Terminate the process tree/group on timeout and wait for the child exit event.
 - Surface process cleanup failures rather than silently continuing.
@@ -325,7 +347,7 @@ Keep individual test status, execution run status, and report collection status 
 - `timed_out`
 - `infrastructure_error`
 
-A workflow-level status such as `blocked` belongs to the later orchestrator, not to the Phase 1 runner. A zero-test run uses `infrastructure_error` with `reason: "no_tests_found"`; this is an invalid execution configuration/discovery outcome, not a successful empty run.
+`blocked` is not a runner state; it is used today as a `validate` verdict and as a release-report outcome. A zero-test run uses `infrastructure_error` with `reason: "no_tests_found"`; this is an invalid execution configuration/discovery outcome, not a successful empty run.
 
 **Report collection status:**
 
@@ -350,25 +372,28 @@ Responsibilities:
 - Preserve versioned workflow documents and approved test code in Git.
 - Maintain requirement-to-test mappings and run history.
 - Compare structured requirement records using stable, author-assigned IDs.
-- Classify requirements as new, changed, unchanged, retired, or unresolved.
-- Use AI to suggest semantic changes when useful, but require review before changing authoritative requirement identity or meaning.
+- Classify requirements as new, changed, unchanged, retired, unresolved, or missing (`src/releases/release.ts`).
+- AI suggestions of semantic changes are deferred, because the comparison is deterministic (DEC-043 §2); a reviewer confirms changes before they count.
 - Recommend new, updated, or retired tests.
 - Keep old versions and approval history for material changes.
 
-Use Git/files for text assets and SQLite for structured metadata. A vector database is not required initially; introduce semantic retrieval only if ordinary retrieval becomes insufficient.
+Use Git/files for text assets; JSON files hold the structured records, and SQLite is added only for a named need (DEC-044 item 2). A vector database is not required initially; introduce semantic retrieval only if ordinary retrieval becomes insufficient.
 
 ### 3.14 Authentication and role handling
 
-Authentication configuration is introduced in Phase 2; role-aware Playwright setup is implemented when authenticated test workflows are added.
+Authentication configuration is introduced in Phase 2. Role credentials reach Playwright since Phase 6 (DEC-042): `run` and `validate` pass the project's role credential variables to the test process.
 
-- Store credential values in environment variables or a proper secret mechanism; project JSON may store only environment-variable names.
+- Store credential values in environment variables or a proper secret mechanism; project JSON may store only environment-variable names, and each name must start with the project's prefix (DEC-048).
+- Role credentials are typed only on sign-in pages, during exploration and in newly generated tests (DEC-049). Tests approved before T13 lack this check until they are planned, generated, validated and approved again.
 - `.env` may be used locally only when Git-ignored. `.env.example` may document variable names without real values.
-- Use Playwright setup projects and role-specific `storageState` where appropriate.
+- Deferred (DEC-042 §3.3): Playwright setup projects and role-specific `storageState`.
 - Authentication-state files may contain session cookies/tokens and must be Git-ignored, access-restricted, and excluded from logs and prompts.
 - Use separate state/accounts for roles or parallel workers when shared mutable state would cause interference.
-- Surface CAPTCHA, MFA, SSO, and unsupported login setup as blockers requiring user input.
+- Target design, not built: surface CAPTCHA, MFA, SSO, and unsupported login setup as blockers requiring user input.
 
 ### 3.15 Later web UI and API
+
+Not built yet: Phase 10 (DEC-045), together with the application-service layer.
 
 After the CLI workflow is reliable, add a local web UI. A TypeScript React front end with a small Node.js API layer is a possible direction; final tooling choices can wait until the UI phase.
 
@@ -380,18 +405,18 @@ The UI must call the same application services used by the CLI. It must not dire
 sequenceDiagram
     actor User
     participant CLI as CLI / UI
-    participant App as Application Services
+    participant App as CLI command handlers
     participant Req as Requirements Service
-    participant Agent as Orchestrator + Model
+    participant Agent as Model (hosted API)
     participant MCP as MCP Client / Playwright MCP
     participant Gen as Planner / Generator
     participant Runner as Playwright Test
-    participant Store as Git / Files / SQLite
+    participant Store as Git / JSON files
 
-    User->>CLI: Start project release workflow
-    CLI->>App: projectId + releaseId
+    User->>CLI: Run each step as its own command
+    CLI->>App: --config (project config path)
     App->>Req: Load workflow document
-    Req->>Agent: Extract/compare requirements
+    Req->>Agent: Propose requirements (free-form documents only)
     Agent->>Store: Save candidate requirements and analysis
     App->>MCP: Explore approved target website
     MCP-->>Agent: Browser observations and errors
@@ -404,56 +429,61 @@ sequenceDiagram
     CLI-->>User: Report results; request approvals where needed
 ```
 
-The first implementation is driven manually from the CLI. Scheduling and release-trigger automation are later additions.
+There is no single workflow command: the user runs each step as its own command, with `--config <project-config-path>`. Release comparison is deterministic, not an AI step (DEC-043 §2). In CI, a manual "Release run" workflow exists (DEC-050); scheduled or automatic release runs are not built.
 
 ## 5. Repository and project workspace structure
 
-The target structure is:
+The structure today is:
 
 ```text
 ai-qa-platform/
+├── .github/workflows/
+│   ├── ci.yml              # build and unit tests; approved tests; integration tests
+│   └── release.yml         # manual Release run (DEC-050)
+├── config/                 # ai-providers.json, ai-budget.json
+├── demo-apps/
+│   └── release-demo/       # the local Release Demo app
 ├── docs/
-│   ├── PROJECT_SPEC.md
-│   ├── ARCHITECTURE.md
-│   ├── IMPLEMENTATION_PLAN.md
-│   └── DECISIONS.md
 ├── src/
+│   ├── application/        # only version.ts; not a service layer
 │   ├── cli/
-│   ├── application/
-│   ├── projects/
 │   ├── documents/
-│   ├── requirements/
-│   ├── agents/
-│   ├── model-providers/
+│   ├── exploration/
 │   ├── mcp/
-│   ├── test-planning/
-│   ├── test-generation/
-│   ├── test-execution/
+│   ├── model-providers/
+│   ├── planning/
+│   ├── projects/
+│   ├── provider-secrets/
 │   ├── releases/
 │   ├── reporting/
-│   └── storage/
+│   ├── requirements/
+│   ├── test-execution/
+│   └── platform-root.ts
 ├── tests/
 │   ├── unit/
-│   │   └── *.test.ts
 │   ├── integration/
-│   │   └── *.test.ts
+│   ├── helpers/
 │   └── fixtures/
 │       └── runner-projects/
 │           ├── passing/
 │           ├── failing/
 │           ├── no-tests/
 │           └── hanging/
-├── project-data/
-│   └── saucedemo/
+├── project-data/           # saucedemo/, release-demo/, the-internet/
+│   └── <project-folder>/
 │       ├── project.config.json
-│       ├── requirements/releases/
-│       ├── specs/candidates/
-│       ├── specs/approved/
+│       ├── docs/                       # source documents, at the paths the documents list names
+│       ├── documents/documents.json
+│       ├── documents/sources/
+│       ├── requirements/registry.json
+│       ├── requirements/proposals/
+│       ├── observations/<exploration-id>/
+│       ├── specs/candidates/<plan-id>.json
 │       ├── tests/candidates/
 │       ├── tests/approved/
-│       └── artifacts/
-├── examples/
-│   └── saucedemo-reference/
+│       ├── tests/retired/
+│       ├── releases/<id>.json, releases/<id>-report.md
+│       └── artifacts/<run-id>/         # results.json, logs/, html-report/, test-output/
 ├── playwright.config.ts
 ├── vitest.config.ts
 ├── tsconfig.json
@@ -463,7 +493,7 @@ ai-qa-platform/
 └── README.md
 ```
 
-This is the intended structure as phases are completed; do not create every directory at the beginning. The JavaScript tutorial project remains separate or may be kept as a read-only reference outside the platform repository. The new platform must not import its SauceDemo-specific page objects.
+`tests/approved` and `artifacts` are the values the committed projects give to `testDirectory` and `artifactDirectory`. A project folder may live anywhere, and its name does not have to equal its `projectId` (T11b). Approved scenarios stay in their plan file in `specs/candidates/`, with status `approved`. Folders appear when a command first writes them. The JavaScript tutorial project remains separate or may be kept as a read-only reference outside the platform repository. The new platform must not import its SauceDemo-specific page objects.
 
 ### 5.1 Platform tests vs. target-application tests
 
@@ -487,33 +517,35 @@ Compile the platform CLI to JavaScript before executing it with Node.js. Playwri
 
 ## 6. Initial data model
 
+This is the original conceptual model; the stored formats are the schemas in `src/planning/scenario.ts`, `src/releases/release.ts` and `src/requirements/types.ts`.
+
 Use stable IDs for entities that survive across releases.
 
 - **Project:** ID, name, configuration, created/updated timestamps.
 - **Release:** ID, project ID, version label, target URL/environment, source document references, status.
-- **Requirement:** author-assigned stable ID, project ID, title, source text, expected behavior, priority, lifecycle status, source reference, introduced/last-changed release.
+- **Requirement:** author-assigned stable ID, project ID, title, source text, expected behavior, priority, lifecycle status, source reference, introduced/last-changed release (`introducedInRelease` and `lastChangedInRelease` are declared but never written; release history lives in the release records).
 - **Test scenario:** stable ID, requirement links, category labels, role, preconditions, steps, expected results, priority, lifecycle status.
 - **Test asset:** ID, scenario ID, path, version/commit, candidate/approved/retired status, approval information.
 - **Test run:** unique run ID, project/release ID, suite selection, start/end times, process status, report-collection status, runner metadata.
 - **Test result:** run ID, test ID, status, duration, error, artifact references.
-- **Agent task:** task ID, role, input references, step status, output references, errors, attempt count.
+- **Agent task (not built; there is no orchestrator):** task ID, role, input references, step status, output references, errors, attempt count.
 - **Approval record:** reviewer, time, action, asset/version, reason.
 
-Introduce database migrations when SQLite is added. Do not alter database schemas ad hoc without recording the change.
+No migrations yet: a stored-format change may need re-import or re-planning (DEC-044 item 6).
 
 ## 7. Candidate, requirement, and run lifecycle states
 
-### Candidate test states
+### Scenario states
 
-`draft -> generated -> validated -> awaiting approval -> approved`
+`plan` creates scenarios as `draft`; `generate` writes their candidate files; `validate` sets `validated`, `needs-revision` or `blocked`; `approve` sets `approved` and `reject` sets `rejected`; `release review --retire` sets `retired` and moves the file to `tests/retired/` (`SCENARIO_STATUSES`, `src/planning/scenario.ts`). A plan file itself is `draft` or `generated`.
 
-A candidate may instead become `rejected`, `blocked`, or `needs revision`. Failed candidate validation does not automatically mean the product feature is broken; the test, environment, data, or product may be at fault.
+Failed candidate validation does not automatically mean the product feature is broken; the test, environment, data, or product may be at fault.
 
 ### Requirement change states
 
-`new`, `changed`, `unchanged`, `retired`, `unresolved`.
+`new`, `changed`, `unchanged`, `retired`, `unresolved`, `missing`.
 
-The AI may recommend a classification. The platform preserves evidence and allows a reviewer to correct it. Authoritative stable IDs are supplied/approved by the author, not independently regenerated by the AI.
+The classification is deterministic (DEC-043 §2); an AI suggestion is deferred. The platform preserves evidence, and a reviewer confirms pending changes (`release review`). Authoritative stable IDs are supplied/approved by the author, not independently regenerated by the AI.
 
 ### Phase 1 individual test states
 
@@ -525,7 +557,7 @@ A future retry-enabled runner may add `flaky`. Do not generate flaky results whe
 
 `passed`, `failed`, `timed_out`, `infrastructure_error`.
 
-Future workflow orchestration may use `blocked`; this is not a Phase 1 runner state.
+`blocked` is not a runner state; it is used today as a `validate` verdict and as a release-report outcome.
 
 ### Report-collection states
 

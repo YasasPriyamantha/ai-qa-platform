@@ -4,15 +4,14 @@ An AI-powered QA automation platform for browser-based web applications. Combine
 
 ## Current Status
 
-**Phase 7, Release Comparison and Regression Memory**: complete (2026-11-28): release records, deterministic requirement comparison, human review that keeps or retires affected tests, release runs and regression reports. The planted V2 regression was caught and fixed, and CI runs the active suite against demo app V2. Phase 7.5 (stabilisation, Part A) closed after S7 (2026-12-11). **Next:** Phase 8 (current), stabilising and completing the platform, then Phase 9 (client features) and Phase 10 (local UI) (DEC-045). See [`docs/PHASE_8_PLAN.md`](docs/PHASE_8_PLAN.md).
+**Phase 8, stabilise and complete the platform**: in progress. [`docs/PHASE_8_PLAN.md`](docs/PHASE_8_PLAN.md) shows which tasks are done. Phase 9 (client features) and Phase 10 (local UI) follow (DEC-045). Phases 1–7 are complete; Phase 7.5 closed after S7 (2026-12-11).
 
-- Works today: running a project's approved Playwright tests through the CLI, with trustworthy pass/fail reporting.
-- Phase 7 is complete (see [`docs/PHASE_7_PLAN.md`](docs/PHASE_7_PLAN.md)). Phase 8 (stabilisation, a whole-pipeline test and release triggers) is planned in [`docs/PHASE_8_PLAN.md`](docs/PHASE_8_PLAN.md); the local UI moves to Phase 10 (DEC-045).
+- Works today, through the CLI: requirement import, AI exploration and planning, template-based candidate tests, three-run validation, human approval, runs of the approved tests with trustworthy pass/fail reporting, and release records with regression reports (see [Commands](#commands)).
 - Detailed progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
 ### Two operating modes
 
-- **AI-assisted authoring (on demand):** AI explores a site, proposes tests, and a human approves them. Planned for Phases 4–6.
+- **AI-assisted authoring (on demand):** AI explores a site and plans requirement-traced tests, the platform writes them from templates, and a human approves them. Works today.
 - **CI execution (every pipeline run):** only approved Playwright tests run. No AI calls.
 
 ## Project Documentation
@@ -37,10 +36,12 @@ Complete project specifications and architecture are maintained in the `docs/` d
 - **Runtime:** Node.js 22.11+
 - **Browser automation:** Playwright Test
 - **Platform tests:** Vitest
-- **Initial interface:** CLI (local web UI in later phase)
-- **AI strategy:** Hosted provider APIs (OpenAI, Anthropic Claude, Google Gemini) with multi-provider support; platform remains local-first for CLI, files, and tests
+- **Initial interface:** CLI (local web UI in Phase 10)
+- **AI strategy:** one hosted provider API today, OpenAI (Responses API), chosen in `config/ai-providers.json`. More providers are the target design (an Anthropic adapter after Phase 9, DEC-045). The platform remains local-first for CLI, files, and tests
 
 ## Development
+
+**Windows PowerShell:** `npm run qa -- …` loses the `--`, and npm then swallows the flags. Use `npm.cmd run qa -- …` (Windows only) or `node dist/cli/index.js …` (works in every shell), for example `npm.cmd run qa -- requirements list --config project-data/the-internet/project.config.json`. The rest of this README writes `npm run qa -- …`.
 
 ```bash
 # Install dependencies
@@ -52,11 +53,14 @@ npm run build
 # Type-check all TypeScript
 npm run typecheck
 
-# Run platform tests (all, including slow browser integration tests)
-npm test
-
-# Fast unit tests only (script added in Task N1)
+# Fast unit tests
 npm run test:unit
+
+# Integration tests (real browser and Playwright MCP server), one file at a time, as CI runs them (DEC-046)
+npx vitest run tests/integration --no-file-parallelism
+
+# All platform tests; npm test (and npm run test:integration) run files in parallel, so prefer the two commands above
+npm test
 
 # Execute project tests via CLI
 npm run qa -- run --config project-data/saucedemo/project.config.json
@@ -74,6 +78,48 @@ node node_modules/@playwright/mcp/cli.js install-browser --no-remove chromium
 ```
 
 `--no-remove` keeps the runner's Chromium build; without it, Playwright may delete browser builds it thinks are unused. `mcp-check` does not need the browser (it starts no browser); exploration does.
+
+## Commands
+
+The full list, as `npm run qa -- help` prints it. Each step is its own command; `npm run qa -- help` also explains every flag.
+
+**Run**
+
+- `npm run qa -- run --config <project-config-path> [--release <id> [--ci-run-url <url>]]`: run the approved tests; with `--release`, add the run to `releases/<id>.json`
+
+**Requirements**
+
+- `npm run qa -- requirements import --config <project-config-path> --document <documentId>`
+- `npm run qa -- requirements list --config <project-config-path>`
+- `npm run qa -- requirements propose --config <project-config-path> --document <documentId>` (AI)
+- `npm run qa -- requirements review --config <project-config-path> --proposal <id> --reviewer <name> [--accept <IDs>] [--reject <IDs>]`
+
+**Explore and plan** (AI)
+
+- `npm run qa -- explore --config <project-config-path> [--start <url>] [--requirement <ID>[,…]]`: saves `observations/<exploration-id>/`
+- `npm run qa -- plan --config <project-config-path> --requirements <IDs> --observations <exploration-IDs>`: saves `specs/candidates/<plan-id>.json`
+
+**Generate, validate, approve, reject** (no AI; see [Validating and approving tests](#validating-and-approving-tests))
+
+- `npm run qa -- generate --config <project-config-path> --plan <plan-id> [--replace]`
+- `npm run qa -- validate --config <project-config-path> --plan <plan-id> [--scenario <IDs>]`
+- `npm run qa -- approve --config <project-config-path> --scenario <IDs> --reviewer <name>`
+- `npm run qa -- reject --config <project-config-path> --scenario <IDs> --reviewer <name> --reason <text>`
+
+**Release** (no AI)
+
+- `npm run qa -- release create --config <project-config-path> --release <id>`
+- `npm run qa -- release review --config <project-config-path> --release <id> --reviewer <name> --reason <text> (--requirement <IDs> --confirm | --scenario <IDs> --keep | --scenario <IDs> --retire)`
+- `npm run qa -- release report --config <project-config-path> --release <id>`
+- `npm run qa -- release import-run --config <project-config-path> --release <id> --file <path>` (see [Release runs in CI](#release-runs-in-ci))
+
+**Checks**
+
+- `npm run qa -- ai-check [--live]`: AI provider, key and budget status; `--live` sends one bounded request (AI)
+- `npm run qa -- mcp-check --config <project-config-path>`
+- `npm run qa -- help`
+
+**Commands that need AI** (`explore`, `plan`, `requirements propose`, `ai-check --live`) use the one built adapter, OpenAI Responses, from the first enabled entry in `config/ai-providers.json`. They need, in the root `.env`, `AI_ENABLED=true` and the API key in the variable that entry names in `apiKeyEnvVar` (today `OPENAI_API_KEY`), plus a `config/ai-budget.json` file. The key is read only from `.env`, never from the shell environment, and is sent only to `https://api.openai.com/v1` or to an `https://` address you set in `.env` as `AI_PROVIDER_<ID>_BASE_URL` (DEC-047). Budget limits apply within one command; nothing is recorded between commands. CI never calls an AI provider.
 
 ## Validating and approving tests
 
@@ -117,6 +163,8 @@ ai-qa-platform/
 │   ├── unit/         # Platform unit tests
 │   ├── integration/  # Platform integration tests
 │   └── fixtures/     # Runner test fixtures
+├── config/           # AI provider and budget files (ai-providers.json, ai-budget.json)
+├── demo-apps/        # The local Release Demo app
 ├── project-data/     # Target application projects
 ├── dist/             # Compiled output (excluded from Git)
 └── docs/             # Project documentation

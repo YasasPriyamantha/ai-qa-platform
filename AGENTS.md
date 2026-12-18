@@ -57,8 +57,10 @@ This is the AI-Powered QA Automation Platform, a TypeScript/Node.js project that
 npm run build      # Compile src/ to dist/
 npm run typecheck  # Type-check all TypeScript (no emit)
 npm test           # All platform tests (unit + slow browser integration tests)
-npm run test:unit  # Fast platform unit tests (added in Task N1)
+npm run test:unit  # Fast platform unit tests
+npx vitest run tests/integration --no-file-parallelism  # Integration tests, one file at a time, as CI runs them (DEC-046)
 npm run qa -- run --config <path>  # Run a project's approved Playwright tests (requires npm run build first)
+npm.cmd run qa -- run --config <path>  # Windows PowerShell form (there npm run qa -- loses the --); node dist/cli/index.js run --config <path> works in every shell
 ```
 
 ## Project structure
@@ -99,8 +101,8 @@ Vitest is configured to discover only `tests/unit/**/*.test.ts` and `tests/integ
 ## Phase boundaries
 
 - **Phases 1–2 (complete):** Playwright execution engine; project and requirement management.
-- **Phase 3 (complete, MVP, DEC-039):** OpenAI adapter only, plus a CLI AI check. Anthropic, Gemini and OpenAI-compatible adapters, and the persistent usage ledger, are deferred. Don't extend them.
-- **CI mode:** CI runs only approved Playwright tests. It never calls AI providers, MCP or the usage ledger.
+- **Phase 3 (complete, MVP, DEC-039):** OpenAI adapter only, plus a CLI AI check. Anthropic, Gemini and OpenAI-compatible adapters are deferred. Don't extend them. The usage ledger was deleted (DEC-044, T15).
+- **CI mode:** CI runs only the approved tests of the projects. It never calls an AI provider (tests use fake model clients), and its integration tests use the real Playwright MCP server against local sites only (DEC-046). There is no usage ledger.
 
 - **Phase 4 (complete):** Playwright MCP read-only exploration; observations saved with evidence (DEC-040).
 - **Phase 5 (complete, 2026-11-27):** requirement import, interactive exploration, requirement-traced planning and template-based candidate generation (DEC-041, `docs/PHASE_5_PLAN.md`). The AI plans; the platform writes test code. Phase 5 code never wrote to `tests/approved/` (the current rule is in the Phase 6 line).

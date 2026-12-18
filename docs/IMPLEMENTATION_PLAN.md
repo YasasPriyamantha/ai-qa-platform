@@ -1054,7 +1054,7 @@ Tasks:
 **Known limitations (T10c):**
 - The OpenAI SDK still reads other settings from the shell: `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID`, `OPENAI_CUSTOM_HEADERS`, `OPENAI_LOG`, `OPENAI_ADMIN_KEY` and `OPENAI_WEBHOOK_SECRET`. None of them changes the address. Out of scope for T10c.
 - The config loader drops a `baseUrl` that is not a string (for example a number) instead of refusing it; the key then goes to the official address.
-- `docs/AUTHENTICATION_AND_CREDENTIALS.md` does not list `AI_PROVIDER_<ID>_BASE_URL` yet (docs drift, T17).
+- `docs/AUTHENTICATION_AND_CREDENTIALS.md` does not list `AI_PROVIDER_<ID>_BASE_URL` yet (docs drift, T17). (fixed in T17)
 
 **T11a done (2026-12-14):** test files in a project folder outside the repository can find `@playwright/test` (found while verifying S7). The runner gives the Playwright process `NODE_PATH` set to the platform's `node_modules`, followed by the parent's `NODE_PATH` when it has one. It is set after the role variables, so a role variable named `NODE_PATH` cannot replace it. Playwright's worker processes inherit it, so `validate`, `run` and `run --release` run a project's tests with no link or copy in the project folder. Test files inside the repository load as ES modules, which ignore `NODE_PATH`, so nothing changes for them. The whole-pipeline test no longer links `node_modules` into its temporary folder, and first checks that `@playwright/test` cannot be found from that folder. On the old code 7 of its 9 tests fail: validate finds no tests, and `run --release` prints "Cannot find module '@playwright/test'". Two runner unit tests also fail on the old code.
 
@@ -1112,14 +1112,23 @@ Tasks:
 **Known limitations (T15):**
 - ReservedUsage, ReservationReconciliation and RequestUsageMetadata.reserved (usage.ts) are no longer created by anything; remove them when the usage types are next changed.
 - The comment above `ReservedUsage` ("They are reconciled against observed usage when the response arrives") is no longer true; it goes with those types.
-- AGENTS.md (the Phase 3 and CI-mode lines) still names the usage ledger as deferred; T17 rewords it.
+- AGENTS.md (the Phase 3 and CI-mode lines) still names the usage ledger as deferred; T17 rewords it. (fixed in T17)
 
 **T16 done (2026-12-18):** release runs in CI (DEC-050). On 2026-12-18 the user chose download and import over CI committing or opening a pull request, so CI's token stays read-only. A new, manually started "Release run" workflow (`.github/workflows/release.yml`, inputs: project and release ID) runs `run --release <id> --ci-run-url <address>` and then `release report`, fails when either fails, and uploads the updated release record, its report and the runs' `results.json` and logs (never the HTML report, traces or test output). Run summaries carry an optional `ciRunUrl`, which `release report` shows. The new `release import-run` command checks a downloaded record and appends only its new runs to the local record; the user then runs `release report` and commits (README, "Release runs in CI"). Unit tests went from 1,816 to 1,847.
 
 **Known limitations (T16):**
 - The Release run workflow starts Release Demo V2; update it when a new demo version is added.
 - The job's time limit (about 20 minutes) is shorter than the runner's own (30 minutes); a run cut off by the job leaves a blocked placeholder run.
-- The workflow was not run by the agent; the user runs it once after the commit (see the T16 report).
+- The workflow was not run by the agent; the user runs it once after the commit (see the T16 report). (run by the user on 2026-12-18: passed, recorded in commit ef8037e)
+
+**T17 done (2026-12-18):** docs match the code (documentation only; no code, test, workflow, config or project data changed). README, AGENTS.md, `.env.example`, `ARCHITECTURE.md`, `PROJECT_SPEC.md`, `AUTHENTICATION_AND_CREDENTIALS.md` and `docs/demo/DEMO_RUNBOOK.md` now say: JSON files and Git (no SQLite, no migrations); one AI adapter (OpenAI Responses, first enabled provider, key from `.env` only, DEC-047 address rule); the real project folders and `src/` folders; the scenario lifecycle from `SCENARIO_STATUSES`; which parts are deferred or not built (service layer, orchestrator, AI failure analysis, `storageState`, blocker detection, scheduled release runs); and every CLI command (README "Commands"), with the Windows `npm.cmd` form. `DECISIONS.md` got the four T17 edits (DEC-010 note, bold lead-ins in DEC-048 and DEC-050, a DEC-049 consequence on form posts). Unit tests unchanged at 1,847.
+
+**Known limitations (T17):**
+- `npm test` and `npm run test:integration` run the integration files in parallel, unlike CI (DEC-046); the docs say to prefer `npx vitest run tests/integration --no-file-parallelism`. Changing the scripts is a `package.json` change for a later task.
+- The README "Commands" section and the `ARCHITECTURE.md` §3.1 list are kept in step with `help` by hand; nothing checks them.
+- The `ARCHITECTURE.md` §2 diagram still draws the Application Services and Orchestrator nodes (target design); the line under it says they are not built.
+- AGENTS.md "Project structure" (outside the sections T17 covered) does not list `config/` or `demo-apps/`.
+- `ARCHITECTURE.md` §3.4's adapter responsibilities (capability checks, schema lowering, continuation state) were not re-checked one by one against `src/model-providers/openai-adapter.ts`.
 
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
@@ -1141,7 +1150,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow docs/PHASE_8_PLAN.md, one task at a time. Next: T17 (docs match the code).
+1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T18 (Phase 8 close review).
 
 ## References
 

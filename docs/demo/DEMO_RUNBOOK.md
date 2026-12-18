@@ -1,6 +1,6 @@
 # Demo runbook (outline)
 
-**Status:** outline written in Phase 7.5 Task S1. Complete it after the two rehearsals (S8 and S9 in `docs/PHASE_7_5_PLAN.md`): add timings, token use and every point where a step needed guessing. For the user, not the startup.
+**Status:** outline written in Phase 7.5 Task S1. The client demo was cancelled (DEC-045); this runbook is now the guide for running a new project locally. It was rehearsed in Phase 8 T2 (2026-12-11, `docs/demo/REHEARSAL_NOTES.md`, with timings and token use); S9 was dropped. For the user, not the startup.
 
 **Inputs:** the startup's requirements document (ideally written from `docs/demo/REQUIREMENTS_TEMPLATE.md`), their answers to `docs/demo/SITE_CHECKLIST.md`, and their test account details (received separately).
 
@@ -8,7 +8,7 @@
 
 - **Run locally, never push the client folder.** The repository is public. The startup's project never goes into Git, CI, GitHub secrets or a pull request.
 - **Never edit candidate or approved test files by hand.** A bad candidate is fixed by re-planning. An unsupported site feature is shown as a limitation, not worked around.
-- **Fallback demo:** if the inputs arrive late or the site doesn't fit, demo `project-data/the-internet/` (rehearsed in S8).
+- **Fallback demo:** if the inputs arrive late or the site doesn't fit, demo `project-data/the-internet/` (rehearsed in Phase 8 T2, `docs/demo/REHEARSAL_NOTES.md`).
 
 ## Windows note
 
@@ -39,7 +39,7 @@ $C = "project-data/<startup-id>/project.config.json"
 There is no project-creation command. Copy the shape of `project-data/the-internet/project.config.json`.
 
 1. **Keep it out of Git first.** Add the line `project-data/<startup-id>/` to `.git/info/exclude` (local only, never committed). Check that `git status --short` doesn't list the folder.
-2. Create `project-data/<startup-id>/` (the folder name must equal `projectId`), with:
+2. Create `project-data/<startup-id>/`, with:
    - `project.config.json`:
      - `baseUrl`: the HTTPS address from checklist question 1;
      - `environment`: `staging` or `demo`, and only if question 2 confirms it is not production;
@@ -69,7 +69,7 @@ There is no project-creation command. Copy the shape of `project-data/the-intern
 ## 4. Pipeline
 
 1. **Import:** `npm.cmd run qa -- requirements import --config $C --document <documentId>`, then `requirements list --config $C`. Unresolved requirements are excluded from planning.
-   - Free-form document instead: `requirements propose --config $C --document <documentId>`, then `requirements review --config $C --proposal <id> --reviewer <name> --accept <IDs>` (rehearsed in S9).
+   - Free-form document instead: `requirements propose --config $C --document <documentId>`, then `requirements review --config $C --proposal <id> --reviewer <name> --accept <IDs>` (used live once in Phase 5, on SauceDemo, 2026-11-27, but never rehearsed on a client-style document).
 2. **Explore:** `npm.cmd run qa -- explore --config $C --requirement <IDs>`. Note the exploration ID (`exp-…`, the folder under `observations/`).
 3. **Plan:** `npm.cmd run qa -- plan --config $C --requirements <IDs> --observations <exp-…>`. Read the rejected, not-covered and question lines. Note the plan ID.
 4. **Generate:** `npm.cmd run qa -- generate --config $C --plan <plan-id>` (no AI; writes `tests/candidates/`).
@@ -84,9 +84,6 @@ There is no project-creation command. Copy the shape of `project-data/the-intern
 - Never add the project to CI.
 - If the startup asks, delete the project's `artifacts/` and `observations/` after the demo, and ask them to switch off the test accounts.
 
-## To complete after S8 and S9
+## Open points
 
-- Elapsed time and tokens per step.
-- Points where a step needed guessing, and the fix for each.
-- Whether to insist on the template, or rely on `requirements propose` (S9 result).
-- The talking points for each expected limitation.
+- Whether to insist on the template, or rely on `requirements propose`: it has never been rehearsed on a client-style document (S9 was dropped).

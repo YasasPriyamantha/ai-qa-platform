@@ -1,7 +1,7 @@
 # Authentication and Credential Security
 
-**Document status:** Phase 2 baseline
-**Related decisions:** DEC-024, DEC-028
+**Document status:** Phase 2 baseline, updated in Phase 8 (T17)
+**Related decisions:** DEC-024, DEC-028, DEC-042, DEC-044, DEC-047, DEC-048, DEC-049
 
 This document describes the security conventions for handling credentials and authentication state in the AI QA Automation Platform.
 
@@ -11,30 +11,32 @@ This document describes the security conventions for handling credentials and au
 
 The platform handles two distinct categories of sensitive information:
 
-1. **Platform-level AI provider credentials** — API keys for hosted AI model inference (Phase 3+)
+1. **Platform-level AI provider credentials** — API keys for hosted AI model inference
 2. **Project-level test credentials** — Usernames, passwords, and tokens used to authenticate with applications under test
 
 Both categories require careful handling to prevent accidental exposure through commits, logs, reports, or AI prompts.
 
 ## 2. Platform-Level AI Provider Credentials
 
-### 2.1 Multi-provider key architecture
+### 2.1 Provider keys
 
-The platform supports multiple AI provider APIs concurrently. Each provider has its own API key stored in a distinct environment variable:
+Only one adapter is built: OpenAI Responses (`openai-responses`, DEC-039). Only the first enabled entry in `config/ai-providers.json` is used, and its `apiKeyEnvVar` names the key; today that is `OPENAI_API_KEY`. The other names below are reserved for adapters that are not built yet (Anthropic after Phase 9, DEC-045):
 
 | Provider | Environment Variable | Description |
 |----------|---------------------|-------------|
-| OpenAI | `OPENAI_API_KEY` | OpenAI API (native Responses API adapter) |
-| Anthropic | `ANTHROPIC_API_KEY` | Anthropic Messages API (Claude models) |
-| Google | `GEMINI_API_KEY` | Google AI Gemini API |
-| Custom | `AI_PROVIDER_<PROVIDER_ID>_API_KEY` | Custom providers (must use reserved namespace) |
+| OpenAI | `OPENAI_API_KEY` | OpenAI API (native Responses API adapter); built and used today |
+| Anthropic | `ANTHROPIC_API_KEY` | Reserved; adapter not built |
+| Google | `GEMINI_API_KEY` | Reserved; adapter not built |
+| Custom | `AI_PROVIDER_<PROVIDER_ID>_API_KEY` | Reserved namespace for other providers; no adapter built |
+
+**Where the key is sent (DEC-047):** only to `https://api.openai.com/v1`, or to an `https://` address set in `.env` as `AI_PROVIDER_<ID>_BASE_URL`, without a user name, password, query or fragment. `<ID>` is the provider ID in upper case, with every character other than A–Z and 0–9 changed to `_`. Only `.env` is read for it; `config/ai-providers.json` may not set `baseUrl`.
 
 **Key principles:**
 
-- Multiple provider-specific keys may coexist; each configured provider ID maps to its own secret variable.
+- Each provider entry names its own key variable; the key is read from the root `.env` only, never from the shell environment.
 - No universal `AI_PROVIDER_API_KEY` is assumed; this generic placeholder has been retired.
 - No mandatory API gateway or proxy is required.
-- Switching provider does not require changes to business/agent logic.
+- Target design (one adapter is built today): switching provider does not require changes to business/agent logic.
 - Custom provider secret variable names outside the reserved `AI_PROVIDER_` namespace are not allowed.
 - Provider calls are disabled by default using `AI_ENABLED=false`.
 - Paid API usage requires explicit user approval.
@@ -66,16 +68,12 @@ The following environment variable names are reserved for platform-level AI prov
 - `GEMINI_API_KEY`
 - Variables matching the pattern `AI_PROVIDER_*`
 
-Custom provider key names outside the reserved `AI_PROVIDER_` namespace are not allowed. This prevents accidental exposure of platform secrets through project-level credential handling. Provider API keys are platform secrets, not project-role credentials.
+Today's `config/ai-providers.json` uses only `OPENAI_API_KEY`; `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` wait for adapters that are not built yet. Custom provider key names outside the reserved `AI_PROVIDER_` namespace are not allowed. This prevents accidental exposure of platform secrets through project-level credential handling. Provider API keys are platform secrets, not project-role credentials.
 
-### 2.5 Phase 2 status
+### 2.5 Current status
 
-In Phase 2:
-
-- Provider-specific key placeholders are defined in `.env.example`
-- The generic `AI_PROVIDER_API_KEY` placeholder has been retired (never loaded or used)
-- No provider SDK is integrated; no API calls are made
-- Provider selection and API integration are implemented in Phase 3
+- One adapter is built, OpenAI Responses. `explore`, `plan`, `requirements propose` and `ai-check --live` call it; each call needs `AI_ENABLED=true` and the key in `.env`, and a `config/ai-budget.json` file.
+- Budget limits apply within one command; nothing is recorded between commands (the usage ledger was deleted, DEC-044). CI never calls an AI provider.
 
 **Historical note:** Phase 2 originally included a generic `AI_PROVIDER_API_KEY` placeholder. This has been replaced with provider-specific key names per DEC-034 (multi-provider support). The generic placeholder was never loaded or used by platform code.
 
@@ -104,7 +102,7 @@ Project configurations may define role profiles that reference credentials:
 **Key principles:**
 
 - The `credentials` object stores **environment variable names**, not actual values
-- Actual credential values are loaded from the `.env` file at runtime
+- Actual credential values are loaded at runtime from the root `.env` file (`run` and `validate` also read the environment, see §3.3)
 - Project configs are safe to commit because they contain only variable names
 
 ### 3.2 Environment variable naming convention
@@ -124,16 +122,26 @@ Examples:
 
 ### 3.3 Credential presence checking
 
-The platform provides explicit credential presence checking via `checkCredentialPresence()`. This function:
+The platform checks that role credentials are present with `checkCredentialPresence()`. This function:
 
-- Report missing variable **names** only, never values
-- Do not throw on missing credentials
-- Are designed for pre-flight checks before authenticated test execution
-- Are not called during ordinary project loading
+- Reports missing variable **names** only, never values
+- Does not throw on missing credentials
+- Is designed for pre-flight checks before authenticated test execution
+- Is not called during ordinary project loading
+
+`run` uses it: `run --release` refuses to start when a role credential is missing, because the failures would be recorded in the release; a plain `run` only warns (audit B5).
 
 Loading a project configuration does not require the referenced credential environment variables to be present.
 
+`run` and `validate` read each role credential from the root `.env` first, then from the environment (CI secrets). `explore` reads only `.env`.
+
+### 3.4 Sign-in pages (DEC-049)
+
+Role credentials are typed only on sign-in pages: the entries of the project's optional `signInPages`, or `baseUrl` when it is absent. This holds during exploration (the gateway refuses a credential placeholder anywhere else) and in newly generated tests (the `credential()` helper fails the test on any other page). Tests approved before T13 lack this check until they are planned, generated, validated and approved again (DEC-049 items 4 and 6).
+
 ## 4. Authentication State Files
+
+**Deferred (DEC-042 §3.3):** `storageState` is not used yet. `storageStatePath` is checked when the config loads (§4.3), but no command creates or reads the file.
 
 ### 4.1 Sensitivity
 
@@ -164,7 +172,7 @@ The `.auth/` directory:
 - Is Git-ignored via `**/.auth/` in `.gitignore`
 - Contains only authentication state files
 - Uses role IDs as filenames for easy identification
-- Is created by the authenticated workflow when needed
+- Would be created by the planned login setup; nothing creates it today
 
 ### 4.3 Path validation
 
@@ -206,6 +214,8 @@ These artifacts are stored in Git-ignored generated-output directories (`<projec
 - **NOT** be included in AI prompts or context
 - **NOT** be uploaded to public issue trackers
 
+The HTML report of every run contains typed values, including passwords; the traces and test output of failed tests can too. CI never uploads the HTML report, traces or test output; it uploads only `results.json`, logs and, from a Release run, the release record and its report (DEC-042 §3.2, DEC-044, DEC-050).
+
 The platform configures Playwright to capture traces only on failure (`trace: 'retain-on-failure'`) and screenshots only on failure (`screenshot: 'only-on-failure'`) to minimize accidental credential capture.
 
 ## 6. Prohibited Exposure
@@ -217,7 +227,7 @@ Authentication state files and credential values must **never** appear in:
 | Git commits | Permanent exposure in repository history |
 | Console logs | Visible in CI/CD logs, terminal history |
 | Error messages | Could be captured by monitoring systems |
-| JSON/HTML reports | May be shared or stored long-term |
+| JSON reports, release reports | May be shared or stored long-term. (The HTML report does contain typed values, see §5; that is why it stays local.) |
 | AI prompts | Sent to external model providers |
 | AI context | Could influence or be reflected in outputs |
 | Exception stack traces | May be logged or reported |
@@ -258,6 +268,8 @@ The platform must surface the following as **blockers** requiring user-provided 
 
 ### 7.2 Surfacing blockers
 
+**Target design, not built:** the platform does not detect these flows today (§8).
+
 When the platform detects or encounters an unsupported authentication flow:
 
 1. **Stop the authentication attempt** — Do not retry or work around
@@ -279,7 +291,7 @@ or use a test environment with CAPTCHA disabled.
 
 ### 7.3 Manual authentication state provision
 
-For applications with unsupported authentication flows, users may:
+**Planned flow, not working yet:** no command uses `storageStatePath` today (storageState is deferred, DEC-042 §3.3). For applications with unsupported authentication flows, users would:
 
 1. Log in manually using a browser
 2. Export the authenticated session state using Playwright's `storageState`
@@ -288,24 +300,23 @@ For applications with unsupported authentication flows, users may:
 
 The platform must not validate or modify user-provided authentication state files beyond checking that the file exists and is readable JSON.
 
-## 8. Phase 2 Scope
+## 8. Current scope
 
-In Phase 2, the platform:
+The platform implements:
 
-- **Implements:** Role profile configuration and credential reference validation
-- **Implements:** `storageStatePath` configuration and path validation
-- **Implements:** Git ignore rules for authentication state
-- **Documents:** Security conventions and blocker handling
+- Role profile configuration and credential reference validation, including the project prefix rule (DEC-048)
+- Role credentials in `run` and `validate`, in exploration (as placeholders) and in generated tests (DEC-042)
+- Sign-in pages (DEC-049, §3.4)
+- `storageStatePath` path validation, and Git ignore rules for authentication state
 
-The platform does **not** implement in Phase 2:
+The platform does **not** implement:
 
-- Playwright setup projects or login scripts
+- `storageState` use, Playwright setup projects or login scripts (DEC-042 §3.3)
 - Automated authentication state generation
 - Authentication state file creation or management
-- Actual authenticated test execution
-- Blocker detection (CAPTCHA, MFA, etc.)
+- Blocker detection (CAPTCHA, MFA, SSO)
 
-These capabilities are deferred per DEC-024.
+Authentication is added in stages (DEC-024).
 
 ## 9. Summary Checklist
 
@@ -316,8 +327,8 @@ Before running authenticated tests:
 - [ ] Project config stores only environment variable names, not values
 - [ ] `storageStatePath` resolves inside the project workspace
 - [ ] `.auth/` directory is Git-ignored
-- [ ] No credentials appear in logs, reports, or prompts
-- [ ] Unsupported auth flows are documented and surfaced as blockers
+- [ ] No credentials appear in logs, committed reports, or prompts (the HTML report contains them and stays local)
+- [ ] Unsupported auth flows are documented and surfaced as blockers (by you: the platform does not detect them yet)
 
 ## References
 

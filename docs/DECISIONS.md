@@ -110,6 +110,8 @@ A decision may be revisited when evidence or requirements change. When that happ
 
 **Status:** Accepted
 
+**Superseded in part by DEC-044:** the SQLite step is dropped. JSON files remain the storage, and SQLite is added only for a named need.
+
 **Decision:** Version workflow documents, approved test code, and important text artifacts in Git/files. Introduce SQLite for structured project, release, run, and approval metadata when the relevant phase is reached. Do not introduce a vector database for the MVP.
 
 ## DEC-011 — CLI first, local web UI later
@@ -1328,9 +1330,9 @@ Diagnostics never contain:
 
 **Decision:**
 
-1. Each role credential variable name must start with the project's prefix: the project ID in upper case, with each `-` changed to `_`, followed by `_`. Example: project `release-demo` has the prefix `RELEASE_DEMO_`, so `RELEASE_DEMO_PASSWORD` is allowed and `SAUCEDEMO_STANDARD_USER_PASSWORD` is not.
-2. `loadPhase2ProjectConfig` checks it after the DEC-032 and DEC-035 checks, which stay, so every command refuses such a project when it loads it. The error names the field and the prefix, not the variable name, so a secret pasted into the config by mistake is not printed.
-3. A project whose ID starts with a digit cannot have roles, because no variable name can start with a digit; its configuration is refused with a message that says so.
+1. **Each role credential variable name must start with the project's prefix:** the project ID in upper case, with each `-` changed to `_`, followed by `_`. Example: project `release-demo` has the prefix `RELEASE_DEMO_`, so `RELEASE_DEMO_PASSWORD` is allowed and `SAUCEDEMO_STANDARD_USER_PASSWORD` is not.
+2. **`loadPhase2ProjectConfig` checks it** after the DEC-032 and DEC-035 checks, which stay, so every command refuses such a project when it loads it. The error names the field and the prefix, not the variable name, so a secret pasted into the config by mistake is not printed.
+3. **A project whose ID starts with a digit cannot have roles**, because no variable name can start with a digit; its configuration is refused with a message that says so.
 
 **Amends:** DEC-032 and DEC-035 (adds a rule; their blocks stay).
 
@@ -1369,6 +1371,7 @@ Diagnostics never contain:
 - Guarded tests run a little slower, because routing turns off the browser cache.
 - Plan values that only contain code-like text (for example `css=.x`, `$(5)` or `waitForTimeout`) now generate: they are typed or checked as plain text. MCP references, off-domain addresses and literal credential values in plan values are still refused.
 - Accepted gaps: a page that moves on its own between two exploration steps; a key pressed while focus is inside a frame; redirects made by the site after a real sign-in.
+- (Added in T17, 2026-12-18) As built in T13, the guard also checks form posts: a page navigation that is not a GET is sent once without following redirects, and a redirect to a host outside `allowedDomains` is recorded and blocked, so the form's content is never sent to that host. A page counts as being on an allowed host only over `https:`, or over `http:` on `localhost`.
 
 ## DEC-050 — Release Runs in CI
 
@@ -1380,10 +1383,10 @@ Diagnostics never contain:
 
 **Decision:**
 
-1. A separate workflow (`.github/workflows/release.yml`), started only by hand, with a project and a release ID as inputs. It runs `run --release <id> --ci-run-url <address>`, then `release report`. The job fails when either fails. Its token can only read the repository. The release ID reaches the shell only through an environment variable; the workflow checks it against the release ID pattern first, and the platform checks it again.
-2. Each run summary may carry `ciRunUrl`, the address of the CI run that produced it. `release report` shows it.
-3. CI uploads the updated release record and the report as a download, with the runs' `results.json` and logs, but never the HTML report, traces or test output (DEC-042 §3.2, corrected by DEC-044). CI never writes to the repository.
-4. `release import-run` adds to the local release record only the runs it does not have yet, after checking the file: schema, project, release and its creation time, no newer release, and no run older than the local latest run. The imported run becomes the release's latest run. The user then runs `release report` locally and commits.
+1. **A separate workflow** (`.github/workflows/release.yml`), started only by hand, with a project and a release ID as inputs. It runs `run --release <id> --ci-run-url <address>`, then `release report`. The job fails when either fails. Its token can only read the repository. The release ID reaches the shell only through an environment variable; the workflow checks it against the release ID pattern first, and the platform checks it again.
+2. **Each run summary may carry `ciRunUrl`,** the address of the CI run that produced it. `release report` shows it.
+3. **CI uploads the updated release record and the report as a download,** with the runs' `results.json` and logs, but never the HTML report, traces or test output (DEC-042 §3.2, corrected by DEC-044). CI never writes to the repository.
+4. **`release import-run`** adds to the local release record only the runs it does not have yet, after checking the file: schema, project, release and its creation time, no newer release, and no run older than the local latest run. The imported run becomes the release's latest run. The user then runs `release report` locally and commits.
 
 **Consequences:**
 

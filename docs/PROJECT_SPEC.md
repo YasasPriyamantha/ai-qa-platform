@@ -1,11 +1,11 @@
 # Project Specification — AI-Powered QA Automation Platform
 
-**Document status:** Phase 0 baseline; revised before Phase 1 implementation  
+**Document status:** Phase 0 baseline; revised before Phase 1 implementation; updated in Phase 8 (T17), Phase 8 in progress  
 **Working name:** AI QA Automation Platform  
 **Initial deployment:** Local-first, single-user  
 **Primary language:** TypeScript for new platform code  
 **Browser test runner:** Playwright Test  
-**AI strategy:** Hosted provider APIs with configurable multi-provider support; platform remains local-first for CLI, files, and tests
+**AI strategy:** Hosted provider API: OpenAI (Responses API) only today; more providers are the target (Anthropic after Phase 9, DEC-045). The platform remains local-first for CLI, files, and tests
 
 ---
 
@@ -21,7 +21,7 @@ The project starts as a personal learning and portfolio project, should become u
 
 Traditional browser automation often requires people to manually design tests, write and maintain test code, decide which tests should run after a release, and inspect failures. A test suite that is regenerated and discarded for every release can lose coverage of previously working behavior.
 
-This project uses AI to assist with discovery, planning, generation, and failure analysis while retaining a durable, reviewable set of requirements and approved tests. AI must not fabricate expected behavior, hide failures, falsely claim verification, or silently weaken tests to make a run pass.
+This project uses AI to assist with requirement proposals, discovery and planning while retaining a durable, reviewable set of requirements and approved tests. AI must not fabricate expected behavior, hide failures, falsely claim verification, or silently weaken tests to make a run pass. The AI does not write test code: the platform generates it from fixed templates (DEC-041). AI failure analysis is deferred (DEC-042 §8).
 
 ## 3. Product goals
 
@@ -97,12 +97,11 @@ A project has a stable project ID and includes:
 - Project name and description.
 - Base URL and allowed target domains.
 - Environment label (for example, local, development, demo, or staging).
-- Current release identifier when release management is introduced.
 - Workflow/requirements document references.
 - Authentication and test-account setup references (never raw secrets in ordinary configuration files).
 - Test-run settings and artifact locations.
 
-A project configuration must not contain assumptions or locators specific to SauceDemo. SauceDemo is an example/demo project only.
+The configuration has no release identifier: each release command, and `run --release`, takes the release ID (DEC-043). A project configuration must not contain assumptions or locators specific to SauceDemo. SauceDemo is an example/demo project only.
 
 ### 7.2 Requirements and requirement identity
 
@@ -140,7 +139,8 @@ The example is illustrative. A real project author must supply the correct busin
 
 ### 7.3 Browser exploration
 
-- The AI uses the Playwright MCP server through an MCP client owned by the platform, not only through an IDE extension.
+- The AI uses the Playwright MCP server through an MCP client owned by the platform, not only through an IDE extension. The platform starts its own pinned Playwright MCP server (DEC-040); exploration is read-only unless the project sets `exploration.mode` to `interactive`.
+- The model never sees iframe content and acts only on elements from its latest snapshot. The browser's requests are limited to `allowedDomains` plus `exploration.requestHosts`, and role credentials are typed only on sign-in pages (`signInPages`, DEC-049).
 - Exploration is restricted to project-approved domains and environments.
 - Exploration observations can include page structure, accessible names, forms, navigation, potential locators, observed behavior, and blockers.
 - Observations are evidence for planning, not proof that every requirement is satisfied.
@@ -158,8 +158,8 @@ The planner generates structured candidate test scenarios. Each scenario should 
 - Steps or actions.
 - Expected results/assertions derived from requirement text.
 - Priority and risk.
-- Known dependencies and unresolved questions.
-- Candidate/approved/retired status.
+- Unresolved questions.
+- Status: `plan` creates `draft`; `validate` sets `validated`, `needs-revision` or `blocked`; `approve` sets `approved`, `reject` sets `rejected`; `release review --retire` sets `retired`.
 
 Testing categories belong to test scenarios, not to the underlying business requirement record. A single scenario may have multiple categories.
 
@@ -178,20 +178,21 @@ Testing categories belong to test scenarios, not to the underlying business requ
 
 The platform must support authenticated workflows and multiple roles through project-specific configuration.
 
-- Credentials are supplied through environment variables or an appropriate secret mechanism, not committed configuration files.
+- Credentials are supplied through the root `.env` or environment variables (CI secrets), not committed configuration files. Role credentials reach Playwright since Phase 6 (DEC-042).
 - `.env` may be used for local development only when it is ignored by Git; `.env.example` may document variable names without values.
 - Project configuration may refer to environment-variable names but must not contain passwords, tokens, or session cookies.
-- Role profiles may identify a role and the environment-variable names that provide its credentials.
-- Playwright setup projects and `storageState` may be used to establish and reuse authenticated sessions.
+- Role profiles may identify a role and the environment-variable names that provide its credentials; each name must start with the project's prefix (DEC-048).
+- Role credentials are typed only on sign-in pages, during exploration and in newly generated tests (DEC-049). Tests approved before T13 lack this check until they are planned, generated, validated and approved again.
+- Deferred (DEC-042 §3.3): Playwright setup projects and `storageState` to establish and reuse authenticated sessions.
 - Authentication state files may contain cookies or tokens. They must be treated as secrets, excluded from Git, stored within a restricted project/run area, and never printed in logs or prompts.
 - Different roles should use separate authentication state where appropriate. Shared accounts must not be used for parallel tests that can mutate the same state unless the test design explicitly handles that concurrency.
-- If login requires CAPTCHA, MFA, SSO, or another unsupported interaction, the platform must surface the blocker and require user-provided setup rather than pretending authentication succeeded.
+- Target design, not built: if login requires CAPTCHA, MFA, SSO, or another unsupported interaction, the platform must surface the blocker and require user-provided setup rather than pretending authentication succeeded.
 
 ### 7.7 Execution
 
 - Playwright Test executes approved automated browser tests.
 - The platform records run ID, project ID, release ID when available, start/end time, test status, duration, errors, and artifact locations.
-- The platform should support running a selected test, a selected category, or the active approved suite as those capabilities are introduced.
+- `run` runs the whole approved suite; there is no option to select a test or a category today.
 - Runner output is the source of truth for test outcomes. AI explanations are advisory and must be labeled as such.
 - A zero-test run must never be treated as a successful verification.
 - Retries are disabled in the initial execution engine (`retries: 0`). Flaky-test behavior can be introduced later with explicit reporting.
@@ -207,9 +208,9 @@ Reports should include, where available:
 - Duration and error details, including Playwright's top-level run errors when present.
 - Paths to screenshots, traces, and relevant logs.
 - Requirement coverage and uncovered requirements.
-- New, changed, unchanged, retired, and unresolved requirement summaries for releases.
+- New, changed, unchanged, retired, unresolved, and missing requirement summaries for releases.
 - Comparison with previous runs.
-- AI failure analysis clearly separated from observed facts.
+- AI failure analysis clearly separated from observed facts (deferred, DEC-042 §8).
 
 The platform must distinguish three levels of status:
 
@@ -225,7 +226,7 @@ For each new release:
 
 1. Save the new source workflow document and release identifier.
 2. Compare structured requirement records using their stable, author-assigned IDs.
-3. Classify requirements as new, changed, unchanged, retired, or unresolved. AI may suggest semantic changes, but a reviewer confirms them.
+3. Classify requirements as new, changed, unchanged, retired, unresolved, or missing. The comparison is deterministic; AI suggestions of semantic changes are deferred (DEC-043 §2). A reviewer confirms changes.
 4. Propose new tests for new requirements.
 5. Flag tests affected by changed or retired requirements for review.
 6. Preserve valid tests for unchanged requirements.
@@ -236,7 +237,7 @@ Approved tests must not be silently deleted, weakened, or replaced by newly gene
 
 ## 8. AI-agent behavior and trust rules
 
-Agents may assist with requirements analysis, exploration, planning, generation, and failure triage. The implementation uses hosted provider APIs for model inference; one configured provider/model may serve multiple agent roles. Separate models or services are not required, but multiple provider-specific keys may coexist and each configured provider ID maps to its own secret environment variable and model ID.
+AI assists with requirement proposals, exploration and planning. It does not write test code (`generate` uses fixed templates, DEC-041), and AI failure triage is deferred (DEC-042 §8). The implementation uses one hosted provider API adapter today, OpenAI Responses, and only the first enabled provider in `config/ai-providers.json` is used; one provider/model serves every AI step. Target design: several providers, each provider ID mapping to its own secret environment variable and model ID.
 
 The following rules are mandatory:
 
@@ -256,8 +257,8 @@ The following rules are mandatory:
 
 - The non-AI platform core (CLI, project management, test execution, reporting) runs without paid AI services.
 - Use Playwright Test and freely available/open-source components where practical, checking each dependency's current license before adopting it.
-- AI features use hosted provider APIs (OpenAI, Anthropic Claude, Google Gemini) through direct provider adapters; additional providers are supported via OpenAI-compatible Chat Completions or new native adapters.
-- Multiple provider-specific API keys may coexist; each provider ID maps to its own secret environment variable. No universal API key or mandatory gateway is assumed.
+- AI features use a hosted provider API through a direct adapter; only OpenAI (Responses API) is built. Target design, not built: Anthropic Claude (after Phase 9, DEC-045) and Google Gemini adapters, and OpenAI-compatible Chat Completions for other providers.
+- Each provider ID maps to its own secret environment variable (today `OPENAI_API_KEY`). No universal API key or mandatory gateway is assumed.
 - Paid AI API calls remain disabled until the user explicitly approves usage and spending limits. Provider data-handling terms, rate limits, pricing, and context limits must be reviewed before enabling calls.
 - Document that platform operation requires computer hardware, electricity, storage, and setup effort; "no mandatory paid services" means the non-AI core works without subscriptions, not that all features are free.
 
@@ -268,10 +269,10 @@ The following rules are mandatory:
 - **Browser/test runner:** Playwright Test (`@playwright/test`).
 - **Platform unit/integration test framework:** Vitest, explicitly restricted to platform test directories.
 - **Browser exploration:** Playwright MCP server connected through the platform's own MCP client.
-- **AI integration:** Hosted provider API adapters; built-in support for OpenAI, Anthropic Claude, and Google Gemini; OpenAI-compatible adapter for additional providers.
+- **AI integration:** a hosted provider API adapter, OpenAI (Responses API), today. Target design: Anthropic Claude and Google Gemini adapters, and an OpenAI-compatible adapter for other providers.
 - **Initial interface:** command-line prototype.
 - **Later interface:** local web UI after the CLI workflow is reliable.
-- **Persistence:** Git/files for version-controlled documents and test code; SQLite for structured project and execution metadata when persistence is introduced.
+- **Persistence:** Git and JSON files for all records, documents and test code; SQLite is added only for a named need (DEC-044).
 - **Reports/artifacts:** local filesystem in the initial version.
 - **TypeScript build:** compile platform source code to `dist/` before executing the CLI.
 - **TypeScript checking:** separately type-check platform code, Playwright config, platform tests, fixture tests, and project Playwright tests without emitting output.
@@ -302,7 +303,7 @@ The prototype is successful when it can:
 - Initial documents are Markdown and plain text; a structured Markdown requirements template is preferred.
 - Author-assigned requirement IDs are authoritative; AI-proposed IDs require human approval.
 - A human approves new generated tests and material changes to approved tests.
-- Approved tests run in a CI pipeline early in the project (DEC-039). AI-assisted test authoring runs on demand and is never part of every pipeline run. Release-triggered automation is extended later.
+- Approved tests run in a CI pipeline early in the project (DEC-039). AI-assisted test authoring runs on demand and is never part of every pipeline run. A manual "Release run" workflow exists in CI (DEC-050); scheduled or automatic release runs are not built.
 - Provider/model choice depends on tool-use support, structured-output capability, reliability, context limits, pricing, rate limits, quotas, data-handling terms, and latency. Each provider/model combination must be verified for the required capabilities before commitment.
 - Authentication and test-data setup may require project-specific configuration. The platform must surface blockers instead of claiming universal support.
 - Additional document parsers, test runners, multi-user features, and remote deployment are later extensions.
