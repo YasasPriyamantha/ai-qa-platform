@@ -282,6 +282,69 @@
           "status": "passed"
         }
       ]
+    },
+    {
+      "runId": "2026-12-18T14-58-09-187Z",
+      "finishedAt": "2026-12-18T14:58:14.024Z",
+      "runStatus": "passed",
+      "reportStatus": "complete",
+      "ciRunUrl": "https://github.com/YasasPriyamantha/ai-qa-platform/actions/runs/50320867477",
+      "tests": [
+        {
+          "file": "SCN-0001.spec.ts",
+          "title": "SCN-0001.spec.ts > SCN-0001: Display the login form",
+          "scenarioId": "SCN-0001",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0002.spec.ts",
+          "title": "SCN-0002.spec.ts > SCN-0002: Sign in with the demo account",
+          "scenarioId": "SCN-0002",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0003.spec.ts",
+          "title": "SCN-0003.spec.ts > SCN-0003: Prevent login when the username is empty",
+          "scenarioId": "SCN-0003",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0004.spec.ts",
+          "title": "SCN-0004.spec.ts > SCN-0004: Prevent login when the password is empty",
+          "scenarioId": "SCN-0004",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0005.spec.ts",
+          "title": "SCN-0005.spec.ts > SCN-0005: Prevent login with an incorrect password",
+          "scenarioId": "SCN-0005",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0010.spec.ts",
+          "title": "SCN-0010.spec.ts > SCN-0010: Add a task with a non-empty title",
+          "scenarioId": "SCN-0010",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0014.spec.ts",
+          "title": "SCN-0014.spec.ts > SCN-0014: Sign out from the task list",
+          "scenarioId": "SCN-0014",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0016.spec.ts",
+          "title": "SCN-0016.spec.ts > SCN-0016: Do not add a task when the title is empty",
+          "scenarioId": "SCN-0016",
+          "status": "passed"
+        },
+        {
+          "file": "smoke.spec.ts",
+          "title": "smoke.spec.ts > login page shows the sign-in heading",
+          "scenarioId": null,
+          "status": "passed"
+        }
+      ]
     }
   ]
 }

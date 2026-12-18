@@ -1,6 +1,6 @@
 # Release report: v2
 
-Project: release-demo · Previous release: v1 · Generated: 2026-11-28T17:16:13.676Z
+Project: release-demo · Previous release: v1 · Generated: 2026-12-18T15:34:09.858Z
 
 ## Result
 
@@ -10,8 +10,10 @@ Project: release-demo · Previous release: v1 · Generated: 2026-11-28T17:16:13.
 
 | Run | Release | Run ID | Finished | Run status | Report | Clean |
 |---|---|---|---|---|---|---|
-| Latest | v2 | 2026-11-28T17-15-49-590Z | 2026-11-28T17:15:53.992Z | passed | complete | yes |
+| Latest | v2 | 2026-12-18T14-58-09-187Z | 2026-12-18T14:58:14.024Z | passed | complete | yes |
 | Baseline | v1 | 2026-11-28T16-04-22-757Z | 2026-11-28T16:04:27.020Z | passed | complete | yes |
+
+- Latest run CI address: https://github.com/YasasPriyamantha/ai-qa-platform/actions/runs/50320867477
 
 ## Tests
 
