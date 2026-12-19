@@ -1,6 +1,6 @@
 # Implementation Plan — AI-Powered QA Automation Platform
 
-**Document status:** Phase 7 complete (2026-11-28); Phase 7.5 closed after S7 (2026-12-11); Phase 8 (stabilise and complete the platform) in progress (DEC-045)
+**Document status:** Phase 8 complete (2026-12-19); Phase 9 (client features) next, then Phase 10 (local UI) (DEC-045)
 **Planning style:** Small, verifiable increments
 **Estimated focused effort:** Approximately 113–196 hours, including the separate hosted-provider/MCP feasibility spike; re-estimate after each phase
 **Actual Phase 1 effort:** To be filled in by the user
@@ -964,7 +964,7 @@ Tasks:
 
 **Known limitations (S7):**
 - An execution recorded as `infrastructure_error` because the target went down still prints `Execution n/3: failed` and keeps `failed` in its run folder (only the plan record and the verdict line give the reason), and a target that is back up when the check runs is not detected; accepted.
-- The reachability check reuses an open keep-alive connection, so a partial outage (new connections refused, existing ones served) is not detected; fix in Phase 8.
+- The reachability check reuses an open keep-alive connection, so a partial outage (new connections refused, existing ones served) is not detected; fix in Phase 8. (fixed in T18)
 
 **Found while verifying S7:** a project folder outside the repository cannot run tests, because its test files cannot resolve `@playwright/test`; covered by Phase 8 task T11; fixed in T11a.
 
@@ -981,23 +981,23 @@ Tasks:
 **T5 done (2026-12-11):** release gate correctness (audit B2, B3, B9, B14). `release report` gives FAIL when a baseline test is neither run nor retired (`not run`) and lists it as `NOT RUN:`. `release review --keep` refuses a test whose approved file is missing, as `--retire` does. `release create` refuses, and writes nothing, while the previous release has pending reviews ("finish release review for <previous> first", with the pending requirement and test IDs), or when a requirement of the previous release is missing from the registry. `release report` refuses when the previous release's record is missing. Each finding has a unit test that fails on the old code. The T3 pipeline test passes unchanged.
 
 **Known limitations (T5):**
-- `release create` does not refuse while the previous release still has "needs tests" (the other half of B3): a requirement that is new in one release without a test is `unchanged` in the next, so the next release does not list it; fix LATER.
-- `not run` is found only against the baseline run: an approved test whose file is missing is not reported if it never ran in the baseline (for example in a first release, or one approved after the baseline run); fix LATER.
-- `release create` takes the most recently created *existing* record as the previous release, so if that record was deleted it silently compares with an older one (the `create` side of B14); fix LATER.
+- `release create` does not refuse while the previous release still has "needs tests" (the other half of B3): a requirement that is new in one release without a test is `unchanged` in the next, so the next release does not list it; fix LATER. (fixed in T7a)
+- `not run` is found only against the baseline run: an approved test whose file is missing is not reported if it never ran in the baseline (for example in a first release, or one approved after the baseline run); fix LATER. (fixed in T18)
+- `release create` takes the most recently created *existing* record as the previous release, so if that record was deleted it silently compares with an older one (the `create` side of B14); fix LATER. (fixed in T7a)
 
 **T6 done (2026-12-11):** release run recording (audit B5, B6, B7, B8 for `run --release`, B10). `run --release <id>` refuses, with exit 1, before Playwright starts and recording nothing, when a role credential variable is missing from the root `.env` and the environment (it names the variables; plain `run` still only warns), and when a release created after `<id>` exists (it names it). Before Playwright starts, the release record holds the run as unfinished (run ID `unfinished-<start time>`, `infrastructure_error`, report `failed`, no tests), so a CLI killed during the run leaves the latest run blocked and `release report` gives FAIL; the finished run, or a run that cannot start, replaces that entry, so each run has one entry. After the run, `checkTargetReachable` runs again; if the target is unreachable, the run is recorded as `infrastructure_error` and the message is printed. A run whose output was not fully collected (`outputIncomplete`) is recorded with report status `partial`, so the report treats it as blocked. Each finding has a unit test that fails on the old code. The T3 pipeline test passes unchanged.
 
 **Known limitations (T6):**
-- A run recorded as `infrastructure_error` because the target was unreachable after it keeps no reason in the release record (a run summary has no message field); the reason is only printed by `run --release`, and `release report` says only that the run is blocked; fix LATER.
-- `validate` does not yet treat an execution whose output was not fully collected as blocked (the `validate` side of B10); fix LATER.
-- The post-run reachability check has the S7 limits: a target that is back up when the check runs is not detected, and a reused keep-alive connection can hide a partial outage.
+- A run recorded as `infrastructure_error` because the target was unreachable after it keeps no reason in the release record (a run summary has no message field); the reason is only printed by `run --release`, and `release report` says only that the run is blocked; fix LATER. (T18 close review: see `docs/PHASE_8_PLAN.md`)
+- `validate` does not yet treat an execution whose output was not fully collected as blocked (the `validate` side of B10); fix LATER. (T18 close review: see `docs/PHASE_8_PLAN.md`)
+- The post-run reachability check has the S7 limits: a target that is back up when the check runs is not detected, and a reused keep-alive connection can hide a partial outage. (keep-alive part fixed in T18)
 - The unfinished entry's `finishedAt` is the time the run started, and the entry of a killed run stays in the record as a blocked run after later runs; accepted.
 
 **T7a done (2026-12-13):** release correctness follow-ups (the needs-tests half of audit B3, B13, B16, and the `release create` side of B14). "Needs tests" now lists every active, resolved requirement in the release snapshot that has no approved test at its current content version, whatever its classification, so a requirement left without a test stays listed in later releases. It is still only a list and does not change PASS or FAIL. `release create` no longer flags an approved test whose recorded version of every changed requirement it covers is already the current content version. Tests linked to retired, missing or unresolved requirements stay flagged. `release report` labels skipped tests: a new class `skipped` for skipped → skipped, failed → skipped and skipped → passed or failed (labelled "skipped" or "skipped in baseline", never "fixed"); passed → skipped stays `newly failing` and still counts as a regression, labelled "(skipped)". `release create` refuses, writing nothing, when a release named by another record's `previousReleaseId`, a plan retirement's `releaseId` or a `releases/<id>-report.md` file has no record; the message names the release. This resolves the first and third T5 limitations. Each item has a unit test that fails on the old code. The T3 pipeline test passes unchanged. B1 (`requirements propose`), B11 and B15 move to T7b.
 
 **Known limitations (T7a):**
-- A deleted release record that nothing else names (no later record, retirement or report refers to it) is still not detected, so `release create` compares with the most recent remaining record; fix LATER.
-- A skipped test only fails the report when it passed in the baseline. A test skipped in both runs, failed then skipped, or new and skipped is labelled but does not make the report FAIL; decide LATER whether skipped tests should block a release.
+- A deleted release record that nothing else names (no later record, retirement or report refers to it) is still not detected, so `release create` compares with the most recent remaining record; fix LATER. (T18 close review: see `docs/PHASE_8_PLAN.md`)
+- A skipped test only fails the report when it passed in the baseline. A test skipped in both runs, failed then skipped, or new and skipped is labelled but does not make the report FAIL; decide LATER whether skipped tests should block a release. (T18 close review: see `docs/PHASE_8_PLAN.md`)
 - "Needs tests" needs an approved test at the requirement's current content version, so a requirement whose only test was kept with `release review --keep` after a change (for example an editorial one) stays listed until a test for the new version is approved. This follows DEC-043 §3 ("a current approved test"); accepted.
 - Any file named `<x>-report.md` in `releases/` counts as naming release `x`, so a hand-written file with that suffix blocks `release create` until it is renamed; accepted.
 
@@ -1010,7 +1010,7 @@ Tasks:
 
 **Known limitations (T8a):**
 - Changing `testDirectory` after tests were approved makes every command that loads plans refuse until it is set back, because the recorded approved paths no longer match; there is no command to move the approved folder. Accepted; revisit in T11 if projects need to move their test folder.
-- Undo steps that touch test files (`approve` removing a file it wrote, `release review` moving a file back) still end with a raw error if the file system refuses; only failed plan write-backs are reported. Fix LATER.
+- Undo steps that touch test files (`approve` removing a file it wrote, `release review` moving a file back) still end with a raw error if the file system refuses; only failed plan write-backs are reported. Fix LATER. (T18 close review: see `docs/PHASE_8_PLAN.md`)
 
 **T8b done (2026-12-13):** `approve` checks the candidate against the generator and reads it once (the second half of A7, A15), and reviewer names refuse line terminators (A14). The candidate file is read once per scenario, and the hash check, the new render check and the approved file all use those same bytes, so a file changed after the checks can no longer be approved. Like `validate`, `approve` renders each scenario from its own plan and refuses it when the plan no longer renders or the file differs from what the generator renders, even when the recorded hash matches the file. `isReviewerName` also refuses U+2028, U+2029 and the C1 controls U+0080–U+009F, which would end the `// Approved test` header line and turn the rest of it into code; `release review` now uses it instead of its own copy, so `approve`, `reject`, `release review` and `requirements review` refuse the same names. Format characters such as U+200D, used in Sinhala, are still allowed. Each change has a unit test that fails on the old code. The T3 pipeline test passes unchanged.
 
@@ -1033,7 +1033,7 @@ Tasks:
 
 **Known limitations (T9c):**
 - An oversized request to the demo app now gets a closed connection (the client sees a socket error), not the 400 page; accepted, since only a broken or hostile client sends one.
-- Two unit tests still write into the repository and delete their folders afterwards: `tests/unit/test-execution/run-id.test.ts` (`test-temp-run-id/`) and `tests/unit/model-providers/budget.test.ts` (`tests/fixtures/budget-config-*`); move them to `os.tmpdir()` before the close review (T18).
+- Two unit tests still write into the repository and delete their folders afterwards: `tests/unit/test-execution/run-id.test.ts` (`test-temp-run-id/`) and `tests/unit/model-providers/budget.test.ts` (`tests/fixtures/budget-config-*`); move them to `os.tmpdir()` before the close review (T18). (fixed in T18)
 
 **T9d done (2026-12-13):** line endings stay the same on every computer. A new `.gitattributes` stores and checks out text files as LF on every OS (`* text=auto eol=lf`) and keeps `project-data/` byte for byte (`project-data/** -text`), because document copies are named by the hash of their exact bytes and plans record the hashes of requirement documents and candidate tests. No code changed: the platform still hashes exact bytes, and the index did not change (all tracked files are still stored as LF). A clone of the T9c commit with `core.autocrlf=true` wrote CR bytes into 326 of its 327 files, and 0 of 8 document copies, 0 of 4 requirement documents and 0 of 27 candidates matched their recorded hashes; the same clone checked out with the new `.gitattributes` had no file with a CR byte, and 8/8, 4/4 and 27/27 matched. In that clone a CRLF file added under `project-data/` was stored with its CRLF bytes, and one added under `src/` was stored as LF.
 
@@ -1075,8 +1075,8 @@ Tasks:
 
 **Known limitations (T11c):**
 - Checked once, when a command loads the project; a link made while a command runs is not caught.
-- A link to a single file inside those folders is not checked; `release report` writes `releases/<id>-report.md` with a plain write that follows such a link (to decide in T18).
-- `src/documents/atomic-fs.ts` has a similar real-path check for document snapshots; merging the two is not scheduled (audit C maintainability item 8; to decide in T18).
+- A link to a single file inside those folders is not checked; `release report` writes `releases/<id>-report.md` with a plain write that follows such a link (to decide in T18). (T18 close review: see `docs/PHASE_8_PLAN.md`)
+- `src/documents/atomic-fs.ts` has a similar real-path check for document snapshots; merging the two is not scheduled (audit C maintainability item 8; to decide in T18). (T18 close review: see `docs/PHASE_8_PLAN.md`)
 - The list of folders in `src/projects/loader.ts` must be updated when a command starts writing to a new folder.
 - Links between platform folders inside the project (for example `tests/candidates` → `tests/approved`) are still allowed and get past the lexical overlap checks in `generate` and `release review --retire`.
 - A user who deliberately links `artifacts` to another drive is now refused; there is no setting to allow it.
@@ -1087,12 +1087,12 @@ Tasks:
 - Project IDs that extend each other (`shop` and `shop-admin`) can still name each other's variables in one direction (accepted, DEC-048).
 - A project can still name a non-project variable that starts with its prefix (project `github` and `GITHUB_TOKEN`); only AI provider keys are blocked by name (accepted, DEC-048).
 - A project ID that starts with a digit, or a project ID `ai-provider` or starting with `ai-provider-`, cannot have roles (accepted, DEC-048).
-- Some older refusal tests (`AI_PROVIDER_` names, mixed-case or invalid names) now fail for two reasons, their own and the prefix; their names cannot be made to fit (to review in T18).
+- Some older refusal tests (`AI_PROVIDER_` names, mixed-case or invalid names) now fail for two reasons, their own and the prefix; their names cannot be made to fit (to review in T18). (T18 close review: see `docs/PHASE_8_PLAN.md`)
 
 **T13 done (2026-12-15):** the browser boundary of DEC-049, as the user approved it on 2026-12-15 (T12) with three choices: keep `--allowed-origins` and add `exploration.requestHosts` (Rule 2 option A); `signInPages`, defaulting to `baseUrl`, with the-internet set to `["/login"]`; and the guard only in newly generated tests. The exploration gateway passes on only the result, error, code, page and snapshot sections, writes other tabs and dialogs as one fixed line, withholds every iframe's content, accepts as element targets only references from the latest snapshot (outside iframes), and lets credential placeholders be typed only on a sign-in page. Every newly generated test blocks page navigations to other hosts, records redirect steps there, fails at the end if a page left the allowed hosts, and types credentials only on a sign-in page. During the task the user also approved one addition to the prompt's guard: a non-GET page navigation (a form post) is fetched without following redirects, and a redirect to another host is blocked, because routing does not see redirects and a 307 sent the post body to the other host. Redaction covers the two YAML forms, and `generate` scans code outside comments and strings and plan data unescaped.
 
 **Known limitations (T13):**
-- Tests approved before T13 (19 generated and 3 smoke tests) have no browser-boundary guard. Each gets it only when it is planned, generated, validated and approved again; migrating them is a separate task, to be scheduled by the user (DEC-049).
+- Tests approved before T13 (19 generated and 3 smoke tests) have no browser-boundary guard. Each gets it only when it is planned, generated, validated and approved again; migrating them is a separate task, to be scheduled by the user (DEC-049). (accepted by the user on 2026-12-19; see DEC-049)
 - Existing candidates must be regenerated (`generate --replace`) before `validate` or `approve` accepts them.
 - The gateway uses the last page address it saw; a page that moves on its own before a credential is typed is an accepted gap (DEC-049).
 - A key pressed while focus is inside a frame is not blocked (`browser_press_key` has no target; accepted, DEC-049).
@@ -1130,6 +1130,13 @@ Tasks:
 - AGENTS.md "Project structure" (outside the sections T17 covered) does not list `config/` or `demo-apps/`.
 - `ARCHITECTURE.md` §3.4's adapter responsibilities (capability checks, schema lowering, continuation state) were not re-checked one by one against `src/model-providers/openai-adapter.ts`.
 
+**T18 done (2026-12-19):** Phase 8 close review. Two fixes: `release report` gives FAIL, with a `not run` row, when a scenario approved before the latest run finished is missing from that run, also in a first release or when it was approved after the baseline run (audit B2); and `checkTargetReachable` uses `node:http` or `node:https` with `agent: false`, so every check opens its own connection and an idle connection from an earlier check can no longer hide a server that refuses new ones (audit B8). Two test-folder changes: `run-id.test.ts` and the "Budget config loading" block of `budget.test.ts` now use a folder from `mkdtemp` under `os.tmpdir()` instead of writing into the repository (AGENTS rule 7). The new tests fail on the old code, and the Release Demo's v1 and v2 reports still give PASS (checked on a copy). The close review ("T18 close review" in `docs/PHASE_8_PLAN.md`) gives every audit finding a status: fixed, accepted with a reason, or moved to Phase 9 or 10. The user decided two things on 2026-12-19: B1's `propose` part moves to Phase 9 (item 1), and the 22 tests approved before T13 are accepted without the browser-boundary guard (DEC-049). Exit criteria and their evidence: 1 T2; 2 T3, T4; 3 the close review; 4 T16 and the Release run of 2026-12-18; 5 T17, T18. Phase 8 is done; a green CI run on this commit is still to be confirmed. Unit tests went from 1,847 to 1,852.
+
+**Known limitations (T18):**
+- Hand-written tests with no scenario (for example `smoke.spec.ts`) are still found missing only against the baseline run.
+- A test approved after the latest run finished is not counted until the next run; runs have no start time, so `finishedAt` is used.
+- A test approved but not yet pushed when a CI Release run starts is missing from that run, so after `release import-run` the report gives FAIL with `NOT RUN`; push approvals before starting the workflow.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1150,7 +1157,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 8: follow `docs/PHASE_8_PLAN.md`, one task at a time. Next: T18 (Phase 8 close review).
+1. Phase 9: plan it with the user first (the client's document format and multi-role journeys; the Phase 9 items in the T18 close review of `docs/PHASE_8_PLAN.md`).
 
 ## References
 

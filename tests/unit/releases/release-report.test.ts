@@ -20,6 +20,7 @@ const { runPlaywrightTests, checkTargetReachable, ProcessStartupError } = await 
 const { executeRunCommand } = await import('../../../src/cli/run-command.js');
 const { executeReleaseReportCommand } = await import('../../../src/cli/release-command.js');
 const { parseArgs } = await import('../../../src/cli/args.js');
+const { buildReleaseReport } = await import('../../../src/releases/report.js');
 
 type Status = 'passed' | 'failed' | 'skipped' | 'interrupted';
 type Run = { runId: string; finishedAt: string; runStatus: string; reportStatus: string; tests: object[] };
@@ -150,6 +151,61 @@ describe('release report: test classifications (criteria 2, 4)', () => {
     expect(readFileSync(reportFile('v2'), 'utf-8')).toContain('**FAIL**: 0 regression(s), 0 pending review(s), latest run passed; not run: SCN-0002.');
     expect(logs).toContain('NOT RUN: SCN-0002.spec.ts > checks it');
     expect(logs).toContain('Result: FAIL (0 regression(s))');
+  });
+});
+
+describe('release report: approved tests missing from the latest run (audit B2, T18)', () => {
+  // The helpers give approval.decidedAt and every run's finishedAt the same time; these tests move one of them.
+  const LATER = '2026-11-29T00:00:00.000Z';
+  const planFile = () => join(workspace, 'specs', 'candidates', 'plan-r3.json');
+  const approveAt = (n: number, decidedAt: string) => {
+    const plan = readJson(planFile());
+    plan.scenarios[n - 1].approval.decidedAt = decidedAt;
+    writeFileSync(planFile(), JSON.stringify(plan));
+  };
+
+  it('exits 1 for a first release whose latest run lacks a test approved before the run', () => {
+    writeRelease('v2', null, [{ ...run('run-v2', [test('SCN-0001.spec.ts', 'passed'), test('SCN-0002.spec.ts', 'passed')]), finishedAt: LATER }]);
+    expect(report()).toBe(1);
+    expect(row('SCN-0003.spec.ts')).toBe('| SCN-0003.spec.ts > SCN-0003: Scenario 3 | SCN-0003 | - | - | not run |');
+    expect(readFileSync(reportFile('v2'), 'utf-8')).toContain('**FAIL**: 0 regression(s), 0 pending review(s), latest run passed; not run: SCN-0003.');
+    expect(logs).toContain('NOT RUN: SCN-0003.spec.ts > SCN-0003: Scenario 3');
+    expect(logs).toContain('Result: FAIL (0 regression(s))');
+  });
+
+  it('exits 1 when a test approved after the baseline run and before the latest run is missing from the latest run', () => {
+    writeRelease('v1', null, [run('run-v1', [test('SCN-0001.spec.ts', 'passed'), test('SCN-0003.spec.ts', 'passed')])]);
+    approveAt(2, '2026-11-28T12:00:00.000Z');
+    writeRelease('v2', 'v1', [{ ...run('run-v2', [test('SCN-0001.spec.ts', 'passed'), test('SCN-0003.spec.ts', 'passed')]), finishedAt: LATER }]);
+    expect(report()).toBe(1);
+    expect(row('SCN-0002.spec.ts')).toBe('| SCN-0002.spec.ts > SCN-0002: Scenario 2 | SCN-0002 | - | - | not run |');
+    expect(logs).toContain('NOT RUN: SCN-0002.spec.ts > SCN-0002: Scenario 2');
+    const built = buildReleaseReport({
+      release: readJson(releaseFile('v2')), previous: readJson(releaseFile('v1')), plans: [readJson(planFile())], isRetired: () => false,
+    });
+    expect(built.tests?.filter((t) => t.classification === 'not run')).toEqual([{
+      file: 'SCN-0002.spec.ts', title: 'SCN-0002.spec.ts > SCN-0002: Scenario 2', scenarioId: 'SCN-0002', baseline: null, latest: null,
+      classification: 'not run', regression: null, requirementChanges: ['REQ-B (changed)'],
+    }]);
+  });
+
+  it('does not count a test approved after the latest run finished, and still passes', () => {
+    writeRelease('v1', null, [run('run-v1', [test('SCN-0001.spec.ts', 'passed'), test('SCN-0003.spec.ts', 'passed')])]);
+    approveAt(2, '2026-11-30T00:00:00.000Z');
+    writeRelease('v2', 'v1', [{ ...run('run-v2', [test('SCN-0001.spec.ts', 'passed'), test('SCN-0003.spec.ts', 'passed')]), finishedAt: LATER }]);
+    expect(report()).toBe(0);
+    expect(row('SCN-0002.spec.ts')).toBe('');
+    expect(logs).not.toContain('NOT RUN');
+  });
+
+  it('adds no row for a counted test that is in the latest run', () => {
+    writeRelease('v2', null, [{ ...run('run-v2', [test('SCN-0001.spec.ts', 'passed'), test('SCN-0002.spec.ts', 'passed'), test('SCN-0003.spec.ts', 'passed')]), finishedAt: LATER }]);
+    expect(report()).toBe(0);
+    expect(readFileSync(reportFile('v2'), 'utf-8').split('\n').filter((l) => l.startsWith('| SCN-'))).toEqual([
+      '| SCN-0001.spec.ts > checks it | SCN-0001 | - | passed | new |',
+      '| SCN-0002.spec.ts > checks it | SCN-0002 | - | passed | new |',
+      '| SCN-0003.spec.ts > checks it | SCN-0003 | - | passed | new |',
+    ]);
   });
 });
 

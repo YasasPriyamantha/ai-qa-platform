@@ -1,6 +1,6 @@
 # Project Specification — AI-Powered QA Automation Platform
 
-**Document status:** Phase 0 baseline; revised before Phase 1 implementation; updated in Phase 8 (T17), Phase 8 in progress  
+**Document status:** Phase 0 baseline; revised before Phase 1 implementation; updated in Phase 8 (T17), Phase 8 complete (2026-12-19)  
 **Working name:** AI QA Automation Platform  
 **Initial deployment:** Local-first, single-user  
 **Primary language:** TypeScript for new platform code  

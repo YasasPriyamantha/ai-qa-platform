@@ -3,19 +3,17 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdirSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { generateRunId } from '../../../src/test-execution/run-id.js';
 
 describe('generateRunId', () => {
-  const testDir = join(process.cwd(), 'test-temp-run-id');
+  let testDir: string;
 
   beforeEach(() => {
     // Create clean test directory
-    if (existsSync(testDir)) {
-      rmSync(testDir, { recursive: true, force: true });
-    }
-    mkdirSync(testDir, { recursive: true });
+    testDir = mkdtempSync(join(tmpdir(), 'test-temp-run-id-'));
   });
 
   afterEach(() => {

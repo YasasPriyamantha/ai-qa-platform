@@ -4,7 +4,7 @@
 
 This is the AI-Powered QA Automation Platform, a TypeScript/Node.js project that provides AI-assisted browser test automation using Playwright Test.
 
-**Current status:** Phase 7 complete (2026-11-28; Phases 3–7 complete, MVP-first per DEC-039): release records, deterministic requirement comparison, review of affected tests and regression reports; CI runs the Release Demo's active suite against demo app V2 (`docs/PHASE_7_PLAN.md`, DEC-043). Phase 7.5 closed after S7 (2026-12-11). Phase 8 in progress: stabilise and complete the platform; then Phase 9 (client features) and Phase 10 (local UI). The current task list is in `docs/PHASE_8_PLAN.md` (DEC-045). Progress is recorded only in `docs/IMPLEMENTATION_PLAN.md`.
+**Current status:** Phase 8 complete (2026-12-19); Phase 9 (client features) next, then Phase 10 (local UI) (DEC-045). Progress: `docs/IMPLEMENTATION_PLAN.md`.
 **Module system:** ES Modules (ESM)
 **Working directory:** D:\ai-qa-platform
 
@@ -109,8 +109,8 @@ Vitest is configured to discover only `tests/unit/**/*.test.ts` and `tests/integ
 - **Phase 6 (complete, 2026-11-28):** role credentials in runs, three-run candidate validation, human approval into `tests/approved/`, and CI running approved AI-planned tests (DEC-042, `docs/PHASE_6_PLAN.md`). `storageState` is deferred. Only `approve` writes to `tests/approved/`; never edit candidate or approved files by hand.
 - **Phase 7 (complete, 2026-11-28):** release records, deterministic requirement comparison, review of affected tests (keep or retire into `tests/retired/`), release runs and regression reports, and demo app V2 (DEC-043, `docs/PHASE_7_PLAN.md`). Only `approve` and `release review` change `tests/approved/`; never edit candidate, approved or retired test files by hand.
 - **Phase 7.5 (closed after S7, 2026-12-11):** stabilisation Part A (`docs/PHASE_7_5_PLAN.md`). S8 continues as Phase 8 task T2; S9 and S10 are dropped; Part B is merged into Phase 8 (DEC-045).
-- **Phase 8 (current):** stabilise and complete the platform: a real rehearsal, a whole-pipeline test, audit fixes, release triggers in CI, dead-code removal and docs that match the code. See `docs/PHASE_8_PLAN.md`.
-- **Phase 9:** client features: import of the client's document format, and multi-role journeys (DEC-045).
+- **Phase 8 (complete, 2026-12-19):** stabilise and complete the platform: a real rehearsal, a whole-pipeline test, audit fixes, release triggers in CI, dead-code removal and docs that match the code. See `docs/PHASE_8_PLAN.md`.
+- **Phase 9 (next):** client features: import of the client's document format, and multi-role journeys (DEC-045).
 - **Phase 10:** the local UI and the application-service layer it needs (DEC-045).
 
 Phase 6 added candidate validation and approval. Phase 7 adds release comparison; Phase 10 adds a local UI (DEC-045).

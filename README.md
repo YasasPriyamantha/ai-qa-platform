@@ -4,7 +4,7 @@ An AI-powered QA automation platform for browser-based web applications. Combine
 
 ## Current Status
 
-**Phase 8, stabilise and complete the platform**: in progress. [`docs/PHASE_8_PLAN.md`](docs/PHASE_8_PLAN.md) shows which tasks are done. Phase 9 (client features) and Phase 10 (local UI) follow (DEC-045). Phases 1–7 are complete; Phase 7.5 closed after S7 (2026-12-11).
+**Phase 8, stabilise and complete the platform**: complete (2026-12-19); see [`docs/PHASE_8_PLAN.md`](docs/PHASE_8_PLAN.md). Phase 9 (client features) and Phase 10 (local UI) follow (DEC-045). Phases 1–7 are complete; Phase 7.5 closed after S7 (2026-12-11).
 
 - Works today, through the CLI: requirement import, AI exploration and planning, template-based candidate tests, three-run validation, human approval, runs of the approved tests with trustworthy pass/fail reporting, and release records with regression reports (see [Commands](#commands)).
 - Detailed progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
@@ -22,7 +22,7 @@ Complete project specifications and architecture are maintained in the `docs/` d
 - **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** — System design and component responsibilities
 - **[IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)** — Phased task breakdown with acceptance criteria
 - **[DECISIONS.md](docs/DECISIONS.md)** — Architecture and implementation decision record
-- **[PHASE_8_PLAN.md](docs/PHASE_8_PLAN.md)** — Phase 8 plan (current)
+- **[PHASE_8_PLAN.md](docs/PHASE_8_PLAN.md)** — Phase 8 plan (complete)
 - **[PHASE_7_PLAN.md](docs/PHASE_7_PLAN.md)** — Phase 7 task list (complete)
 - **[PHASE_7_5_PLAN.md](docs/PHASE_7_5_PLAN.md)** — Phase 7.5 stabilisation plan (closed after S7)
 - **[PHASE_6_PLAN.md](docs/PHASE_6_PLAN.md)** — Phase 6 task list (complete)

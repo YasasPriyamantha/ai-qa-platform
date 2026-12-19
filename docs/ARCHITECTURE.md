@@ -1,6 +1,6 @@
 # Architecture — AI-Powered QA Automation Platform
 
-**Document status:** Revised Phase 0 baseline, updated in Phase 8 (T17); Phase 8 in progress  
+**Document status:** Revised Phase 0 baseline, updated in Phase 8 (T17); Phase 8 complete (2026-12-19)  
 **Architecture style:** Local-first modular monolith with replaceable adapters  
 **Primary language:** TypeScript  
 **Initial interface:** CLI; local web UI later  

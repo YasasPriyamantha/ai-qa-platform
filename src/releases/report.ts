@@ -3,6 +3,7 @@
  * latest run of its previous release (the baseline). Deterministic; no AI.
  */
 
+import { basename } from 'node:path';
 import type { ScenarioSet } from '../planning/scenario.js';
 import { findNeedsTests } from './release.js';
 import type { ReleaseRecord, ReleaseRun } from './release.js';
@@ -65,8 +66,12 @@ export function buildReleaseReport(input: {
 
   let tests: ReportTest[] | null = null;
   if (latest && !notCompared) {
-    const requirementsOf = new Map(plans.flatMap((p) => p.scenarios).map((s) => [s.scenarioId, s.requirementIds]));
+    const scenarios = plans.flatMap((p) => p.scenarios);
+    const requirementsOf = new Map(scenarios.map((s) => [s.scenarioId, s.requirementIds]));
     const classOf = new Map(release.comparison.map((c) => [c.requirementId, c.classification]));
+    const changesOf = (scenarioId: string | null) => (scenarioId ? requirementsOf.get(scenarioId) ?? [] : [])
+      .filter((id) => classOf.get(id) !== 'unchanged')
+      .map((id) => `${id} (${classOf.get(id) ?? 'not in release'})`);
     // Tests match by file; the title only tells apart several tests in one file.
     const key = (t: { file: string; title: string }) => `${t.file}\n${t.title}`;
     const before = new Map((baseline?.tests ?? []).map((t) => [key(t), t]));
@@ -75,9 +80,7 @@ export function buildReleaseReport(input: {
       const b = before.get(k);
       const c = now.get(k);
       const t = (c ?? b)!;
-      const changes = (t.scenarioId ? requirementsOf.get(t.scenarioId) ?? [] : [])
-        .filter((id) => classOf.get(id) !== 'unchanged')
-        .map((id) => `${id} (${classOf.get(id) ?? 'not in release'})`);
+      const changes = changesOf(t.scenarioId);
       let classification: TestClass;
       if (!b) classification = 'new';
       else if (!c) classification = input.isRetired(t.file) ? 'retired' : 'not run';
@@ -96,9 +99,23 @@ export function buildReleaseReport(input: {
         requirementChanges: changes,
       };
     });
+    // An approved test missing from the latest run is not run, also when the baseline never ran it (audit B2, T18).
+    // The plans are today's, so only tests approved before the latest run finished count (runs have no start time).
+    const ran = new Set(latest.tests.map((t) => basename(t.file)));
+    const listed = new Set(tests.map((t) => basename(t.file)));
+    for (const s of scenarios) {
+      if (s.status !== 'approved' || !s.approval || !(Date.parse(s.approval.decidedAt) < Date.parse(latest.finishedAt))) continue;
+      const file = basename(s.approval.approvedFile);
+      if (ran.has(file) || listed.has(file)) continue;
+      listed.add(file);
+      tests.push({
+        file, title: `${file} > ${s.scenarioId}: ${s.title}`, scenarioId: s.scenarioId, baseline: null, latest: null,
+        classification: 'not run', regression: null, requirementChanges: changesOf(s.scenarioId),
+      });
+    }
   }
   const regressions = tests?.filter((t) => t.regression).length ?? 0;
-  // A baseline test that is neither run nor retired has silently stopped running (audit B2).
+  // A baseline or approved test that is neither run nor retired has silently stopped running (audit B2).
   const notRun = tests?.filter((t) => t.classification === 'not run').length ?? 0;
   return {
     release, latest, baseline, tests, notCompared, regressions, pending, needsTests: findNeedsTests(release, plans),

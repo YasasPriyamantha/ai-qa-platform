@@ -1,6 +1,6 @@
 # Phase 8 Plan: Stabilise and complete the platform (with Phase 7.5's remaining work)
 
-**Status:** In progress (T0 done, commit `17f1c37`, 2026-12-11; T1 done, 2026-12-11; T2 done, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14; T10c done, 2026-12-14; T11a done, 2026-12-14; T11b done, 2026-12-14; T11c done, 2026-12-14; T11d done, 2026-12-14; T12 done, 2026-12-15; T13 done, 2026-12-15; T14 done, 2026-12-18; T15 done, 2026-12-18; T16 done, 2026-12-18; T17 done, 2026-12-18).
+**Status:** Done (T0 done, commit `17f1c37`, 2026-12-11; T1 done, 2026-12-11; T2 done, 2026-12-11; T3 done, 2026-12-11; T4 done, 2026-12-11; T5 done, 2026-12-11; T6 done, 2026-12-11; T7a done, 2026-12-13; T7b done, 2026-12-13; T8a done, 2026-12-13; T8b done, 2026-12-13; T9a done, 2026-12-13; T9b done, 2026-12-13; T9c done, 2026-12-13; T9d done, 2026-12-13; T10a done, 2026-12-14; T10b done, 2026-12-14; T10c done, 2026-12-14; T11a done, 2026-12-14; T11b done, 2026-12-14; T11c done, 2026-12-14; T11d done, 2026-12-14; T12 done, 2026-12-15; T13 done, 2026-12-15; T14 done, 2026-12-18; T15 done, 2026-12-18; T16 done, 2026-12-18; T17 done, 2026-12-18; T18 done, 2026-12-19).
 **Replaces:** Phase 7.5 Part B (never written) and the old Phase 8 task list in `docs/IMPLEMENTATION_PLAN.md`.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Baseline:** commit `b2ab521` (Phase 7.5 task S7).
@@ -303,10 +303,116 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   - deferred features;
   - README commands, including `explore`, `plan`, `requirements` and `release`, and the Windows `npm.cmd` form;
   - the dead function in `AUTHENTICATION_AND_CREDENTIALS.md`.
-- **T18 Close review.**
+- **T18 Close review.** (Done in T18, 2026-12-19.)
   - Re-check every audit finding: fixed, accepted (with a one-line reason in the plan), or moved to Phase 9/10.
   - `npm test` on Windows, and CI green.
   - Update `IMPLEMENTATION_PLAN.md`, then plan Phase 9.
+
+## T18 close review (2026-12-19)
+
+Every finding of the four audits (docs/audit/) was re-checked against the code on 2026-12-19. Fixed names the task. Accepted gives the reason. Phase 9 / Phase 10 means moved there. Exit criterion 3 is met: the only BLOCKING findings were A1, B1, B2 and B3. A1, B2 and B3 are fixed with tests. B1's import part is fixed with a test, and its propose part was moved to Phase 9 by the user on 2026-12-19 (an exception to the criterion, recorded here).
+
+### Audit A (security)
+
+| Item | Status |
+|---|---|
+| A1 (BLOCKING) | Fixed: S2, T13 |
+| A2 | Fixed: S3; runtime guard T13 |
+| A3 | Fixed: T10c (DEC-047). Accepted: the OpenAI SDK still reads other OPENAI_* settings, and a non-string baseUrl is dropped; neither changes where the key goes. |
+| A4 | Fixed: S4, T16. Accepted: the local HTML report keeps typed values (DEC-042 §3.2, corrected by DEC-044). |
+| A5 | Fixed: T13. Accepted: the gateway passes the ### Error section on unchanged; it is one error line and rarely names another host. |
+| A6 | Fixed: T9a |
+| A7 | Fixed: T8a, T8b. Accepted: approve does not rerun generate's forbidden-code and type checks; that needs a hand-edited plan and a matching hand-written candidate, and approve re-renders the candidate first. |
+| A8 | Fixed: T13. Accepted gaps as in DEC-049. |
+| A2, A8: tests approved before T13 | Accepted by the user on 2026-12-19: the 22 tests in the three public demo projects keep running without the guard; tests generated from now on get it. |
+| A9 | Fixed: S2. Accepted: a hard kill or crash leaves the MCP output folder in the system temp folder, outside the project. |
+| A10 | Fixed in part: T11c (folders are checked when the project loads). Accepted: they are not re-checked before each write, and `releases/<id>-report.md` is written in place; that needs a committed file link at that exact path, and links on folders are already refused. |
+| A11 | Fixed: T9c |
+| A12 | Fixed: T9a. Accepted: parseEnvFile's own result, and copies made by spreading the values, still show them. |
+| A13 | Fixed: T11d (DEC-048). Accepted: some older refusal tests fail for two reasons at once; test naming only. |
+| A14, A15 | Fixed: T8b |
+| A16 | Fixed: T9b. Phase 10: where settings live for a packaged install. |
+| A17 | Fixed: T9c |
+
+### Audit B (correctness)
+
+| Item | Status |
+|---|---|
+| B1 (BLOCKING) | Fixed: S6 (requirements import). Phase 9 (item 1), by the user's decision on 2026-12-19: the propose part, which the audit only suspected; the client document import rewrites this code. |
+| B2 (BLOCKING) | Fixed: T5, T18 (an approved test missing from the latest run fails the report, also without a baseline). |
+| B3 (BLOCKING) | Fixed: T5, T7a |
+| B4 | Fixed: T8a. Accepted: an undo of test files that itself fails ends with a raw error; it needs a file-system refusal during the undo. |
+| B5, B6, B7 | Fixed: T6 (B6 also in release import-run, T16) |
+| B8 | Fixed: S7, T6, T18 (fresh connection for every reachability check). Accepted: the release record stores no reason for an infrastructure_error (run --release prints it, and so does the CI log); a target that is back up when the check runs is not detected; validate still prints "Execution n/3: failed" for such an execution. |
+| B9 | Fixed: T5 |
+| B10 | Fixed in part: T6 (run --release). Accepted: validate does not use output_incomplete; never reproduced, the parsed results still decide each test, and the release gate treats such a run as blocked. |
+| B11, B15 | Fixed: T7b |
+| B12 | Fixed: S6 |
+| B13, B16 | Fixed: T7a. Accepted (B16): skipped tests don't block a release on their own; generated tests never skip, and passed → skipped already fails. |
+| B14 | Fixed: T5, T7a. Accepted: a deleted release record that no other record names is not detected; records are committed, so Git shows the deletion. |
+
+### Audit C (dead code and maintainability)
+
+| Item | Status |
+|---|---|
+| Group D1 (usage ledger) | Fixed: T15 |
+| Groups D2, D4, D5, D6, createFakeAdapter move | Fixed: T14 |
+| Group D3 (multi-provider code) | Accepted (DEC-044 item 4, DEC-045 item 4): kept until the Anthropic adapter, after Phase 9. The same applies to the later leftovers found on 2026-12-19: the unused ProviderErrors members, the unused ContinuationStateRegistry methods and checkContinuationCompatibility, and the provider-secrets helpers with no caller. |
+| Leftovers of group D1 | Accepted: ReservedUsage, ReservationReconciliation, RequestUsageMetadata.reserved, BudgetState.windowStart/windowEnd, calculateWindowEnd and the budget window setting that only fills them; removed when the budget code is next changed. The limits apply within one command. |
+| Group K (functions kept for the UI) | Phase 10 (item 5) |
+| Exports used only in their own file | Accepted: drop export when a file is next changed. |
+| Totals, unused imports, test-deletion rules | Fixed: T14, T15, T17 |
+| 1 (plan files) | Fixed: T8a |
+| 2 (workflow rules in CLI handlers) | Phase 10 (item 1) |
+| 3 (AI preconditions) | Fixed: T10a, T10b |
+| 4 (registry changes written twice) | Phase 9 (item 1): the client document import changes importRequirements. The update and retire branches that only tests use, and the unread ParseContext fields, go with it. |
+| 5 (two ways to find a project) | Fixed in part: T11b. Phase 10: pass the loaded project to the requirements code with the service layer. |
+| 6 (very long functions) | Accepted: split a function when it is next changed; parseRequirementBody and importRequirements go with Phase 9 item 1. |
+| 7 (no unused-export check) | Phase 10: needs a decision on a new dependency (for example knip). |
+| 8 (shared code inside feature folders) | Phase 10, with the service layer (including the merge of the real-path checks). |
+| 9 (compatibility aliases) | Fixed in part: T14. Phase 10, with group K. |
+| 10 (global adapter registry) | Fixed: T10a |
+
+### Audit D (generality)
+
+| Item | Status |
+|---|---|
+| D1a, R3 (sign-in rule) | Fixed: S5 |
+| D4a, R1 (text checks) | Fixed: S5, S5b. Accepted: a substring check also passes on longer text ("Saved" on "Saved draft"). |
+| D17, R2 (requests to other hosts) | Fixed: T13 (exploration.requestHosts). Accepted: the hosts are listed by hand. |
+| Windows npm run qa -- | Fixed (docs): S1, T17 |
+| Part 3 prediction (The Internet) | Fixed: S5, S5b; T2 approved all five cases. |
+| D1d, D15, D16, R4 (CAPTCHA, SSO/MFA, saved sessions) | Accepted already (DEC-042 §3.3; CAPTCHA in docs/demo/SITE_CHECKLIST.md §3) |
+| D3a, D21 (target roles, browsers) | Accepted already (this plan, "Not in Phase 8, on purpose") |
+| D4b (case-sensitive text) | Accepted already (S5b chose case-sensitive checks) |
+| D8a (iframes) | Accepted already (DEC-049) |
+| D18a, D19 (HTTP only on localhost, no production) | Accepted already (DEC-015) |
+| D7 (single-page apps) | Works; slow content as D14a. |
+| D2a, D3b (per-run users, row scoping) | Phase 9 (item 3), already |
+| D13a (English document structure) | Phase 9 (item 1), already |
+| D14b (exploration limits) | Phase 9, already (REHEARSAL_NOTES) |
+| D1c (sign-in page on another host) | Accepted: list that host in allowedDomains and signInPages (DEC-049). |
+| D1e (a real password typed into a negative case) | Accepted: the human review before approval catches it. |
+| D2b (explore reads only .env) | Accepted: exploration runs locally, never in CI. |
+| D3c (getByLabel, getByPlaceholder never rendered) | Accepted: accessible names already include labels and placeholders. |
+| D6 (hash routes #/x) | Accepted: write /#/x in requirements. |
+| D8b (summary check misses ref=f1e3) | Accepted: generate refuses any ref= before it reaches code. |
+| D9 (closed shadow roots) | Accepted: Playwright cannot reach them. |
+| D12 (cookie banners) | Accepted: revisit when a real page has one. |
+| D1b (HTTP Basic sign-in) | Phase 9, if the client's site uses it |
+| D2c (a credential inside a longer value) | Phase 9 (item 3, unique test data) |
+| D2d (Role: not checked against the configured roles) | Phase 9 (item 1, check at import) |
+| D5 (URL checks compare the full address) | Phase 9 (item 3) |
+| D10 (pop-ups and dialogs) | Phase 9, if a client journey needs them |
+| D11 (file upload) | Phase 9, if a client journey needs it |
+| D13b (Unicode, locale, time zone) | Phase 9, if the client's site is localised |
+| D14a (Playwright timeouts) | Phase 9, if the client's app is slow |
+| D18b (HTTPS on another port) | Phase 9, if the client's staging address has a port |
+| D20 (app under a sub-path) | Phase 9, if the client's app lives under one |
+| D22 (hover, drag, double-click, scroll) | Phase 9, when a client journey needs one |
+| D23 (hidden, disabled, value and count checks) | Phase 9 (likely needed early, for screen criteria) |
+
+Other open notes from Phase 8: an occasional Vitest "kill EPERM" warning when workers stop on Windows is accepted (the run still exits 0). The three release import-run refusals without tests (invalid release ID, unreadable file, unreadable records) are accepted: they use the same guard pattern as the tested refusals.
 
 ## 3. Phases 9 and 10 (outline only)
 
@@ -315,6 +421,7 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   2. Independent test material: a subagent writes a small multi-role product's documents in the client's format; another subagent builds that app from the documents, with a V1, a V2 and a secret list of planted bugs.
   3. Multi-role journeys: the test-writing half first (one browser session per role, captured values, row scoping, unique test data), then per-role exploration and planning.
   4. Score the platform against the secret bug list.
+  5. The Phase 9 items from the T18 close review: most apply only if the client's app needs them; check each against the client's documents at the start of Phase 9.
 - **Phase 10: local UI.**
   1. Move the workflows out of the CLI into application services (C item 2).
   2. A local API.
@@ -323,3 +430,4 @@ Each of these gets full criteria and a prompt when we reach it. The audit IDs re
   5. Decide the C group K items.
   6. A security review before the app is used beyond your own computer: secrets, file permissions, allowed domains, process isolation and generated-code isolation (old Phase 8 item 8).
   7. Optional extra tools (accessibility, visual, performance or security testing), added only when a real need appears (old Phase 8 item 7).
+  8. The Phase 10 items from the T18 close review.

@@ -704,9 +704,10 @@ describe('Budget config loading', () => {
   let loadBudgetConfig: typeof import('../../../src/model-providers/budget.js').loadBudgetConfig;
 
   // Test fixtures
-  const TEST_DIR = 'tests/fixtures/budget-config-' + Date.now();
-  const { mkdirSync, writeFileSync, rmSync } = require('fs');
+  let TEST_DIR: string;
+  const { mkdirSync, mkdtempSync, writeFileSync, rmSync } = require('fs');
   const { join } = require('path');
+  const { tmpdir } = require('os');
 
   beforeAll(async () => {
     const module = await import('../../../src/model-providers/budget.js');
@@ -714,7 +715,7 @@ describe('Budget config loading', () => {
     loadBudgetConfig = module.loadBudgetConfig;
 
     // Create test directory
-    mkdirSync(TEST_DIR, { recursive: true });
+    TEST_DIR = mkdtempSync(join(tmpdir(), 'budget-config-'));
   });
 
   afterAll(() => {

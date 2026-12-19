@@ -1372,6 +1372,7 @@ Diagnostics never contain:
 - Plan values that only contain code-like text (for example `css=.x`, `$(5)` or `waitForTimeout`) now generate: they are typed or checked as plain text. MCP references, off-domain addresses and literal credential values in plan values are still refused.
 - Accepted gaps: a page that moves on its own between two exploration steps; a key pressed while focus is inside a frame; redirects made by the site after a real sign-in.
 - (Added in T17, 2026-12-18) As built in T13, the guard also checks form posts: a page navigation that is not a GET is sent once without following redirects, and a redirect to a host outside `allowedDomains` is recorded and blocked, so the form's content is never sent to that host. A page counts as being on an allowed host only over `https:`, or over `http:` on `localhost`.
+- (Added in T18, 2026-12-19) On 2026-12-19 the user accepted that the 22 tests approved before T13 in the three public demo projects keep running without the guard; they are not re-planned. Tests generated from now on get the guard.
 
 ## DEC-050 — Release Runs in CI
 
