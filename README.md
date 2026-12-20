@@ -154,6 +154,37 @@ A release run can be started from GitHub Actions (DEC-050). CI never writes to t
 
 The workflow uses the same GitHub Actions secrets as CI: `RELEASE_DEMO_USERNAME` and `RELEASE_DEMO_PASSWORD` for `release-demo`; `SAUCEDEMO_STANDARD_USER_USERNAME`, `SAUCEDEMO_STANDARD_USER_PASSWORD`, `SAUCEDEMO_LOCKED_OUT_USERNAME` and `SAUCEDEMO_LOCKED_OUT_PASSWORD` for `saucedemo`. A missing secret makes the release run refused, and the job fails. The download is kept for 14 days. If you record a run locally while a CI run is going, that CI run's import may be refused; start a new Release run.
 
+## Multi-actor demo (Service Desk)
+
+`demo-apps/service-desk/` is a small local website with four roles and five accounts (customer1, admin1, worker1, worker2, auditor1). The project `project-data/service-desk` runs hand-written tests against it in which each actor signs in in its own browser context and the request number is carried from one actor to the next (journeys J01 and J02 and the access rules). They are not AI-generated and not in CI yet.
+
+1. **Start the app** in its own terminal: `npm run demo:service-desk` (or `node demo-apps/service-desk/server.mjs`). It prints `Service Desk listening on http://localhost:4320`, keeps its data in memory and starts empty each time.
+2. **Add ten lines to `.env`**, one username and one password per account, with the values from the "Demo accounts" table in [`demo-apps/service-desk/README.md`](demo-apps/service-desk/README.md):
+   ```
+   SERVICE_DESK_CUSTOMER_USERNAME=…
+   SERVICE_DESK_CUSTOMER_PASSWORD=…
+   SERVICE_DESK_ADMIN_USERNAME=…
+   SERVICE_DESK_ADMIN_PASSWORD=…
+   SERVICE_DESK_WORKER1_USERNAME=…
+   SERVICE_DESK_WORKER1_PASSWORD=…
+   SERVICE_DESK_WORKER2_USERNAME=…
+   SERVICE_DESK_WORKER2_PASSWORD=…
+   SERVICE_DESK_AUDITOR_USERNAME=…
+   SERVICE_DESK_AUDITOR_PASSWORD=…
+   ```
+3. **Run the project** (after `npm run build`): `node dist/cli/index.js run --config project-data/service-desk/project.config.json`. The tests may run again and again against one app start; they check only their own request.
+4. **Practise a failure with a bug switch** (PowerShell). Stop the app, then start it with one of the switches from the demo README:
+   ```powershell
+   $env:SERVICE_DESK_BUG='no-worker-notification'; node demo-apps/service-desk/server.mjs
+   ```
+   It prints `WARNING: demo bug 'no-worker-notification' is active …`. In a second terminal, run the project as in step 3: the run fails, and its "Failed tests:" list names the actor's step that failed, for example `failed at step: worker1: see the new-job notification for REQ-0001`. With `run --release <id>`, `release report` shows the same step on its `REGRESSION:` line. Afterwards stop the app, clear the switch with `Remove-Item Env:SERVICE_DESK_BUG` and start it again.
+
+| `SERVICE_DESK_BUG` | Failing test | Failing step |
+|---|---|---|
+| `no-worker-notification` | J01 | `worker1: see the new-job notification for REQ-…` |
+| `rejected-visible-to-worker` | J02 | `worker1: not see or open REQ-…` |
+| `wrong-booking-time` | J01 | `customer1: see the booked date and time of REQ-…` |
+
 ## Project Structure
 
 ```

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-20T14:31:22.170Z",
+  "documents": {
+    "service-desk-requirements": {
+      "documentId": "service-desk-requirements",
+      "name": "service-desk-requirements",
+      "createdAt": "2026-12-20T14:31:22.170Z",
+      "updatedAt": "2026-12-20T14:31:22.170Z",
+      "versions": [
+        {
+          "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+          "snapshotPath": "sources/8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955.md",
+          "contentSize": 40842,
+          "ingestedAt": "2026-12-20T14:31:22.170Z",
+          "sourcePath": "docs/requirements.md",
+          "format": "markdown"
+        }
+      ]
+    }
+  }
+}

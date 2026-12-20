@@ -1,0 +1,440 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "v1",
+  "projectId": "service-desk",
+  "createdAt": "2026-12-20T14:40:27.244Z",
+  "previousReleaseId": null,
+  "target": {
+    "baseUrl": "http://localhost:4320",
+    "environment": "local"
+  },
+  "documents": [
+    {
+      "documentId": "service-desk-requirements",
+      "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    }
+  ],
+  "requirements": [
+    {
+      "requirementId": "SD-001",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-002",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-003",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-004",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-005",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-006",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-007",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-008",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-009",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-010",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-011",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-012",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-013",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-014",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-015",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-016",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-017",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-018",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-019",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-020",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-021",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-022",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-023",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-024",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    },
+    {
+      "requirementId": "SD-025",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 1,
+      "sourceContentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955"
+    }
+  ],
+  "comparison": [
+    {
+      "requirementId": "SD-001",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-002",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-003",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-004",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-005",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-006",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-007",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-008",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-009",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-010",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-011",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-012",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-013",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-014",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-015",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-016",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-017",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-018",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-019",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-020",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-021",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-022",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-023",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-024",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    },
+    {
+      "requirementId": "SD-025",
+      "classification": "new",
+      "previousContentVersion": null,
+      "currentContentVersion": 1,
+      "review": null
+    }
+  ],
+  "affectedTests": [],
+  "needsTests": [
+    "SD-001",
+    "SD-002",
+    "SD-003",
+    "SD-004",
+    "SD-005",
+    "SD-006",
+    "SD-007",
+    "SD-008",
+    "SD-009",
+    "SD-010",
+    "SD-011",
+    "SD-012",
+    "SD-013",
+    "SD-014",
+    "SD-015",
+    "SD-016",
+    "SD-017",
+    "SD-018",
+    "SD-019",
+    "SD-020",
+    "SD-021",
+    "SD-022",
+    "SD-023",
+    "SD-024",
+    "SD-025"
+  ],
+  "reviews": [],
+  "runs": [
+    {
+      "runId": "2026-12-20T14-40-38-079Z",
+      "finishedAt": "2026-12-20T14:40:57.300Z",
+      "runStatus": "passed",
+      "reportStatus": "complete",
+      "tests": [
+        {
+          "file": "access-rules.spec.ts",
+          "title": "access-rules.spec.ts > Access: customer1 is denied the admin area",
+          "scenarioId": null,
+          "status": "passed"
+        },
+        {
+          "file": "access-rules.spec.ts",
+          "title": "access-rules.spec.ts > Access: worker2 is denied a job assigned to worker1",
+          "scenarioId": null,
+          "status": "passed"
+        },
+        {
+          "file": "access-rules.spec.ts",
+          "title": "access-rules.spec.ts > Access: auditor1 sees a request without action buttons",
+          "scenarioId": null,
+          "status": "passed"
+        },
+        {
+          "file": "J01-approved-and-booked.spec.ts",
+          "title": "J01-approved-and-booked.spec.ts > J01: approved and booked",
+          "scenarioId": null,
+          "status": "passed"
+        },
+        {
+          "file": "J02-rejected.spec.ts",
+          "title": "J02-rejected.spec.ts > J02: rejected",
+          "scenarioId": null,
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

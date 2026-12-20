@@ -207,6 +207,35 @@ describe('displayRunComplete', () => {
     expect(output).toContain('PARTIAL');
     expect(output).toContain('html_report_missing');
   });
+
+  it('lists each failed test with the step it failed at, and no error message text (Phase 9 Demo task 1)', () => {
+    const test = (title: string, status: 'passed' | 'failed', extra: object = {}) =>
+      ({ titlePath: [title], title, file: 'J01.spec.ts', status, duration: 1, retried: false, ...extra });
+    const tests = [
+      test('J01.spec.ts > J01: approved and booked', 'failed', { error: 'expect(locator) secret detail', failedStep: 'worker1: accept job REQ-0007 › worker1: see the notification' }),
+      test('J02.spec.ts > J02: rejected', 'failed', { error: 'boom' }),
+      test('access.spec.ts > Access: passes', 'passed'),
+    ];
+    const result = createMockResult({
+      runStatus: 'failed',
+      stats: { total: 3, passed: 1, failed: 2, skipped: 0, duration: 1000 },
+      parsedReport: { stats: { total: 3, passed: 1, failed: 2, skipped: 0, duration: 1000 }, tests, interruptedTests: [], errors: [], valid: true },
+    });
+    displayRunComplete(createMockMetadata(), result);
+
+    const start = consoleOutput.indexOf('  Failed tests:');
+    expect(consoleOutput.slice(start, start + 5)).toEqual([
+      '  Failed tests:',
+      '    ✗ J01.spec.ts > J01: approved and booked',
+      '      failed at step: worker1: accept job REQ-0007 › worker1: see the notification',
+      '    ✗ J02.spec.ts > J02: rejected',
+      '',
+    ]);
+    const output = consoleOutput.join('\n');
+    expect(output).not.toContain('Access: passes');
+    expect(output).not.toContain('secret detail');
+    expect(output).not.toContain('boom');
+  });
 });
 
 describe('displayError', () => {

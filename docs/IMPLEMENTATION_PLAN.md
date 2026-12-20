@@ -1137,6 +1137,15 @@ Tasks:
 - A test approved after the latest run finished is not counted until the next run; runs have no start time, so `finishedAt` is used.
 - A test approved but not yet pushed when a CI Release run starts is missing from that run, so after `release import-run` the report gives FAIL with `NOT RUN`; push approvals before starting the workflow.
 
+**Phase 9 demo milestone: Demo task 1 (2026-12-20):** multi-actor tests on the Service Desk demo website, for the demo on 2026-12-22. The website (`demo-apps/service-desk/`, built independently from the documents, `npm run demo:service-desk`, http://localhost:4320) and its documents (`project-data/service-desk/docs/`, SD-001 to SD-025, journeys J01 and J02) are copied in unchanged. The new project `service-desk` has five roles, one per account, with DEC-048 variable names (`SERVICE_DESK_*` in `.env.example`). Three hand-written test files in `project-data/service-desk/tests/approved/` (J01 approved and booked, J02 rejected, access rules) sign in each actor in its own browser context, carry the request number from one actor to the next and check only rows and items that hold that number. They are a deliberate exception to "Only `approve` writes to `tests/approved/`" (AGENTS.md): hand-written for this demo and to be replaced by generated tests in Phase 9 step 4. When a test fails, `run` prints a "Failed tests:" list with the step it failed at (the failing `test.step` and its failing nested steps, joined with ›), `run --release` records it in the release record (optional `failedStep`), and `release report` appends it to its `REGRESSION:` lines in the console and in the report file. Each of the three demo bug switches makes `run` fail at a step of the actor it affects. Release `v1` of the project (one clean run, report PASS) is kept in `project-data/service-desk/releases/`. Unit tests went from 1,852 to 1,863.
+
+**Known limitations (Demo task 1):**
+- worker1 and worker2 are separate roles (`worker1`, `worker2`) only because a config role holds one account today; DEC-051 (Phase 9) separates actors from roles.
+- The hand-written tests have no DEC-049 browser guard (the app is on localhost only).
+- The Service Desk project is not in CI yet; it joins in Phase 9 step 6.
+- The hand-written tests have no plan or scenario, so `release create` and `release report` list SD-001 to SD-025 under "Needs tests", and a missing test file is found only against the baseline run (T18).
+- README "Project Structure" still describes `demo-apps/` as the Release Demo app only.
+
 **Later phases (DEC-045):**
 - **Phase 9 — Client features:** import the client's document format, and multi-role journeys.
 - **Phase 10 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows.
@@ -1157,7 +1166,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 9: plan it with the user first (the client's document format and multi-role journeys; the Phase 9 items in the T18 close review of `docs/PHASE_8_PLAN.md`).
+1. Phase 9: after the 2026-12-22 demo, commit the Phase 9 plan (`docs/PHASE_9_PLAN.md`); its first task fixes the Phase 8 end-check items.
 
 ## References
 

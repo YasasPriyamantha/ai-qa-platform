@@ -34,6 +34,8 @@ export interface TestResult {
   retried: boolean;
   /** Original Playwright status if different from normalized status */
   originalStatus?: string;
+  /** Failed tests only: the titles of the failing test.step and its failing nested steps, joined with ›. */
+  failedStep?: string;
 }
 
 /**
@@ -319,6 +321,7 @@ function extractTestsFromSuites(
                   const needsOriginalStatus =
                     rawStatus.toLowerCase() === 'timedout' ||
                     rawStatus.toLowerCase() === 'flaky';
+                  const failedStep = internalStatus === 'failed' ? extractFailedStep(r.steps) : undefined;
 
                   results.push({
                     titlePath: testPath,
@@ -329,6 +332,7 @@ function extractTestsFromSuites(
                     error,
                     retried: testResults.length > 1,
                     ...(needsOriginalStatus && { originalStatus: rawStatus }),
+                    ...(failedStep !== undefined && { failedStep }),
                   });
                 }
               }
@@ -408,6 +412,24 @@ function extractErrorMessage(result: Record<string, unknown>): string | undefine
   }
 
   return undefined;
+}
+
+/**
+ * The failing step of a test result. Playwright's JSON report lists only test.step entries in `steps`
+ * (which may be missing): take the first step with an error, then its first child with an error, and so on.
+ * Undefined when no step has an error.
+ */
+function extractFailedStep(steps: unknown): string | undefined {
+  const titles: string[] = [];
+  let level = steps;
+  while (Array.isArray(level)) {
+    const failing = level.find((s): s is Record<string, unknown> =>
+      typeof s === 'object' && s !== null && typeof s.title === 'string' && typeof s.error === 'object' && s.error !== null);
+    if (!failing) break;
+    titles.push(failing.title as string);
+    level = failing.steps;
+  }
+  return titles.length > 0 ? titles.join(' › ') : undefined;
 }
 
 /**

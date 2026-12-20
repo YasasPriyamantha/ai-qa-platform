@@ -21,6 +21,7 @@ const { executeRunCommand } = await import('../../../src/cli/run-command.js');
 const { executeReleaseReportCommand } = await import('../../../src/cli/release-command.js');
 const { parseArgs } = await import('../../../src/cli/args.js');
 const { buildReleaseReport } = await import('../../../src/releases/report.js');
+const { RELEASE_RECORD } = await import('../../../src/releases/release.js');
 
 type Status = 'passed' | 'failed' | 'skipped' | 'interrupted';
 type Run = { runId: string; finishedAt: string; runStatus: string; reportStatus: string; tests: object[] };
@@ -322,6 +323,23 @@ describe('run --release (criterion 1)', () => {
     expect(logs).toContain('Run run-1 recorded in release v2 (failed, 2 tests)');
   });
 
+  it('records the step a failed test failed at (Phase 9 Demo task 1)', async () => {
+    writeRelease('v2', null, []);
+    const steps = [{ title: 'customer1: submit a request', duration: 1 }, { title: 'worker1: accept job REQ-0007', duration: 1, error: { message: 'failed' } }];
+    const failing = { title: 'J01.spec.ts', file: 'J01.spec.ts', specs: [{ title: 'checks it', tests: [{ status: 'unexpected', results: [{ duration: 1, steps }] }] }] };
+    mockRun([suite('SCN-0001.spec.ts', 'expected'), failing], 1);
+    expect(await executeRunCommand(configPath, root, 'v2')).toBe(1);
+    expect(readJson(releaseFile('v2')).runs[0].tests).toEqual([
+      { file: 'SCN-0001.spec.ts', title: 'SCN-0001.spec.ts > checks it', scenarioId: 'SCN-0001', status: 'passed' },
+      { file: 'J01.spec.ts', title: 'J01.spec.ts > checks it', scenarioId: null, status: 'failed', failedStep: 'worker1: accept job REQ-0007' },
+    ]);
+  });
+
+  it('reads a record whose test entries have no failedStep (Phase 9 Demo task 1)', () => {
+    writeRelease('v2', null, [run('run-v2', [test('SCN-0001.spec.ts', 'failed')])]);
+    expect(RELEASE_RECORD.parse(readJson(releaseFile('v2'))).runs[0].tests[0]).not.toHaveProperty('failedStep');
+  });
+
   it('refuses a release that does not exist before running anything', async () => {
     expect(await executeRunCommand(configPath, root, 'v9')).toBe(1);
     expect(runPlaywrightTests).not.toHaveBeenCalled();
@@ -467,6 +485,30 @@ describe('run --release (criterion 1)', () => {
       expect(logs).not.toContain('secret');
       expect(readFileSync(releaseFile('v2'), 'utf-8')).toBe(before);
     });
+  });
+});
+
+describe('release report: the step a regression failed at (Phase 9 Demo task 1)', () => {
+  it('appends the step to REGRESSION lines in the console, and below the tests table in the file', () => {
+    writeRelease('v1', null, [run('run-v1', [test('SCN-0001.spec.ts', 'passed'), test('SCN-0002.spec.ts', 'passed'), test('SCN-0003.spec.ts', 'passed')])]);
+    writeRelease('v2', 'v1', [run('run-v2', [
+      { ...test('SCN-0001.spec.ts', 'failed'), failedStep: 'worker1: see REQ-0007 › open | it\nnow' },
+      // SCN-0002 is linked to the changed REQ-B: newly failing, but not a regression, so no step line.
+      { ...test('SCN-0002.spec.ts', 'failed'), failedStep: 'admin1: book REQ-0008' },
+      test('SCN-0003.spec.ts', 'failed'),
+    ])]);
+    expect(report()).toBe(1);
+    expect(logs).toContain('  REGRESSION: SCN-0001.spec.ts > checks it (failed at step: worker1: see REQ-0007 › open | it\nnow)\n');
+    expect(logs).toContain('  REGRESSION: SCN-0003.spec.ts > checks it\n');
+    const md = readFileSync(reportFile('v2'), 'utf-8');
+    expect(md).toContain([
+      '| SCN-0003.spec.ts > checks it | SCN-0003 | passed | failed | **newly failing: regression** |',
+      '',
+      '- REGRESSION: SCN-0001.spec.ts > checks it (failed at step: worker1: see REQ-0007 › open \\| it now)',
+      '',
+      '## Requirement changes',
+    ].join('\n'));
+    expect(md).not.toContain('admin1: book');
   });
 });
 

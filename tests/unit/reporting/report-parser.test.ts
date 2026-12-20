@@ -367,4 +367,68 @@ describe('parseReportJson', () => {
       expect(result.interruptedTests).toHaveLength(1);
     });
   });
+
+  describe('failed step (Phase 9 Demo task 1)', () => {
+    // Shaped like Playwright's JSON report: `steps` holds only test.step entries, with optional nested steps.
+    const report = {
+      stats: { expected: 1, unexpected: 2, flaky: 0, skipped: 0, duration: 300 },
+      errors: [],
+      suites: [{
+        title: 'J01.spec.ts',
+        file: 'J01.spec.ts',
+        specs: [
+          {
+            title: 'J01: approved and booked',
+            tests: [{
+              status: 'unexpected',
+              results: [{
+                duration: 100,
+                error: { message: 'expect(locator).toHaveText(expected) failed' },
+                steps: [
+                  { title: 'customer1: submit a request', duration: 10 },
+                  {
+                    title: 'worker1: accept job REQ-0007',
+                    duration: 20,
+                    error: { message: 'expect(locator).toHaveText(expected) failed' },
+                    steps: [
+                      { title: 'worker1: sign in', duration: 5, steps: [] },
+                      {
+                        title: 'worker1: see the notification',
+                        duration: 5,
+                        error: { message: 'expect(locator).toHaveText(expected) failed' },
+                        steps: [{ title: 'worker1: open /notifications', duration: 1, error: { message: 'failed' } }],
+                      },
+                    ],
+                  },
+                  { title: 'admin1: book REQ-0007', duration: 1, error: { message: 'not reached' } },
+                ],
+              }],
+            }],
+          },
+          {
+            title: 'J01: failed outside any step',
+            tests: [{
+              status: 'unexpected',
+              results: [{ duration: 100, error: { message: 'boom' }, steps: [{ title: 'customer1: submit a request', duration: 10 }] }],
+            }],
+          },
+          {
+            title: 'J01: passes',
+            tests: [{ status: 'expected', results: [{ duration: 100, steps: [{ title: 'customer1: submit a request', duration: 10 }] }] }],
+          },
+        ],
+      }],
+    };
+
+    it('joins the titles of the first failing step and its first failing nested steps with ›', () => {
+      const failed = parseReportJson(report).tests.find((t) => t.title === 'J01.spec.ts > J01: approved and booked');
+      expect(failed?.failedStep).toBe('worker1: accept job REQ-0007 › worker1: see the notification › worker1: open /notifications');
+    });
+
+    it('leaves failedStep unset for a passing test and for a failure outside any step', () => {
+      const tests = parseReportJson(report).tests;
+      expect(tests.find((t) => t.title === 'J01.spec.ts > J01: passes')).not.toHaveProperty('failedStep');
+      expect(tests.find((t) => t.title === 'J01.spec.ts > J01: failed outside any step')).not.toHaveProperty('failedStep');
+    });
+  });
 });

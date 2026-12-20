@@ -1,0 +1,54 @@
+{
+  "projectId": "service-desk",
+  "name": "Service Desk",
+  "baseUrl": "http://localhost:4320",
+  "environment": "local",
+  "allowedDomains": ["localhost"],
+  "testDirectory": "tests/approved",
+  "artifactDirectory": "artifacts",
+  "documents": [
+    { "documentId": "service-desk-requirements", "sourcePath": "docs/requirements.md", "format": "markdown" }
+  ],
+  "roles": [
+    {
+      "roleId": "customer",
+      "name": "Customer",
+      "credentials": {
+        "username": "SERVICE_DESK_CUSTOMER_USERNAME",
+        "password": "SERVICE_DESK_CUSTOMER_PASSWORD"
+      }
+    },
+    {
+      "roleId": "admin",
+      "name": "Admin",
+      "credentials": {
+        "username": "SERVICE_DESK_ADMIN_USERNAME",
+        "password": "SERVICE_DESK_ADMIN_PASSWORD"
+      }
+    },
+    {
+      "roleId": "worker1",
+      "name": "Worker 1",
+      "credentials": {
+        "username": "SERVICE_DESK_WORKER1_USERNAME",
+        "password": "SERVICE_DESK_WORKER1_PASSWORD"
+      }
+    },
+    {
+      "roleId": "worker2",
+      "name": "Worker 2",
+      "credentials": {
+        "username": "SERVICE_DESK_WORKER2_USERNAME",
+        "password": "SERVICE_DESK_WORKER2_PASSWORD"
+      }
+    },
+    {
+      "roleId": "auditor",
+      "name": "Auditor",
+      "credentials": {
+        "username": "SERVICE_DESK_AUDITOR_USERNAME",
+        "password": "SERVICE_DESK_AUDITOR_PASSWORD"
+      }
+    }
+  ]
+}

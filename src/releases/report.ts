@@ -21,6 +21,8 @@ export interface ReportTest {
   regression: boolean | null;
   /** Linked requirements that are not unchanged, as `REQ-… (changed)`. */
   requirementChanges: string[];
+  /** The step the test failed at in the latest run, when known. */
+  failedStep?: string;
 }
 
 /** `blocked` for a run that is not clean (timed out, infrastructure error or an incomplete report); never passing. */
@@ -97,6 +99,7 @@ export function buildReleaseReport(input: {
         classification,
         regression: classification === 'newly failing' ? changes.length === 0 : null,
         requirementChanges: changes,
+        ...(c?.failedStep !== undefined && { failedStep: c.failedStep }),
       };
     });
     // An approved test missing from the latest run is not run, also when the baseline never ran it (audit B2, T18).
@@ -175,6 +178,9 @@ export function renderReleaseReport(report: ReleaseReport, previous: ReleaseReco
       lines.push(`| ${cell(t.title)} | ${t.scenarioId ?? 'none'} | ${t.baseline ?? '-'} | ${t.latest ?? '-'} | ${detail} |`);
     }
     lines.push('');
+    const failedAt = report.tests.filter((t) => t.regression && t.failedStep)
+      .map((t) => `- REGRESSION: ${cell(t.title)} (failed at step: ${cell(t.failedStep!)})`);
+    if (failedAt.length > 0) lines.push(...failedAt, '');
   }
 
   lines.push('## Requirement changes', '', '| Requirement | Classification | Content version | Review |', '|---|---|---|---|');

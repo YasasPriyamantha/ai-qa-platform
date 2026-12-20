@@ -7,7 +7,7 @@
 
 import type { ResolvedConfig } from '../projects/config.js';
 import type { RunMetadata } from '../test-execution/runner.js';
-import type { RunResult, Finding } from '../reporting/index.js';
+import type { RunResult, Finding, TestResult } from '../reporting/index.js';
 
 /**
  * Display run start information.
@@ -81,6 +81,8 @@ export function displayRunComplete(
     displayPrimaryReason(primaryReason, primaryMessage);
   }
 
+  displayFailedTests(result.parsedReport?.tests ?? []);
+
   // Display additional findings
   if (additionalFindings.length > 0) {
     displayFindings(additionalFindings);
@@ -142,6 +144,20 @@ function displayPrimaryReason(reason: string, message: string): void {
   console.log('  Primary Reason:');
   console.log(`    Code:    ${reason}`);
   console.log(`    Message: ${message}`);
+}
+
+/**
+ * Display each failed test, with the step it failed at when known. No error message text.
+ */
+function displayFailedTests(tests: TestResult[]): void {
+  const failed = tests.filter((t) => t.status === 'failed');
+  if (failed.length === 0) return;
+  console.log('');
+  console.log('  Failed tests:');
+  for (const t of failed) {
+    console.log(`    ✗ ${t.title}`);
+    if (t.failedStep) console.log(`      failed at step: ${t.failedStep}`);
+  }
 }
 
 /**
