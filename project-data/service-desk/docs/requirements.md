@@ -6,11 +6,12 @@ The numbered requirements SD-001 to SD-025 below are the specification. The over
 
 ## Accounts and roles
 
-The application has exactly five fixed accounts. No other accounts exist and no account can be created, changed or deleted. Each account signs in with the account's password, which is supplied separately from this document. Two accounts share the role `worker`: worker1 and worker2 are different people with the same role.
+The application has exactly six fixed accounts. No other accounts exist and no account can be created, changed or deleted. Each account signs in with the account's password, which is supplied separately from this document. Two accounts share the role `worker`: worker1 and worker2 are different people with the same role.
 
 | Username | Role ID | Home page after sign-in |
 |----------|---------|-------------------------|
 | customer1 | customer | `/customer/requests` |
+| customer2 | customer | `/customer/requests` |
 | admin1 | admin | `/admin/requests` |
 | worker1 | worker | `/worker/jobs` |
 | worker2 | worker | `/worker/jobs` |
@@ -56,7 +57,7 @@ The application has exactly five fixed accounts. No other accounts exist and no 
 11. Lists of requests are HTML tables whose header cells are exactly the column names in the requirement. Rows are in ascending order of request number. The cell in the `Number` column contains a link whose text is the request number and which opens that request's page for the signed-in user's role.
 12. Confirmation messages and error messages are shown as plain text on the page. The application uses no pop-ups and no browser dialogs.
 13. A date is valid when it has the exact form YYYY-MM-DD (four-digit year, two-digit month 01 to 12, two-digit day) and is a real calendar date, leap years included (`2028-02-29` is valid, `2027-02-29` and `2027-02-30` are not). A time is valid when it has the exact form HH:MM with a two-digit hour 00 to 23 and two-digit minutes 00 to 59 (`09:30` is valid, `9:30`, `10.00` and `24:00` are not). Dates are never compared with today's date. Dates and times are stored and shown exactly as typed.
-14. All data is kept in memory. When the application starts, there are no requests, no notifications and no history events; only the five accounts exist, nobody is signed in, and the next request number is `REQ-0001`. Stopping the application loses all data and all sign-ins.
+14. All data is kept in memory. When the application starts, there are no requests, no notifications and no history events; only the six accounts exist, nobody is signed in, and the next request number is `REQ-0001`. Stopping the application loses all data and all sign-ins.
 15. HTTP status codes: 200 for every page shown normally (including a form shown again with error messages); 302 when a page opened with GET is redirected; 303 after a form post that succeeds or that redirects to `/login`; 403 for the `Access denied` page; 404 for the `Page not found` page.
 
 ## SD-001: Show the sign-in page
@@ -80,13 +81,14 @@ Priority: Critical
 
 ### Description
 
-Each of the five fixed accounts signs in on `/login` with its username and the account's password. After signing in, the application opens the home page of the account's role. The accounts are customer1 (role customer), admin1 (role admin), worker1 (role worker), worker2 (role worker) and auditor1 (role auditor). A signed-in user who opens `/` or `/login` is sent to the home page of their role.
+Each of the six fixed accounts signs in on `/login` with its username and the account's password. After signing in, the application opens the home page of the account's role. The accounts are customer1 (role customer), customer2 (role customer), admin1 (role admin), worker1 (role worker), worker2 (role worker) and auditor1 (role auditor). A signed-in user who opens `/` or `/login` is sent to the home page of their role.
 
 ### Expected result
 
 When the user types the account's username into `Username`, types the account's password into `Password` and clicks `Sign in`:
 
 - customer1 is taken to `/customer/requests`, which shows the heading `My requests`.
+- customer2 is taken to `/customer/requests`, which shows the heading `My requests`.
 - admin1 is taken to `/admin/requests`, which shows the heading `All requests`.
 - worker1 is taken to `/worker/jobs`, which shows the heading `My jobs`.
 - worker2 is taken to `/worker/jobs`, which shows the heading `My jobs`.

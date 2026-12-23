@@ -24,6 +24,7 @@ import {
   type ProviderAdapter,
 } from '../model-providers/index.js';
 import type { SecretResolutionContext } from '../provider-secrets/index.js';
+import type { ActorProfile } from '../projects/index.js';
 import type { RequirementWithHistory } from '../requirements/index.js';
 import { explorationDirectory, OBSERVATION_RECORD_SCHEMA_VERSION, type ObservationRecord } from '../exploration/record.js';
 import { listPlans, planPath, savePlan, type PlanFolders } from './plan-store.js';
@@ -104,19 +105,28 @@ const INSTRUCTIONS = [
   'A target is a role and accessible name exactly as observed. Never use CSS or XPath selectors, positions or element references such as ref=e12.',
   'For credentials, use the listed placeholders exactly as written, never real values.',
   'If a requirement has a role, a scenario that checks its expected result first signs in through the observed login form with that role\'s credential placeholders, then continues. A scenario that checks only negative cases may skip signing in, for example when the case uses its own test data.',
+  'Each actor is one account with one role. A role\'s credential placeholders are those of any actor with that role; when several actors share the role, use one actor\'s placeholders for the whole sign-in.',
   `A target uses only one of these roles: ${[...RELIABLE_ROLES].join(', ')}. To check text shown on the page, use a "text" assertion, not a "visible" target.`,
   'If a requirement says the user opens a URL path, use a goto step to that exact path instead of navigating by clicking.',
   'Report conflicts between requirements and open questions; never resolve them by guessing.',
   `Plan at most ${MAX_SCENARIOS} scenarios.`,
 ].join('\n');
 
-function planMessage(requirements: readonly RequirementWithHistory[], observations: readonly LoadedObservation[], placeholders: readonly string[]): string {
+/** What the planner may know of each actor: never a value or a variable name (the credentials' keys only). */
+type PlannerActors = ReadonlyArray<Pick<ActorProfile, 'actorId' | 'roleId' | 'aliases' | 'credentials'>>;
+
+function planMessage(requirements: readonly RequirementWithHistory[], observations: readonly LoadedObservation[], placeholders: readonly string[], actors: PlannerActors | undefined): string {
   const lines = ['Requirements:'];
   for (const r of requirements) {
     lines.push(`- ${r.requirementId}: ${r.title} (priority ${r.priority}${r.role ? `, role ${r.role}` : ''})`, `  Description: ${r.description}`, `  Expected result: ${r.expectedResult}`);
     for (const n of r.negativeCases) lines.push(`  Negative case: ${n.condition}: ${n.expectedOutcome}`);
   }
   lines.push('', `Credential placeholders: ${placeholders.join(', ') || 'none'}`);
+  if (actors?.length) lines.push('', 'Actors:');
+  for (const a of actors ?? []) {
+    const own = Object.keys(a.credentials).map((k) => `{{credential:${a.actorId}.${k}}}`);
+    lines.push(`- ${a.actorId}: role ${a.roleId}; aliases: ${a.aliases.join(', ') || 'none'}; placeholders: ${own.join(', ') || 'none'}`);
+  }
   for (const o of observations) {
     const pages = (o.record.summary?.pages ?? []).filter((p) => !p.unsupported).map((p) => ({
       url: p.url,
@@ -147,7 +157,8 @@ function lastScenarioNumber(folders: PlanFolders): number {
 function checkScenario(
   s: PlannedScenario,
   planned: ReadonlyMap<string, RequirementWithHistory>,
-  locators: ReturnType<typeof observedLocators>
+  locators: ReturnType<typeof observedLocators>,
+  actors: PlannerActors | undefined
 ): { reasons: string[] } | { scenario: Omit<TestScenario, 'scenarioId'> } {
   const reasons: string[] = [];
   if (s.requirementIds.length === 0) reasons.push('no requirement ID');
@@ -164,8 +175,10 @@ function checkScenario(
     const expected = normalise(r?.expectedResult ?? '');
     if (!r?.role || !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && expected.includes(normalise(e.quote)))) continue;
     const signIns = s.steps.flatMap((st) => (st.action === 'fill' && st.value?.startsWith('{{credential:') ? [st.value] : []));
+    // Any actor with the role satisfies it (DEC-051 item 1); without an actor list, the role ID is the account.
+    const accounts = actors ? actors.filter((a) => a.roleId === r.role).map((a) => a.actorId) : [r.role];
     if (signIns.length === 0) reasons.push(`requirement ${id} has role ${r.role}, but the scenario never signs in`);
-    else if (!signIns.some((v) => v.startsWith(`{{credential:${r.role}.`))) reasons.push(`requirement ${id} has role ${r.role}, but the scenario signs in only with another role's credential placeholders`);
+    else if (!signIns.some((v) => accounts.some((id) => v.startsWith(`{{credential:${id}.`)))) reasons.push(`requirement ${id} has role ${r.role}, but the scenario signs in only with another role's credential placeholders`);
   }
   for (const role of new Set(s.steps.flatMap((st) => (st.target ? [st.target.role] : [])))) {
     if (!RELIABLE_ROLES.has(role)) reasons.push(`role ${role} has no reliable accessible name; use a text assertion`);
@@ -190,6 +203,8 @@ export interface PlanOptions {
   readonly excluded: ScenarioSet['excluded'];
   readonly observations: readonly LoadedObservation[];
   readonly credentialPlaceholders: readonly string[];
+  /** The project's actors: listed for the model, and used for the role check. Without them a role is its own account. */
+  readonly actors?: PlannerActors;
   readonly providerId: string;
   readonly modelId: string;
   readonly adapter: ProviderAdapter;
@@ -208,7 +223,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     providerId: options.providerId,
     modelId: options.modelId,
     instructions: INSTRUCTIONS,
-    messages: [userMessage(planMessage(requirements, options.observations, options.credentialPlaceholders))],
+    messages: [userMessage(planMessage(requirements, options.observations, options.credentialPlaceholders, options.actors))],
     structuredOutput: { schema: SCENARIO_PLAN_SCHEMA },
     options: { maxTokens: maxOutputTokens },
   }, {
@@ -239,7 +254,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
       ({ conflicts, questions } = validation.data);
       const locators = observedLocators(options.observations);
       for (const s of validation.data.scenarios) {
-        const checked = checkScenario(s, planned, locators);
+        const checked = checkScenario(s, planned, locators, options.actors);
         if ('reasons' in checked) rejected.push({ title: s.title, reasons: checked.reasons });
         else if (scenarios.length >= MAX_SCENARIOS) stopReason = 'scenario_limit';
         else scenarios.push({ scenarioId: `SCN-${String(firstNumber + scenarios.length).padStart(4, '0')}`, ...checked.scenario });

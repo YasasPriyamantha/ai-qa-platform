@@ -9,7 +9,7 @@
  *
  * Interactive mode (Task Q2, DEC-041 §6–7) adds click, type, select and key
  * tools. Credential placeholders in `browser_type` text are replaced here, and
- * every result is scrubbed of credential values before it leaves the gateway.
+ * every result is scrubbed of secret credential values before it leaves the gateway.
  * Browser boundary (Task T13, DEC-049): results are filtered, element targets must come from
  * the latest snapshot, and credential placeholders are typed only on a sign-in page.
  */
@@ -30,12 +30,12 @@ const ALLOWED_TOOLS = ['browser_navigate', 'browser_snapshot', 'browser_navigate
 /** Added in interactive mode only (DEC-041 §6). Upload, evaluate, run-code, dialogs and tabs stay blocked. */
 const INTERACTIVE_TOOLS = ['browser_click', 'browser_type', 'browser_select_option', 'browser_press_key'] as const;
 
-/** `{{credential:<roleId>.<key>}}` in `browser_type` text (DEC-041 §7). */
+/** `{{credential:<actorId>.<key>}}` in `browser_type` text (DEC-041 §7). */
 const CREDENTIAL_PLACEHOLDER = /\{\{credential:([^.{}]+)\.([^{}]+)\}\}/g;
 
 const REDACTED = '[REDACTED]';
 
-/** Credential values by role ID and key. */
+/** Credential values by actor ID and key. */
 type CredentialValues = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 /** Arguments refused even though the schema allows them: no file access (Architecture §3.6). */
@@ -81,8 +81,10 @@ export interface ToolGatewayOptions {
   readonly callTimeoutMs: number;
   /** Default `read-only`. */
   readonly mode?: ExplorationMode;
-  /** Role credential values read from the root .env; never sent to the model. */
+  /** Secret credential values read from the root .env: substituted, and scrubbed from every result. */
   readonly credentials?: CredentialValues;
+  /** Credential values that are not secret (DEC-051 item 2): substituted, never scrubbed. */
+  readonly publicCredentials?: CredentialValues;
   /** Pages where credential placeholders may be typed (DEC-049), from signInPagesOf(). */
   readonly signInPages: readonly string[];
 }
@@ -137,11 +139,12 @@ function filterResult(text: string): string {
 }
 
 /** Replace each credential placeholder with its value, or name the first unknown placeholder. */
-function fillCredentials(text: string, credentials: CredentialValues): { text: string } | { unknown: string } {
-  for (const [placeholder, roleId, key] of text.matchAll(CREDENTIAL_PLACEHOLDER)) {
-    if (!Object.hasOwn(credentials, roleId) || !Object.hasOwn(credentials[roleId], key)) return { unknown: placeholder };
+function fillCredentials(text: string, sources: readonly CredentialValues[]): { text: string } | { unknown: string } {
+  const sourceOf = (actorId: string, key: string) => sources.find((s) => Object.hasOwn(s, actorId) && Object.hasOwn(s[actorId], key));
+  for (const [placeholder, actorId, key] of text.matchAll(CREDENTIAL_PLACEHOLDER)) {
+    if (!sourceOf(actorId, key)) return { unknown: placeholder };
   }
-  return { text: text.replace(CREDENTIAL_PLACEHOLDER, (_m, roleId: string, key: string) => credentials[roleId][key]) };
+  return { text: text.replace(CREDENTIAL_PLACEHOLDER, (_m, actorId: string, key: string) => sourceOf(actorId, key)![actorId][key]) };
 }
 
 export class ToolGateway {
@@ -152,7 +155,7 @@ export class ToolGateway {
   private refs = new Set<string>();
   /** The last page address an MCP result showed; unknown after a failed or cancelled call. */
   private address?: string;
-  /** Every form of each credential value (raw, escaped, quoted, URL-encoded), longest first. */
+  /** Every form of each secret credential value (raw, escaped, quoted, URL-encoded), longest first. */
   private readonly secrets: readonly string[];
 
   private constructor(
@@ -165,7 +168,7 @@ export class ToolGateway {
     this.secrets = credentialForms(Object.values(options.credentials ?? {}).flatMap((values) => Object.values(values)));
   }
 
-  /** Replace every form of every credential value in `text` with [REDACTED] (DEC-041 §7). */
+  /** Replace every form of every secret credential value in `text` with [REDACTED] (DEC-041 §7). */
   private scrub(text: string): string {
     return this.secrets.reduce((out, secret) => out.split(secret).join(REDACTED), text);
   }
@@ -220,8 +223,8 @@ export class ToolGateway {
     let record = args as Record<string, unknown>;
     const typesCredential = toolCall.name === 'browser_type' && [...String(record.text).matchAll(CREDENTIAL_PLACEHOLDER)].length > 0;
     if (toolCall.name === 'browser_type') {
-      const filled = fillCredentials(String(record.text), this.options.credentials ?? {});
-      if ('unknown' in filled) return fail(`unknown credential placeholder ${filled.unknown}: no such role or key, or its value is not set in .env`);
+      const filled = fillCredentials(String(record.text), [this.options.credentials ?? {}, this.options.publicCredentials ?? {}]);
+      if ('unknown' in filled) return fail(`unknown credential placeholder ${filled.unknown}: no such actor or key, or its value is not set in .env`);
       record = { ...record, text: filled.text };
     }
     if (toolCall.name === 'browser_navigate') {

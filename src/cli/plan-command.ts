@@ -65,8 +65,8 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
   const ai = loadAiSetup(options.rootDir ?? PLATFORM_ROOT);
   if (!ai.ok) return refuse(ai.title, ai.details);
   const { secretContext, provider, budget } = ai.setup;
-  const credentialPlaceholders = (config.roles ?? []).flatMap((role) =>
-    Object.keys(role.credentials).map((k) => `{{credential:${role.roleId}.${k}}}`));
+  const credentialPlaceholders = config.actors.flatMap((actor) =>
+    Object.keys(actor.credentials).map((k) => `{{credential:${actor.actorId}.${k}}}`));
 
   console.log(`  Planning ${requirements.map((r) => r.requirementId).join(', ')} (${config.projectId}, ${provider.providerId} ${provider.defaultModelId})...`);
   let saved;
@@ -79,6 +79,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
       excluded,
       observations,
       credentialPlaceholders,
+      actors: config.actors,
       providerId: provider.providerId,
       modelId: provider.defaultModelId,
       adapter: options.adapter ?? ai.setup.adapter,

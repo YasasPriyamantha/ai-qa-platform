@@ -27,6 +27,7 @@ import { isRelativePathContained } from './path-safety.js';
 import type {
   ResolvedPhase2Config,
   RoleProfile,
+  ActorProfile,
   DocumentReference,
   ExplorationSettings,
 } from './phase2-config.js';
@@ -377,6 +378,7 @@ export function validateRoleIdFormat(roleId: string): RoleIdValidationResult {
  */
 export interface ValidatedPhase2Fields {
   roles?: RoleProfile[];
+  actors: ActorProfile[];
   documents?: DocumentReference[];
   description?: string;
   exploration?: ExplorationSettings;
@@ -472,6 +474,15 @@ export function checkCredentialPresence(
 }
 
 /**
+ * The variables that hold a secret credential of any of these actors (DEC-051 item 2). A variable
+ * that is public for one actor and secret for another counts as secret.
+ */
+export function secretVariables(actors: readonly ActorProfile[]): Set<string> {
+  return new Set(actors.flatMap((a) =>
+    Object.entries(a.credentials).filter(([key]) => !a.publicKeys.includes(key)).map(([, variable]) => variable)));
+}
+
+/**
  * Known top-level configuration fields (Phase 1 + Phase 2).
  * Used to identify unknown properties that might contain secrets.
  */
@@ -492,6 +503,8 @@ const KNOWN_CONFIG_FIELDS = new Set([
   'exploration',
   // Phase 8 (Task T13, DEC-049)
   'signInPages',
+  // Phase 9 (Task P4, DEC-051)
+  'actors',
 ]);
 
 /**
@@ -508,13 +521,18 @@ export function validatePhase2Fields(rawConfig: Record<string, unknown>): Valida
   // Check for sensitive unknown properties at top level (Task 2.9)
   rejectSensitiveUnknownProperties(rawConfig, KNOWN_CONFIG_FIELDS, '');
 
-  const roles = validateRoles(rawConfig);
+  const newShape = hasActorsField(rawConfig);
+  const roles = validateRoles(rawConfig, newShape);
+  const actors = newShape
+    ? validateActors(rawConfig.actors, roles ?? [])
+    : (roles ?? []).map(({ roleId, name, credentials, storageStatePath }) =>
+      ({ actorId: roleId, name, roleId, aliases: [], credentials, publicKeys: [], storageStatePath }));
   const documents = validateDocuments(rawConfig);
   const description = validateDescription(rawConfig);
   const exploration = validateExploration(rawConfig);
   const signInPages = validateSignInPages(rawConfig);
 
-  return { roles, documents, description, ...(exploration ? { exploration } : {}), ...(signInPages ? { signInPages } : {}) };
+  return { roles, actors, documents, description, ...(exploration ? { exploration } : {}), ...(signInPages ? { signInPages } : {}) };
 }
 
 /**
@@ -543,39 +561,36 @@ export function loadPhase2ProjectConfig(configPath: string): ResolvedPhase2Confi
   // Validate and extract Phase 2 fields
   const phase2Fields = validatePhase2Fields(rawConfig);
 
-  // Validate storageStatePath for each role if present
+  // An old-shape config has one actor per role, in the same order, so its errors keep naming roles[i].
+  const { actors } = phase2Fields;
+  const [list, owner] = hasActorsField(rawConfig) ? ['actors', 'Actor'] : ['roles', 'Role'];
+
+  // Validate storageStatePath for each account if present
   // Must resolve inside the project workspace
   const projectWorkspace = dirname(configPath);
-  if (phase2Fields.roles) {
-    for (let i = 0; i < phase2Fields.roles.length; i++) {
-      const role = phase2Fields.roles[i];
-      if (role.storageStatePath) {
-        validateStorageStatePath(
-          role.storageStatePath,
-          projectWorkspace,
-          `roles[${i}].storageStatePath`
-        );
-      }
+  for (const [i, actor] of actors.entries()) {
+    if (actor.storageStatePath) {
+      validateStorageStatePath(actor.storageStatePath, projectWorkspace, `${list}[${i}].storageStatePath`);
     }
   }
 
-  // DEC-048: role credential names must start with the project's prefix.
+  // DEC-048: credential names must start with the project's prefix.
   // The error never names the variable, in case a secret was pasted there.
   const projectPrefix = phase1Config.projectId.toUpperCase().replace(/-/g, '_') + '_';
-  if (phase2Fields.roles?.length && /^[0-9]/.test(phase1Config.projectId)) {
+  if (actors.length > 0 && /^[0-9]/.test(phase1Config.projectId)) {
     throw new ConfigValidationError(
       'The project ID starts with a digit, so no variable name can start with its prefix. ' +
-      'Change the project ID to use roles (DEC-048).',
-      'roles',
+      `Change the project ID to use ${list} (DEC-048).`,
+      list,
       '[REDACTED]'
     );
   }
-  for (const [i, role] of (phase2Fields.roles ?? []).entries()) {
-    for (const [key, name] of Object.entries(role.credentials)) {
+  for (const [i, actor] of actors.entries()) {
+    for (const [key, name] of Object.entries(actor.credentials)) {
       if (!name.startsWith(projectPrefix)) {
         throw new ConfigValidationError(
-          `Role credential variable names must start with the project's prefix ${projectPrefix} (DEC-048)`,
-          `roles[${i}].credentials.${key}`,
+          `${owner} credential variable names must start with the project's prefix ${projectPrefix} (DEC-048)`,
+          `${list}[${i}].credentials.${key}`,
           '[REDACTED]'
         );
       }
@@ -743,10 +758,14 @@ function validateStorageStatePath(
   }
 }
 
+/** Whether a config has the new shape (DEC-051 item 1): accounts in `actors`, even an empty list. */
+const hasActorsField = (raw: Record<string, unknown>): boolean => raw.actors !== undefined;
+
 /**
- * Validate role profiles if present.
+ * Validate role profiles if present. With `labelsOnly` (the config has `actors`), a role may hold no
+ * credentials or storageStatePath; otherwise it needs credentials.
  */
-function validateRoles(raw: Record<string, unknown>): RoleProfile[] | undefined {
+function validateRoles(raw: Record<string, unknown>, labelsOnly: boolean): RoleProfile[] | undefined {
   if (!('roles' in raw)) {
     return undefined;
   }
@@ -812,8 +831,20 @@ function validateRoles(raw: Record<string, unknown>): RoleProfile[] | undefined 
     // Validate optional description
     const description = validateOptionalString(roleObj, 'description', prefix);
 
+    if (labelsOnly) {
+      for (const field of ['credentials', 'storageStatePath']) {
+        if (field in roleObj) {
+          throw new ConfigValidationError(
+            `A role cannot have ${field} when the config has an actors list; move it to the role's actor (DEC-051)`,
+            `${prefix}.${field}`,
+            '[REDACTED]'
+          );
+        }
+      }
+    }
+
     // Validate credentials
-    const credentials = validateCredentials(roleObj, prefix);
+    const credentials = labelsOnly ? {} : validateCredentials(roleObj, prefix, 'role profiles');
 
     // Validate optional storageStatePath
     const storageStatePath = validateOptionalString(roleObj, 'storageStatePath', prefix);
@@ -837,6 +868,84 @@ function validateRoles(raw: Record<string, unknown>): RoleProfile[] | undefined 
   return validatedRoles.length > 0 ? validatedRoles : undefined;
 }
 
+/** Known actor fields; other names that look sensitive are refused. */
+const KNOWN_ACTOR_FIELDS = new Set(['actorId', 'name', 'roleId', 'aliases', 'credentials', 'publicKeys', 'storageStatePath']);
+
+/** A key that names a secret, or a variable that does, can never be public (DEC-051 item 2). */
+const canBePublic = (key: string, variable: string): boolean =>
+  !isSensitivePropertyName(key) && !/PASSWORD|SECRET|TOKEN/i.test(variable);
+
+/**
+ * Validate the actors list (DEC-051 items 1 and 2) against the configured roles.
+ */
+function validateActors(raw: unknown, roles: readonly RoleProfile[]): ActorProfile[] {
+  if (!Array.isArray(raw)) throw new ConfigValidationError('Must be an array of actors', 'actors', raw);
+  /** Actor index by each lower-case ID, then alias. */
+  const names = new Map<string, number>();
+  const actors = raw.map((entry: unknown, i): ActorProfile => {
+    const prefix = `actors[${i}]`;
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      throw new ConfigValidationError('Actor must be an object', prefix, entry);
+    }
+    const obj = entry as Record<string, unknown>;
+    const actorId = validateRequiredString(obj, 'actorId', prefix);
+    const format = validateRoleIdFormat(actorId);
+    if (!format.valid) throw new ConfigValidationError(format.error!.replace('Role ID', 'Actor ID'), `${prefix}.actorId`, actorId);
+    if (names.has(actorId.toLowerCase())) throw new ConfigValidationError(`Duplicate actor ID: ${actorId}`, `${prefix}.actorId`, actorId);
+    names.set(actorId.toLowerCase(), i);
+
+    const name = validateRequiredString(obj, 'name', prefix);
+    const roleId = validateRequiredString(obj, 'roleId', prefix);
+    if (!roles.some((r) => r.roleId === roleId)) throw new ConfigValidationError(`Role ${roleId} is not a configured role`, `${prefix}.roleId`, roleId);
+    const credentials = validateCredentials(obj, prefix, 'actors');
+    const storageStatePath = validateOptionalString(obj, 'storageStatePath', prefix);
+    rejectSensitiveUnknownProperties(obj, KNOWN_ACTOR_FIELDS, prefix);
+    const aliases = validateStringList(obj, 'aliases', prefix) ?? [];
+    return { actorId, name, roleId, aliases, credentials, publicKeys: validatePublicKeys(obj, credentials, prefix), storageStatePath };
+  });
+  // Checked after every ID is known, so an alias cannot name a later actor either.
+  for (const [i, actor] of actors.entries()) {
+    for (const [j, alias] of actor.aliases.entries()) {
+      const key = alias.toLowerCase();
+      const other = names.get(key);
+      if (other !== undefined && other !== i) {
+        throw new ConfigValidationError(`Alias "${alias}" already names actor ${actors[other].actorId}`, `actors[${i}].aliases[${j}]`, alias);
+      }
+      names.set(key, i);
+    }
+  }
+  return actors;
+}
+
+/**
+ * The keys whose values are not secret. By default `username`, unless its variable name says it is a secret.
+ */
+function validatePublicKeys(obj: Record<string, unknown>, credentials: Record<string, string>, prefix: string): string[] {
+  const listed = validateStringList(obj, 'publicKeys', prefix);
+  if (!listed) return Object.hasOwn(credentials, 'username') && canBePublic('username', credentials.username) ? ['username'] : [];
+  listed.forEach((key, i) => {
+    const field = `${prefix}.publicKeys[${i}]`;
+    if (!Object.hasOwn(credentials, key)) throw new ConfigValidationError("Must be a key of this actor's credentials", field, '[REDACTED]');
+    if (!canBePublic(key, credentials[key])) {
+      throw new ConfigValidationError('A password, secret or token cannot be public; remove it from publicKeys (DEC-051)', field, '[REDACTED]');
+    }
+  });
+  return listed;
+}
+
+/** An optional list of non-empty strings, trimmed; undefined when absent. */
+function validateStringList(obj: Record<string, unknown>, field: string, prefix: string): string[] | undefined {
+  const list = obj[field];
+  if (list === undefined) return undefined;
+  if (!Array.isArray(list)) throw new ConfigValidationError('Must be an array of strings', `${prefix}.${field}`, '[REDACTED]');
+  return list.map((item: unknown, i) => {
+    if (typeof item !== 'string' || item.trim() === '') {
+      throw new ConfigValidationError('Must be a non-empty string', `${prefix}.${field}[${i}]`, '[REDACTED]');
+    }
+    return item.trim();
+  });
+}
+
 /**
  * Validate credentials object.
  * Keys are credential identifiers, values are environment variable names.
@@ -844,13 +953,14 @@ function validateRoles(raw: Record<string, unknown>): RoleProfile[] | undefined 
  */
 function validateCredentials(
   roleObj: Record<string, unknown>,
-  prefix: string
+  prefix: string,
+  owner: 'role profiles' | 'actors'
 ): Record<string, string> {
   const credentials = roleObj.credentials;
 
   if (credentials === undefined) {
     throw new ConfigValidationError(
-      'credentials is required for role profiles',
+      `credentials is required for ${owner}`,
       `${prefix}.credentials`
     );
   }

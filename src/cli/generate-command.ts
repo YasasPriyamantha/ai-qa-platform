@@ -7,7 +7,7 @@
  */
 
 import { join, resolve } from 'node:path';
-import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
+import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
 import { loadRequirementRegistry } from '../requirements/index.js';
 import { getEnvSecret, parseEnvFile } from '../provider-secrets/index.js';
 import { generateCandidates } from '../planning/generator.js';
@@ -41,10 +41,10 @@ export function executeGenerateCommand(options: GenerateCommandOptions): number 
   } catch (err) {
     return refuse('cannot read the requirement registry', (err as Error).message);
   }
-  // Credential values are read only to refuse any candidate that contains one (never written or printed).
+  // Secret credential values are read only to refuse any candidate that contains one (never written or printed).
   const envFile = parseEnvFile(join(options.rootDir ?? PLATFORM_ROOT, '.env'));
   const credentialValues = new Map<string, string>();
-  for (const variable of (config.roles ?? []).flatMap((r) => Object.values(r.credentials))) {
+  for (const variable of secretVariables(config.actors)) {
     const value = envFile.success ? getEnvSecret(envFile.values, variable) : undefined;
     if (value !== undefined) credentialValues.set(variable, value);
   }

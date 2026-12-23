@@ -98,7 +98,7 @@ const READ_ONLY_GOAL = [
 const REQUIREMENT_GOAL = [
   'You explore a website for a QA team.',
   'Goal: from the start page, reach and observe the pages that the requirements in the first message describe.',
-  'To log in, type the credential placeholders listed in the first message, exactly as written (for example {{credential:<roleId>.password}}). Never type or guess real credentials.',
+  'To log in, type the credential placeholders listed in the first message, exactly as written (for example {{credential:<actorId>.password}}). Never type or guess real credentials.',
   'Never submit a form or take an action that is not needed to reach those pages, and never change data outside that goal.',
 ];
 

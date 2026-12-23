@@ -48,6 +48,8 @@ export interface RoleProfile {
    *   "username": "SAUCEDEMO_ADMIN_USER",
    *   "password": "SAUCEDEMO_ADMIN_PASSWORD"
    * }
+   *
+   * Empty once loaded when the config has `actors`: a role is then only a label (DEC-051 item 1).
    */
   credentials: Record<string, string>;
 
@@ -56,6 +58,26 @@ export interface RoleProfile {
    * This file may contain cookies/tokens and must be Git-ignored.
    * Optional - authentication may use other mechanisms.
    */
+  storageStatePath?: string;
+}
+
+/**
+ * One account (DEC-051 items 1 and 2), as the loader returns it. Every reader of accounts uses these: a config
+ * without `actors` gets one actor per role, with the same ID, all of its credentials secret.
+ */
+export interface ActorProfile {
+  /** Unique within the project; follows the role ID rules (DEC-033). */
+  actorId: string;
+  name: string;
+  /** The configured role this account has; several actors may share one. */
+  roleId: string;
+  /** Other names for this actor; empty when none. */
+  aliases: string[];
+  /** Credential key to environment variable NAME, never a value. */
+  credentials: Record<string, string>;
+  /** The credential keys whose values are not secret; every other key is. */
+  publicKeys: string[];
+  /** As RoleProfile.storageStatePath. */
   storageStatePath?: string;
 }
 
@@ -147,6 +169,9 @@ export interface Phase2ProjectConfig extends ExecutionConfig {
 export interface ResolvedPhase2Config extends ResolvedConfig {
   /** Role profiles if defined */
   roles?: RoleProfile[];
+
+  /** Every account of the project, from `actors` or from old-shape roles; empty when it has none */
+  actors: ActorProfile[];
 
   /** Document references if defined */
   documents?: DocumentReference[];

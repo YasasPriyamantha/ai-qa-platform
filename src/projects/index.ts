@@ -51,6 +51,7 @@ export type {
   Phase2ProjectConfig,
   ResolvedPhase2Config,
   RoleProfile,
+  ActorProfile,
   DocumentReference,
   ExplorationMode,
 } from './phase2-config.js';
@@ -63,6 +64,7 @@ export {
   validateEnvVarName,
   validateRoleIdFormat,
   checkCredentialPresence,
+  secretVariables,
   isAiProviderCredential,
   isBuiltInProviderKey,
   ROLE_ID_PATTERN,

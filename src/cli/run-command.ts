@@ -8,7 +8,7 @@
  * - Phase 1: execution fields (baseUrl, testDirectory, etc.)
  * - Phase 2: role profiles, credential references, document references
  *
- * Role credentials (DEC-042 §3.2): each role credential variable is passed to
+ * Actor credentials (DEC-042 §3.2, DEC-051): each actor's credential variable is passed to
  * Playwright from the parsed root .env, otherwise the inherited environment value.
  * Missing names are warned about; the run still goes ahead, except with --release (audit B5).
  * Values are never printed. Every run also warns about approved scenarios whose test file is missing (P2).
@@ -59,13 +59,13 @@ export const EXIT_SUCCESS = 0;
 export const EXIT_FAILURE = 1;
 
 /**
- * Role credential values for Playwright (DEC-042 §3.2): the root .env value wins, otherwise the
- * inherited value (CI secrets). Only role variables; empty values count as missing. Never printed.
+ * Actor credential values for Playwright (DEC-042 §3.2): the root .env value wins, otherwise the
+ * inherited value (CI secrets). Only actors' variables; empty values count as missing. Never printed.
  */
-export function roleCredentialEnv(roles: ReadonlyArray<{ credentials: Record<string, string> }> | undefined, rootDir: string): Record<string, string> {
+export function roleCredentialEnv(actors: ReadonlyArray<{ credentials: Record<string, string> }>, rootDir: string): Record<string, string> {
   const envFile = parseEnvFile(join(rootDir, '.env'));
   const credentialEnv: Record<string, string> = {};
-  for (const variable of (roles ?? []).flatMap((r) => Object.values(r.credentials))) {
+  for (const variable of actors.flatMap((a) => Object.values(a.credentials))) {
     const value = (envFile.success ? getEnvSecret(envFile.values, variable) : undefined) ?? process.env[variable];
     if (value !== undefined && value.trim() !== '') credentialEnv[variable] = value;
   }
@@ -144,10 +144,14 @@ export async function executeRunCommand(configPath: string, rootDir: string = PL
     return EXIT_FAILURE;
   }
 
-  // Role credentials: .env value wins, otherwise the inherited value (CI secrets). Only role variables.
-  const credentialEnv = roleCredentialEnv(config.roles, rootDir);
-  const presence = checkCredentialPresence(config.roles, credentialEnv);
-  const missingCredentials = `role credential variables not set in .env or the environment: ${presence.missingVariables.join(', ')}`;
+  // Actor credentials: .env value wins, otherwise the inherited value (CI secrets). Only actors' variables.
+  const credentialEnv = roleCredentialEnv(config.actors, rootDir);
+  const presence = checkCredentialPresence(config.actors.map((a) => ({ ...a, roleId: a.actorId })), credentialEnv);
+  // Name the actors that miss a variable, except those that are roles of an old-shape config: that message is unchanged.
+  const oldShape = (config.roles ?? []).some((r) => Object.keys(r.credentials).length > 0);
+  const missingNames = presence.missingVariables.map((variable) => (oldShape ? variable
+    : `${variable} (${config.actors.filter((a) => Object.values(a.credentials).includes(variable)).map((a) => `actor ${a.actorId}`).join(', ')})`));
+  const missingCredentials = `role credential variables not set in .env or the environment: ${missingNames.join(', ')}`;
 
   // run --release: the release must exist before anything runs.
   let placeholderId: string | null = null;

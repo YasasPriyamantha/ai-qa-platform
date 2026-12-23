@@ -1,7 +1,7 @@
 # Authentication and Credential Security
 
-**Document status:** Phase 2 baseline, updated in Phase 8 (T17)
-**Related decisions:** DEC-024, DEC-028, DEC-042, DEC-044, DEC-047, DEC-048, DEC-049
+**Document status:** Phase 2 baseline, updated in Phase 8 (T17) and Phase 9 (P4)
+**Related decisions:** DEC-024, DEC-028, DEC-042, DEC-044, DEC-047, DEC-048, DEC-049, DEC-051
 
 This document describes the security conventions for handling credentials and authentication state in the AI QA Automation Platform.
 
@@ -79,9 +79,47 @@ Today's `config/ai-providers.json` uses only `OPENAI_API_KEY`; `ANTHROPIC_API_KE
 
 ## 3. Project-Level Test Credentials
 
-### 3.1 Role profiles and credential references
+### 3.1 Roles, actors and credential references
 
-Project configurations may define role profiles that reference credentials:
+A project configuration lists `roles` (labels) and `actors` (accounts). Each actor has one role, its own credential references and an optional `storageStatePath`; several actors may share a role (DEC-051 item 1):
+
+```json
+{
+  "roles": [
+    { "roleId": "customer", "name": "Customer" }
+  ],
+  "actors": [
+    {
+      "actorId": "customer1",
+      "name": "Customer 1",
+      "roleId": "customer",
+      "aliases": ["Alice"],
+      "credentials": { "username": "MYAPP_CUSTOMER1_USERNAME", "password": "MYAPP_CUSTOMER1_PASSWORD" }
+    },
+    {
+      "actorId": "customer2",
+      "name": "Customer 2",
+      "roleId": "customer",
+      "credentials": { "username": "MYAPP_CUSTOMER2_USERNAME", "password": "MYAPP_CUSTOMER2_PASSWORD" },
+      "publicKeys": []
+    }
+  ]
+}
+```
+
+- Actor IDs follow the role ID rules (DEC-033) and are unique, ignoring case. An alias names exactly one actor.
+- Placeholders are `{{credential:<actorId>.<key>}}`, for example `{{credential:customer1.password}}`.
+- With an `actors` list, a role holds no `credentials` and no `storageStatePath`; a config that mixes both is refused.
+
+**Secret and public values (DEC-051 item 2).** Every credential is secret unless its key is in the actor's `publicKeys`:
+
+- Without `publicKeys`, `username` is public (unless its variable name contains `PASSWORD`, `SECRET` or `TOKEN`). `"publicKeys": []` keeps everything secret.
+- A key or variable name that names a password, secret or token is refused in `publicKeys`. A variable that is secret for one actor is secret for all.
+- **Secret values** are refused in generated tests, scrubbed from exploration results and redacted from validation records.
+- **Public values** may appear as plain text in requirements, plans, tests, evidence and AI prompts. To sign in, they are still typed through their placeholder, only on a sign-in page (§3.4).
+- **Rule:** a project keeps its usernames secret (`"publicKeys": []`) when they are real people's email addresses, because public values can reach the AI provider.
+
+**The old shape** still works unchanged: a config without `actors`, whose roles hold the credentials. Each role becomes one actor with the same ID, and all of its credentials are secret:
 
 ```json
 {
@@ -113,7 +151,7 @@ Use a consistent naming pattern for credential variables:
 <PROJECT>_<ROLE>_<CREDENTIAL>
 ```
 
-The `<PROJECT>` part is required and checked (DEC-048): it is the project ID in upper case with each `-` changed to `_`. A project whose role credentials name any other variable is refused when it is loaded.
+The `<PROJECT>` part is required and checked (DEC-048): it is the project ID in upper case with each `-` changed to `_`. A project whose credentials name any other variable is refused when it is loaded.
 
 Examples:
 - `SAUCEDEMO_STANDARD_USER_USERNAME`
@@ -122,22 +160,22 @@ Examples:
 
 ### 3.3 Credential presence checking
 
-The platform checks that role credentials are present with `checkCredentialPresence()`. This function:
+The platform checks that actor credentials are present with `checkCredentialPresence()`. This function:
 
 - Reports missing variable **names** only, never values
 - Does not throw on missing credentials
 - Is designed for pre-flight checks before authenticated test execution
 - Is not called during ordinary project loading
 
-`run` uses it: `run --release` refuses to start when a role credential is missing, because the failures would be recorded in the release; a plain `run` only warns (audit B5).
+`run` uses it: `run --release` refuses to start when an actor's credential is missing (for an `actors` config the message names the actor), because the failures would be recorded in the release; a plain `run` only warns (audit B5).
 
 Loading a project configuration does not require the referenced credential environment variables to be present.
 
-`run` and `validate` read each role credential from the root `.env` first, then from the environment (CI secrets). `explore` reads only `.env`.
+`run` and `validate` read each actor credential from the root `.env` first, then from the environment (CI secrets). `explore` reads only `.env`.
 
 ### 3.4 Sign-in pages (DEC-049)
 
-Role credentials are typed only on sign-in pages: the entries of the project's optional `signInPages`, or `baseUrl` when it is absent. This holds during exploration (the gateway refuses a credential placeholder anywhere else) and in newly generated tests (the `credential()` helper fails the test on any other page). Tests approved before T13 lack this check until they are planned, generated, validated and approved again (DEC-049 items 4 and 6).
+Actor credentials, secret or public, are typed through their placeholder only on sign-in pages: the entries of the project's optional `signInPages`, or `baseUrl` when it is absent. This holds during exploration (the gateway refuses a credential placeholder anywhere else) and in newly generated tests (the `credential()` helper fails the test on any other page). Tests approved before T13 lack this check until they are planned, generated, validated and approved again (DEC-049 items 4 and 6).
 
 ## 4. Authentication State Files
 
@@ -304,8 +342,8 @@ The platform must not validate or modify user-provided authentication state file
 
 The platform implements:
 
-- Role profile configuration and credential reference validation, including the project prefix rule (DEC-048)
-- Role credentials in `run` and `validate`, in exploration (as placeholders) and in generated tests (DEC-042)
+- Role and actor configuration and credential reference validation, including the project prefix rule (DEC-048)
+- Actor credentials in `run` and `validate`, in exploration (as placeholders) and in generated tests (DEC-042)
 - Sign-in pages (DEC-049, §3.4)
 - `storageStatePath` path validation, and Git ignore rules for authentication state
 

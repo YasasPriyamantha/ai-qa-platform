@@ -91,6 +91,15 @@ describe('Service Desk demo server', () => {
     expect(notifications).toContain(`<li>New job ${number} has been assigned to you.</li>`);
   });
 
+  it('denies customer2 the request of customer1', async () => {
+    const { get, signIn, approveAndAssign } = await startApp();
+    const { number } = await approveAndAssign();
+    const { cookie } = await signIn('customer2', 'cust2-pass-2026');
+    const denied = await get(`/customer/requests/${number}`, cookie);
+    expect(denied.status).toBe(403);
+    expect(await denied.text()).toContain('<h1>Access denied</h1>');
+  });
+
   it('creates no worker notification with the no-worker-notification bug', async () => {
     const { approveAndAssign } = await startApp({ bug: 'no-worker-notification' });
     const { number, notifications } = await approveAndAssign();

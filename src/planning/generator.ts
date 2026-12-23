@@ -123,13 +123,13 @@ export interface GenerateContext {
   readonly config: ResolvedPhase2Config;
   /** Registry requirements by ID; literal values must appear in their text. */
   readonly requirements: Readonly<Record<string, RequirementWithHistory>>;
-  /** Credential values from the root .env; never allowed in a candidate file. */
+  /** Secret credential values from the root .env, without public ones (DEC-051); never allowed in a candidate file. */
   readonly credentialValues: ReadonlyMap<string, string>;
 }
 
 /** Render one scenario, or the reasons it cannot be generated (§2, §3, carry-over b–d). `validate` reuses it (DEC-042 §3.5). */
 export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateContext): { code: string } | { reasons: string[] } {
-  const { baseUrl, allowedDomains, roles = [] } = ctx.config;
+  const { baseUrl, allowedDomains, actors } = ctx.config;
   const reasons: string[] = [];
   const quotes = s.expectedResults.map((e) => normalise(e.quote));
   const covered = new Set<number>();
@@ -143,7 +143,7 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
   const valueExpr = (n: number, value: string): string => {
     const match = PLACEHOLDER.exec(value);
     if (match) {
-      const variable = roles.find((r) => r.roleId === match[1])?.credentials[match[2]];
+      const variable = actors.find((a) => a.actorId === match[1])?.credentials[match[2]];
       if (!variable || !/^[A-Za-z_]\w*$/.test(variable)) reasons.push(`step ${n}: unknown credential ${value}`);
       usesCredential = true;
       return `credential(page, ${str(variable ?? '')}, process.env.${variable})`;

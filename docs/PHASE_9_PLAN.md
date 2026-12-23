@@ -225,6 +225,7 @@ P17 stays, because exit criterion 6 depends on it. The chain from P13 to P17 has
 **Acceptance criteria**
 1. **Config shape.** The config has `roles` (any number, each `roleId` and `name`) and `actors` (any number, each `actorId`, `name`, `roleId`, optional `aliases` and `credentials` with DEC-048 variable names and the secret / not secret marking of DEC-051 item 2).
 2. **Old configs.** An old config with credentials on its roles loads as before, each role becoming one actor with the same ID. The release-demo, saucedemo and the-internet configs are unchanged, and their approved tests still pass.
+   The SauceDemo config moved to the new shape in P4 (same IDs and variables), approved by the user, so its usernames are no longer secret.
 3. **Service Desk.** `project-data/service-desk/project.config.json` has the roles customer, admin, worker and auditor, and the actors customer1, customer2 (from P3), admin1, worker1, worker2 and auditor1 (two actors share "customer" and two share "worker"). The existing variable names don't change. The hand-written tests still pass 3 times in a row.
 4. **Many roles.** A unit test configures 6 roles and 8 actors.
 5. **Every reader of roles switches to actors:**

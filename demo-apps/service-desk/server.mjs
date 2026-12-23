@@ -4,7 +4,8 @@
 // Run:     npm run demo:service-desk    (node demo-apps/service-desk/server.mjs; http://localhost:4320; PORT overrides)
 // Import:  import { createServiceDeskHandler } from './demo-apps/service-desk/server.mjs'   (does not start a server)
 //
-// All data is in memory and starts empty: only the five fixed accounts exist (see README.md next to this file).
+// All data is in memory and starts empty: only the six fixed accounts exist (see README.md next to this file).
+// customer1 and customer2 are two different customers; each sees and is notified about only their own requests.
 // SERVICE_DESK_BUG (or options.bug) turns on ONE deliberate demo bug, for practice only (see README.md).
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
@@ -21,9 +22,10 @@ export const DEMO_BUGS = Object.freeze({
   'wrong-booking-time': 'the customer request page shows the booked time one hour later than booked',
 });
 
-// The five fixed accounts (requirements.md "Accounts and roles"). Local demo passwords only.
+// The six fixed accounts (requirements.md "Accounts and roles"). Local demo passwords only.
 const ACCOUNTS = Object.freeze({
   customer1: { role: 'customer', password: 'cust1-pass-2026' },
+  customer2: { role: 'customer', password: 'cust2-pass-2026' },
   admin1: { role: 'admin', password: 'admin1-pass-2026' },
   worker1: { role: 'worker', password: 'work1-pass-2026' },
   worker2: { role: 'worker', password: 'work2-pass-2026' },

@@ -11,9 +11,14 @@
     { "documentId": "saucedemo-checkout-notes", "sourcePath": "docs/checkout-notes.md", "format": "markdown" }
   ],
   "roles": [
+    { "roleId": "standard_user", "name": "Standard User" },
+    { "roleId": "locked_out_user", "name": "Locked Out User" }
+  ],
+  "actors": [
     {
-      "roleId": "standard_user",
+      "actorId": "standard_user",
       "name": "Standard User",
+      "roleId": "standard_user",
       "credentials": {
         "username": "SAUCEDEMO_STANDARD_USER_USERNAME",
         "password": "SAUCEDEMO_STANDARD_USER_PASSWORD"
@@ -21,8 +26,9 @@
       "storageStatePath": ".auth/standard_user.json"
     },
     {
-      "roleId": "locked_out_user",
+      "actorId": "locked_out_user",
       "name": "Locked Out User",
+      "roleId": "locked_out_user",
       "credentials": {
         "username": "SAUCEDEMO_LOCKED_OUT_USERNAME",
         "password": "SAUCEDEMO_LOCKED_OUT_PASSWORD"

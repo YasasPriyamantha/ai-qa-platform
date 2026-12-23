@@ -7,7 +7,7 @@ books a date and time, and the customer sees the booking. An auditor can read ev
 
 - One file: `server.mjs`. Node.js 22, ES module, no dependencies.
 - Plain server-rendered HTML. Forms post back to their own page. No client-side JavaScript.
-- All data is in memory and starts empty on every start (only the five accounts below exist).
+- All data is in memory and starts empty on every start (only the six accounts below exist).
   Request numbers are `REQ-0001`, `REQ-0002`, ... and are never reused. Stopping the app loses all data and sign-ins.
 - Each sign-in gets its own random, HttpOnly session cookie, so every browser context is fully independent.
 
@@ -45,16 +45,17 @@ These passwords exist only for this local demo. They are deliberately not writte
 | Username  | Role     | Password          | Home page            |
 |-----------|----------|-------------------|----------------------|
 | customer1 | customer | `cust1-pass-2026` | `/customer/requests` |
+| customer2 | customer | `cust2-pass-2026` | `/customer/requests` |
 | admin1    | admin    | `admin1-pass-2026`| `/admin/requests`    |
 | worker1   | worker   | `work1-pass-2026` | `/worker/jobs`       |
 | worker2   | worker   | `work2-pass-2026` | `/worker/jobs`       |
 | auditor1  | auditor  | `aud1-pass-2026`  | `/auditor/requests`  |
 
 The project `project-data/service-desk` reads them from `.env` (see `.env.example`), one pair per account:
-`SERVICE_DESK_CUSTOMER_USERNAME` / `SERVICE_DESK_CUSTOMER_PASSWORD` (customer1), `SERVICE_DESK_ADMIN_USERNAME` /
-`SERVICE_DESK_ADMIN_PASSWORD` (admin1), `SERVICE_DESK_WORKER1_USERNAME` / `SERVICE_DESK_WORKER1_PASSWORD` (worker1),
-`SERVICE_DESK_WORKER2_USERNAME` / `SERVICE_DESK_WORKER2_PASSWORD` (worker2) and `SERVICE_DESK_AUDITOR_USERNAME` /
-`SERVICE_DESK_AUDITOR_PASSWORD` (auditor1).
+`SERVICE_DESK_CUSTOMER_USERNAME` / `SERVICE_DESK_CUSTOMER_PASSWORD` (customer1), `SERVICE_DESK_CUSTOMER2_USERNAME` /
+`SERVICE_DESK_CUSTOMER2_PASSWORD` (customer2), `SERVICE_DESK_ADMIN_USERNAME` / `SERVICE_DESK_ADMIN_PASSWORD` (admin1),
+`SERVICE_DESK_WORKER1_USERNAME` / `SERVICE_DESK_WORKER1_PASSWORD` (worker1), `SERVICE_DESK_WORKER2_USERNAME` /
+`SERVICE_DESK_WORKER2_PASSWORD` (worker2) and `SERVICE_DESK_AUDITOR_USERNAME` / `SERVICE_DESK_AUDITOR_PASSWORD` (auditor1).
 
 ## Demo bugs (practice only)
 

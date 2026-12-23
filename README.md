@@ -122,6 +122,42 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 
 **Commands that need AI** (`explore`, `plan`, `requirements propose`, `ai-check --live`) use the one built adapter, OpenAI Responses, from the first enabled entry in `config/ai-providers.json`. They need, in the root `.env`, `AI_ENABLED=true` and the API key in the variable that entry names in `apiKeyEnvVar` (today `OPENAI_API_KEY`), plus a `config/ai-budget.json` file. The key is read only from `.env`, never from the shell environment, and is sent only to `https://api.openai.com/v1` or to an `https://` address you set in `.env` as `AI_PROVIDER_<ID>_BASE_URL` (DEC-047). Budget limits apply within one command; nothing is recorded between commands. CI never calls an AI provider.
 
+## Roles and actors
+
+A project config lists its `roles` (labels) and its `actors` (accounts). Each actor has one role, and several actors may share a role (DEC-051):
+
+```json
+{
+  "roles": [
+    { "roleId": "customer", "name": "Customer" }
+  ],
+  "actors": [
+    {
+      "actorId": "customer1",
+      "name": "Customer 1",
+      "roleId": "customer",
+      "aliases": ["Alice"],
+      "credentials": { "username": "MYAPP_CUSTOMER1_USERNAME", "password": "MYAPP_CUSTOMER1_PASSWORD" }
+    },
+    {
+      "actorId": "customer2",
+      "name": "Customer 2",
+      "roleId": "customer",
+      "credentials": { "username": "MYAPP_CUSTOMER2_USERNAME", "password": "MYAPP_CUSTOMER2_PASSWORD" },
+      "publicKeys": []
+    }
+  ]
+}
+```
+
+- `credentials` holds environment variable names, never values. Plans and tests use the placeholder `{{credential:<actorId>.<key>}}`.
+- `publicKeys` lists the credential keys whose values are not secret. Without it, `username` is public, so tests may check or select a username shown on screen; everything else is secret. A password, secret or token can never be public.
+- **Set `"publicKeys": []` when usernames are real people's email addresses:** public values may reach the AI provider.
+- `aliases` are other names for the actor.
+- A requirement's `Role:` is a role ID; any actor with that role satisfies it. `requirements import` warns when no role has that ID.
+
+A config without `actors`, whose roles hold the `credentials`, still works: each role is one actor with the same ID, and all of its credentials are secret. Details: [`docs/AUTHENTICATION_AND_CREDENTIALS.md`](docs/AUTHENTICATION_AND_CREDENTIALS.md) §3.
+
 ## Validating and approving tests
 
 AI-planned tests reach CI in five steps (DEC-042, `docs/PHASE_6_PLAN.md`):
@@ -157,13 +193,15 @@ The workflow uses the same GitHub Actions secrets as CI: `RELEASE_DEMO_USERNAME`
 
 ## Multi-actor demo (Service Desk)
 
-`demo-apps/service-desk/` is a small local website with four roles and five accounts (customer1, admin1, worker1, worker2, auditor1). The project `project-data/service-desk` runs hand-written tests against it in which each actor signs in in its own browser context and the request number is carried from one actor to the next (journeys J01 and J02 and the access rules). They are not AI-generated and not in CI yet.
+`demo-apps/service-desk/` is a small local website with four roles and six accounts (customer1, customer2, admin1, worker1, worker2, auditor1). The project `project-data/service-desk` runs hand-written tests against it in which each actor signs in in its own browser context and the request number is carried from one actor to the next (journeys J01 and J02 and the access rules). They are not AI-generated and not in CI yet.
 
 1. **Start the app** in its own terminal: `npm run demo:service-desk` (or `node demo-apps/service-desk/server.mjs`). It prints `Service Desk listening on http://localhost:4320`, keeps its data in memory and starts empty each time.
-2. **Add ten lines to `.env`**, one username and one password per account, with the values from the "Demo accounts" table in [`demo-apps/service-desk/README.md`](demo-apps/service-desk/README.md):
+2. **Add twelve lines to `.env`**, one username and one password per account, with the values from the "Demo accounts" table in [`demo-apps/service-desk/README.md`](demo-apps/service-desk/README.md):
    ```
    SERVICE_DESK_CUSTOMER_USERNAME=…
    SERVICE_DESK_CUSTOMER_PASSWORD=…
+   SERVICE_DESK_CUSTOMER2_USERNAME=…
+   SERVICE_DESK_CUSTOMER2_PASSWORD=…
    SERVICE_DESK_ADMIN_USERNAME=…
    SERVICE_DESK_ADMIN_PASSWORD=…
    SERVICE_DESK_WORKER1_USERNAME=…

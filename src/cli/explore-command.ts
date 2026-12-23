@@ -14,7 +14,7 @@
 import { join, resolve } from 'node:path';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { constants, tmpdir } from 'node:os';
-import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
+import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
 import { validateBaseUrl } from '../projects/loader.js';
 import { signInPagesOf } from '../projects/sign-in-pages.js';
 import { getEnvSecret } from '../provider-secrets/index.js';
@@ -86,15 +86,18 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
   const { secretContext, provider, budget } = ai.setup;
   const { envFile } = secretContext;
 
-  // Role credential values from the parsed root .env (never process.env); the model only sees placeholders (DEC-041 §7).
+  // Actor credential values from the parsed root .env (never process.env); the model only sees placeholders (DEC-041 §7).
+  // Public values are typed the same way but not scrubbed from what the model reads (DEC-051 item 2).
   const credentials: Record<string, Record<string, string>> = {};
+  const publicCredentials: Record<string, Record<string, string>> = {};
   const credentialPlaceholders: string[] = [];
-  for (const role of config.roles ?? []) {
-    for (const [key, variable] of Object.entries(role.credentials)) {
+  const secret = secretVariables(config.actors);
+  for (const actor of config.actors) {
+    for (const [key, variable] of Object.entries(actor.credentials)) {
       const value = envFile.success ? getEnvSecret(envFile.values, variable) : undefined;
       if (value === undefined) continue;
-      (credentials[role.roleId] ??= {})[key] = value;
-      credentialPlaceholders.push(`{{credential:${role.roleId}.${key}}}`);
+      ((secret.has(variable) ? credentials : publicCredentials)[actor.actorId] ??= {})[key] = value;
+      credentialPlaceholders.push(`{{credential:${actor.actorId}.${key}}}`);
     }
   }
   const mode = config.exploration?.mode ?? 'read-only';
@@ -150,6 +153,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
         callTimeoutMs: CALL_TIMEOUT_MS,
         mode,
         credentials,
+        publicCredentials,
         signInPages,
       });
     } catch (err) {

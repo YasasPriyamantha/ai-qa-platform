@@ -8,7 +8,7 @@
  */
 
 import { resolve } from 'node:path';
-import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
+import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
 import { loadRequirementRegistry } from '../requirements/index.js';
 import { credentialForms } from '../provider-secrets/credential-forms.js';
 import { runPlaywrightTests, checkTargetReachable } from '../test-execution/index.js';
@@ -58,7 +58,7 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
   const final = set.scenarios.filter((s) => options.scenarioIds?.includes(s.scenarioId) && (s.status === 'approved' || s.status === 'rejected' || s.status === 'retired'));
   if (final.length > 0) return refuse(`already decided (approved, rejected and retired scenarios are final): ${final.map((s) => `${s.scenarioId} (${s.status})`).join(', ')}`);
 
-  const credentials = roleCredentialEnv(config.roles, options.rootDir ?? PLATFORM_ROOT);
+  const credentials = roleCredentialEnv(config.actors, options.rootDir ?? PLATFORM_ROOT);
   const ctx = { config, requirements, credentialValues: new Map<string, string>() };
   const now = new Date().toISOString();
   const results = new Map<string, ScenarioValidation>();
@@ -83,8 +83,9 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
     runnable.clear();
   }
 
-  // Credential values, in any escaped or encoded form, never reach the record or the console, even inside an error message.
-  const forms = credentialForms(Object.values(credentials));
+  // Secret credential values, in any escaped or encoded form, never reach the record or the console, even inside an error message.
+  const secret = secretVariables(config.actors);
+  const forms = credentialForms(Object.entries(credentials).filter(([variable]) => secret.has(variable)).map(([, value]) => value));
   const redact = (text: string | null) => (text === null ? text : forms.reduce((t, form) => t.split(form).join('***'), text));
 
   // Three separate executions, one Playwright process each for all runnable candidates (§3.4).

@@ -37,7 +37,7 @@ export function executeRequirementsCommand(options: RequirementsOptions): number
     return EXIT_FAILURE;
   }
   return options.action === 'import'
-    ? importDocument(config.projectId, config.projectWorkspace, config.documents ?? [], options.documentId ?? '')
+    ? importDocument(config.projectId, config.projectWorkspace, config.documents ?? [], options.documentId ?? '', (config.roles ?? []).map((r) => r.roleId))
     : listRequirements(config.projectWorkspace);
 }
 
@@ -45,7 +45,8 @@ function importDocument(
   projectId: string,
   workspace: string,
   documents: ReadonlyArray<{ documentId: string; sourcePath: string }>,
-  documentId: string
+  documentId: string,
+  roleIds: readonly string[]
 ): number {
   const declared = documents.find((d) => d.documentId === documentId);
   if (!declared) {
@@ -92,6 +93,14 @@ function importDocument(
   for (const s of plan.sourceUpdated) line('source updated', s.requirementId);
   for (const r of plan.unchangedRequirements) line('unchanged', r.requirementId);
   for (const m of plan.missingIds) line('missing from document', m.requirementId);
+  // A Role: that no actor can have is reported, not refused (D2d, DEC-051 item 1).
+  const imported = [...plan.newRequirements, ...plan.updatedRequirements.map((u) => u.incoming), ...plan.sourceUpdated, ...plan.unchangedRequirements];
+  for (const { requirementId } of imported) {
+    const { role, status } = stored[requirementId];
+    if (role && status !== 'retired' && !roleIds.includes(role)) {
+      console.log(`    Warning: ${requirementId} has Role: ${role}, which is not a configured role (configured: ${roleIds.join(', ') || 'none'})`);
+    }
+  }
   console.log('');
   return EXIT_SUCCESS;
 }

@@ -1140,7 +1140,7 @@ Tasks:
 **Phase 9 demo milestone: Demo task 1 (2026-12-20):** multi-actor tests on the Service Desk demo website, for the demo on 2026-12-22. The website (`demo-apps/service-desk/`, built independently from the documents, `npm run demo:service-desk`, http://localhost:4320) and its documents (`project-data/service-desk/docs/`, SD-001 to SD-025, journeys J01 and J02) are copied in unchanged. The new project `service-desk` has five roles, one per account, with DEC-048 variable names (`SERVICE_DESK_*` in `.env.example`). Three hand-written test files in `project-data/service-desk/tests/approved/` (J01 approved and booked, J02 rejected, access rules) sign in each actor in its own browser context, carry the request number from one actor to the next and check only rows and items that hold that number. They are a deliberate exception to "Only `approve` writes to `tests/approved/`" (AGENTS.md): hand-written for this demo and to be replaced by generated tests in Phase 9 task P7. When a test fails, `run` prints a "Failed tests:" list with the step it failed at (the failing `test.step` and its failing nested steps, joined with ›), `run --release` records it in the release record (optional `failedStep`), and `release report` appends it to its `REGRESSION:` lines in the console and in the report file. Each of the three demo bug switches makes `run` fail at a step of the actor it affects. Release `v1` of the project (one clean run, report PASS) is kept in `project-data/service-desk/releases/`. Unit tests went from 1,852 to 1,863.
 
 **Known limitations (Demo task 1):**
-- worker1 and worker2 are separate roles (`worker1`, `worker2`) only because a config role holds one account today; DEC-051 (Phase 9) separates actors from roles.
+- worker1 and worker2 are separate roles (`worker1`, `worker2`) only because a config role holds one account today; DEC-051 (Phase 9) separates actors from roles. (fixed in P4)
 - The hand-written tests have no DEC-049 browser guard (the app is on localhost only).
 - The Service Desk project is not in CI yet; it joins in Phase 9 task P8.
 - The hand-written tests have no plan or scenario, so `release create` and `release report` list SD-001 to SD-025 under "Needs tests", and a missing test file is found only against the baseline run (T18).
@@ -1152,6 +1152,13 @@ Tasks:
 - `countRunRequest` counts unknown input usage as zero, which under-counts a request that was actually sent and goes against the rule in `src/model-providers/usage.ts` ("never replace unknown values with zero"); a safer rule is the pre-flight input estimate. Fix LATER.
 
 **Phase 9 task P1 (2026-12-23):** the final Phase 9 plan (`docs/PHASE_9_PLAN.md`) and DEC-051 are recorded, with an "Amended in part by DEC-051" line in each decision it amends. The stale lines in AGENTS.md, README.md, `ARCHITECTURE.md` and this document are fixed: Phase 9 is current, Phase 10 is the handover phase and Phase 11 the local UI (DEC-051 item 16), and the green CI runs are recorded as confirmed.
+
+**Phase 9 task P4 (2026-12-24):** actors and roles in the config (DEC-051 items 1 and 2, D2d). A config lists any number of `roles` (labels) and `actors` (accounts, each with one role, optional `aliases`, `credentials`, optional `publicKeys` and `storageStatePath`). After loading, every reader uses one list, `config.actors`; an old-shape config, whose roles hold the credentials, gets one actor per role with the same ID, and all of its credentials stay secret. A config that mixes both shapes is refused. Placeholders are `{{credential:<actorId>.<key>}}`. With `actors`, `username` is public by default: `generate` no longer refuses it, the exploration gateway types it without scrubbing it, and `validate` does not redact it; `publicKeys: []` keeps it secret, and a password, secret or token can never be public. The planner is told each actor's ID, role, aliases and placeholder names, and accepts a sign-in by any actor with the requirement's role. `run` and `run --release` name the actor of a missing variable. `requirements import` warns about a `Role:` that is not a configured role. Service Desk has four roles and six actors, with the new account customer2 in the demo app. The SauceDemo config moved to the new shape too, with the same IDs, variables and `storageStatePath`, approved by the user: its role ID `standard_user` is spelled like the username, so `generate` refused every SauceDemo sign-in scenario while usernames were secret, and DEC-051 item 2 makes them public only in the new shape. The release-demo and the-internet configs are unchanged. Unit tests went from 1,883 to 1,923.
+
+**Known limitations (P4):**
+- The Service Desk registry still holds the requirements of the five-account document; it is refreshed in P10 (DEC-051 item 15).
+- `createProject` (`src/projects/service.ts`) still writes only old-shape configs.
+- The planner and the explorer are not told the actors' public values yet (P5 and P13).
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
@@ -1174,7 +1181,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P3, the independent test material, made outside the coding agent; then P4, actors and roles in the config.
+1. Phase 9 (`docs/PHASE_9_PLAN.md`): P5, multi-actor scenarios: the core.
 
 ## References
 
