@@ -590,6 +590,8 @@ The `playwright.config.ts` remains on the Phase 1 loader (`loadPlaywrightConfig(
 
 **Status:** Accepted
 
+**Amended in part by DEC-051** (actor IDs follow the role ID rules).
+
 **Decision:** Role IDs use the pattern `^[a-z_][a-z0-9_-]*$` with a maximum length of 64 characters.
 
 **Format specification:**
@@ -1134,6 +1136,8 @@ Diagnostics never contain:
 
 **Amended in part by DEC-049** (§6–7: element targets, and credentials only on sign-in pages).
 
+**Amended in part by DEC-051** (§1: screen text and journey text count as requirement text for quotes and values; §2: the action and check set; §3: row targets; §7: actor placeholders and non-secret values).
+
 **Date:** 2026-11-26
 
 **Context:** Phase 5 turns requirements and Phase 4 observations into candidate test scenarios and files. The main risks are invented expected behaviour, unstable locators, leaked credentials and unreviewable model-written code. These decisions are fixed for the phase (`docs/PHASE_5_PLAN.md` §3) so that Tasks Q1–Q6 and Phases 6–7 stay compatible.
@@ -1161,6 +1165,8 @@ Diagnostics never contain:
 **Status:** Accepted
 
 **Corrected in part by DEC-044:** §3.2: the HTML report of every run, not only the traces of failed tests, contains typed credential values, so CI uploads only `results.json` and logs, and HTML reports and traces stay local (audit A finding 4).
+
+**Amended in part by DEC-051** (§2 and §9: role credentials become actor credentials, in runs and in CI).
 
 **Date:** 2026-11-27
 
@@ -1192,6 +1198,8 @@ Diagnostics never contain:
 ## DEC-043 — Release Records, Deterministic Comparison and Regression Reports (Phase 7)
 
 **Status:** Accepted
+
+**Amended in part by DEC-051** (§1: optional journey versions in release records).
 
 **Date:** 2026-11-28
 
@@ -1255,6 +1263,8 @@ Diagnostics never contain:
 ## DEC-045 — Phase 7.5 Closed; Part B Merged into Phase 8; UI Last
 
 **Status:** Accepted
+
+**Amended in part by DEC-051** (item 3: the phase order).
 
 **Date:** 2026-12-11
 
@@ -1347,6 +1357,8 @@ Diagnostics never contain:
 
 **Status:** Accepted
 
+**Amended in part by DEC-051** (§7: non-secret values).
+
 **Date:** 2026-12-15 (design approved by the user on 2026-12-15, Task T12)
 
 **Context:** Audits A5 and A8, audit D recommendation 2, and the S2, S3 and S5b limitations. Before this decision, content from another host reached the model through iframes behind a redirect, the open-tabs list, dialog messages and download names. The model could also target any element with a CSS selector, including inside an off-site iframe. Credential placeholders were filled into any field on any allowed page, and generated tests could follow a link or a redirect to another host and keep running there. Tests on 2026-12-15 showed that the MCP snapshot does not show an iframe's address, that reference prefixes do not mark frames, that `--allowed-origins` does not cover redirects or WebSockets, and that a route guard inside a test does not see redirects while a request listener does.
@@ -1396,3 +1408,145 @@ Diagnostics never contain:
 - A run recorded locally after a CI run started makes that CI run's import refused; start a new Release run.
 - The workflow starts Release Demo V2 for `release-demo`; it must be updated when a new demo version is added.
 - Old run records have no CI address; that stays valid.
+
+## DEC-051 — Actors, Journeys and the Client's Document Format (Phase 9)
+
+**Status:** Accepted
+
+**Date:** 2026-12-23 (design approved by the user on 2026-12-23, Phase 9 task P0)
+
+**Context:** Phase 9 (`docs/PHASE_9_PLAN.md`) makes the platform write, validate and run tests where several people act in turn, each signed in with their own account. It also teaches the platform to read the client's own documents: screen requirements with author-assigned criterion IDs, and user journeys whose steps name an actor and cite those IDs.
+
+Demo task 1 (2026-12-20) did this by hand on the Service Desk demo website. The demo of 2026-12-22 showed three gaps in today's code:
+- **A role holds one account,** so `worker1` and `worker2` had to be two roles.
+- **Usernames are treated as secrets.** `generate` refuses every credential value, usernames included, and the exploration gateway and `validate` hide them all (`generate-command.ts`, `generator.ts` `forbiddenPatterns`, `tool-gateway.ts`, `validate-command.ts`). Apps show usernames on screen, and when a role ID is spelled like its username (SauceDemo's `standard_user`), every sign-in scenario is refused.
+- **Values must already be in the requirement text.** Typed and checked values must appear in the text of the scenario's requirements, so form data that only a journey states can't be used, and a run's own data can't be told apart from older data.
+
+**Decision:**
+
+1. **Roles and actors.**
+   - **The two lists.** A project config has `roles` (any number of labels: `roleId`, `name`) and `actors` (any number).
+   - **An actor** is one account: `actorId`, `name`, one `roleId`, optional `aliases` (names journeys use for it), `credentials` (key → DEC-048 variable name), an optional `publicKeys` list (DEC-051 item 2) and an optional `storageStatePath`. Two actors may share a role.
+   - **ID rules.**
+     - Actor IDs follow the DEC-033 ID rules and are unique, ignoring case.
+     - Each alias names exactly one actor.
+     - The DEC-032, DEC-035 and DEC-048 checks apply to actor credentials.
+   - **Placeholders** become `{{credential:<actorId>.<key>}}`.
+   - **What the planner and agents are told:** each actor's ID, role, aliases, placeholder names and non-secret values, never secret values.
+   - **Browser contexts and agents.** In a test, each actor gets one browser context. From P14, each actor in a journey gets one AI agent. `signInPages` stays project-wide (DEC-049 §4).
+   - **Old configs still load.** A config whose roles carry `credentials` (the old shape) still loads: each such role becomes one actor with the same ID, keeping its credentials and `storageStatePath`. So existing placeholders, configs and approved tests don't change. A config that has both credentials on roles and an `actors` list is refused.
+   - **The requirement's role.** A requirement's `Role:` is satisfied by any actor with that role. It is reported at import when no role has that ID.
+2. **Credentials: secret and not secret.**
+   - **Secret by default.** Every credential key is secret unless the actor lists it in `publicKeys`.
+   - **Usernames.** With the new `actors` shape, `username` is in `publicKeys` by default. An old-shape config keeps every key secret, as today.
+   - **Passwords** can never be public.
+   - **Where a non-secret value may appear:** as plain text in requirements, plans, test code, evidence and AI prompts.
+     - **To sign in,** it is typed only through its placeholder, on a sign-in page, in its own actor's context.
+     - **Anywhere else** it is an ordinary value from the requirement text: it may be typed, selected or checked as plain text, for example choosing `worker1` from a list.
+   - **When a project should keep usernames secret:** when they are real people's email addresses, because non-secret values reach the AI provider.
+   - **Secret values** stay hidden and refused everywhere, as today.
+   - **Each actor's own placeholders only.** Each actor's session, and each actor's agent, is offered only that actor's placeholders. A test shows actor A's placeholder refused in actor B's session, both during exploration and in generated tests.
+3. **The journey format** is the client's style, written here in general terms. There is no second journey format.
+   - **A journey** has an ID, a title, its actors, preconditions, numbered steps, an optional overall expected outcome, and alternative paths with their own IDs.
+   - **A step** reads "action → expected result [cited IDs]". The expected result and the cited IDs may be missing.
+   - **Each step's actor.** A step names its actor ("As <actor>, …") or takes the previous step's actor. In a one-actor journey that is the only actor.
+   - **Reported as problems:**
+     - a first step in a several-actor journey that names no actor;
+     - a step that names two actors;
+     - a journey whose steps are not a numbered list (for example a table).
+   - **Matching actors.** Actor names are matched against actors and their aliases.
+   - **The overall outcome** and the alternative paths are kept, with their cited IDs. The planner may plan an alternative path as its own scenario.
+4. **A client criterion as a requirement record.**
+   - **Criterion IDs.** A criterion ID (`PREFIX-NUMBER`) counts only where a criterion is defined, at the start of an acceptance-criterion item. In journeys, only IDs inside the brackets count as cited. Other `PREFIX-NUMBER` text, such as a record number, is ignored. Criterion IDs are required: a criterion without an ID is reported, and no ID is invented.
+   - **The criterion sentence** is the requirement's expected result.
+   - **Screen text.** The text of its screen section (what is on the screen, its controls and rules) is stored once per screen and linked from each criterion. Text outside any screen section is stored the same way, as a document-level section. Editing it raises that section's version, not every criterion's.
+   - **What screen text counts for.** It counts as requirement text for quotes and typed values. It is not a case the planner must cover.
+   - **Release comparison.** A scenario records the versions of the screen sections it used, and `release create` lists the tests affected by a changed section, as it does for changed requirements.
+   - **Typographic characters.** Curly quotes and dashes are compared as their plain forms:
+     - at import, by P10;
+     - in generated checks, by P6.
+
+     Text without them renders exactly as before. An ellipsis that marks left-out words is not matched, so quotes come from the full text.
+5. **Journey text as requirement text.**
+   - **Typed values and checks.** For a scenario planned from a journey, the journey's step text counts as requirement text for typed values and checks.
+   - **Tracing.** A quote taken from a journey step is recorded against that step's cited criterion IDs, so every failure still traces to a requirement.
+   - **Before P11.** Until journeys can be imported, the scenarios of P7 type only values from the requirement text, the run marker or saved values.
+6. **New scenario fields.** They are all optional in stored plan files, which keep their schema version. In the planner's output schema they are nullable (DEC-037 strict mode). They are:
+   - `actors`, and an `actor` on each step. The old one-role field stays for one-actor scenarios, and is empty when `actors` is set;
+   - `journey`: journey ID, path ID and journey content version, for a scenario planned from a journey;
+   - `save`: read a value from the screen and store it under a name. The pattern is a template taken from the requirement text with one named slot (for example "Request `<number>` has been submitted."). The platform builds the matching rule from it; a pattern written by the AI is not accepted. The document's own placeholder style is used;
+   - saved values (`{{saved:<name>}}`) and the run marker (`{{run}}`), in typed text, addresses, expected text and row targets. A placeholder in requirement text matches a saved value of the same name. A typed or checked value passes the text check when, without its markers and saved values, it is requirement text;
+   - **the run marker** is a project-set label (default `qa-run`) plus a unique part. The unique part is the same for every actor in one test run, and new for each run and each validation run;
+   - acting on the row or list item that contains a saved value or the run marker;
+   - record IDs inside addresses (`goto /requests/{{saved:number}}`), with address checks that compare the path only;
+   - the browser Back button;
+   - a longer time limit for a multi-actor test: 30 seconds per actor, plus 10 seconds for each wait (item 9), and at least 60 seconds.
+7. **Locators seen by the right actor.**
+   - **From P13, each exploration record names its one actor.** The record gets a new version, and the older version is still read.
+   - **A step's locator** must have been observed in an exploration by that step's actor.
+   - **Older records,** with no actor, count as seen by every actor until they are replaced. That is how P5 and P7 work before P13.
+   - **Rows and list items.** A row or list item is located through the observed element inside it, plus the saved value or marker it contains.
+8. **New actions and checks:**
+   - **actions:** the Back button and `save` (item 6);
+   - **checks:**
+     - hidden, disabled and field value;
+     - count: an exact count only of rows that carry this run's marker or a saved value, and "at most N" anywhere;
+     - items in a stated order.
+9. **Waiting for another actor's change.** A check after another actor's step may open the current address again, as a plain page load, not a reload that could re-send a form. It repeats every second, for up to 10 seconds. This is a cut candidate.
+10. **The app is the only channel between actors.**
+    - **Picking a record.** A saved value may pick the right record among many.
+    - **Addresses.** An actor uses a saved value in an address only after that actor has seen the value on its own screen, except to check that access is denied.
+    - **No acting for someone else.** A saved value never lets one actor act for another.
+11. **Notifications** are checked in each actor's own screens, separately from the status.
+12. **Test data without a reset.** There is no reset or seed command in Phase 9: the client's app can't be reset, and even after a reset, tests that run in parallel would get different record numbers.
+    - **Checked by code:** a number in expected text must come from a saved value, the marker, or a value typed earlier in the same scenario.
+    - **Checked by people:** the planner's instructions forbid checks that are true only on fresh data, such as an empty-list text or a fixed count. The person reviewing a test before approval checks for them too.
+    - **Marked data:** data a test creates carries the run marker.
+13. **The inherited "Check" items** from the Phase 8 close review:
+    - **built:**
+      - D2a and D3b (P4, P6), D3a (P6), D5 path-only checks (P6);
+      - D2c, marker half (P5);
+      - D14a (P5), D23 (P6), D2d (P4), D14b (P14);
+      - D13b, typographic part (P6, P10);
+    - **accepted:**
+      - D2c, credential half: credentials are typed whole, only on sign-in pages (DEC-049);
+      - D5, query order and trailing slashes: path-only checks cover the record-ID case;
+      - D13a: the client's documents are in English;
+      - D1b, D18b and D20: the client's documents need none of them;
+      - D10: the client's documents describe confirmations on the page itself. This is an assumption, checked in P18;
+    - **moved to Phase 10:** D11 (upload), D22 (hover and similar), and the language and time-zone part of D13b.
+14. **Journeys at release time.** Journeys are stored with a content version. Release records hold journey versions as an optional field, so old records stay valid. `release create` lists a changed journey as information, not as a gate. This is a cut candidate.
+15. **The Service Desk documents.** In P10 the client-format Service Desk documents replace the current ones in `project-data/service-desk`, keeping the SD-001 to SD-025 IDs, so its registry and release history carry on.
+16. **The phase order:**
+    - **Phase 10, handover:**
+      - a plain-language QA report;
+      - packaging for a company's own pipeline;
+      - the client features Service Desk can't prove: file upload and download, printing, another language, tablet sizes, hover, map pins, sums of several numbers, a person invited during a journey, two sessions of one account, and a result that says the prepared data a journey needs is missing;
+      - a reset command;
+      - the Anthropic adapter (DEC-045 item 4).
+    - **Phase 11:** the local UI and its application-service layer (DEC-045's Phase 10, including group K and T18's C2, C5, C7–C9 and A16), and free exploration by AI agents.
+17. **Also decided for Phase 9:**
+    - **Manual steps.** Steps that act on an email or SMS, or that make the app send one, are never automated. The planner leaves them out and lists them as manual.
+    - **The format description** of the client's documents is written by independent helpers, not by the coding agent, which never sees the client's documents.
+    - **The Internet's approved tests** stay out of CI: a public site would add secrets and flaky runs for a demo project.
+
+**Amends:**
+- **DEC-033:** actor IDs follow the role ID rules.
+- **DEC-041:**
+  - §1: screen text and journey text count as requirement text for quotes and values;
+  - §2: the action and check set;
+  - §3: row targets;
+  - §7: actor placeholders and non-secret values.
+- **DEC-042 §2 and §9:** role credentials become actor credentials, in runs and in CI.
+- **DEC-043 §1:** optional journey versions in release records.
+- **DEC-045 item 3:** the phase order.
+- **DEC-049 §7:** non-secret values.
+
+**Consequences:**
+
+- **Nothing existing breaks.** Existing projects, plans and approved tests keep working unchanged. A project gains actors by listing them, and old role configs keep loading.
+- **Usernames.** Tests may check or choose usernames shown on screen, and a role may be named like its username.
+- **Signing in once.** Multi-actor tests sign each actor in once and keep its browser until the test ends. That is new behaviour: the Demo task 1 tests sign in again for every step.
+- **Test data in documents.** Typed data must come from requirement or journey text, the run marker or saved values, so documents that need specific test data must state it.
+- **Growing data.** Data grows with every run. Checks scoped to the run's own records keep tests stable without a reset.
+- **Client data stays local.** The client's documents and project stay local (DEC-044). Only the synthetic Service Desk material is committed.

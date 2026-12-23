@@ -4,7 +4,7 @@ An AI-powered QA automation platform for browser-based web applications. Combine
 
 ## Current Status
 
-**Phase 8, stabilise and complete the platform**: complete (2026-12-19); see [`docs/PHASE_8_PLAN.md`](docs/PHASE_8_PLAN.md). Phase 9 (client features) and Phase 10 (local UI) follow (DEC-045). Phases 1–7 are complete; Phase 7.5 closed after S7 (2026-12-11).
+**Phase 9, client features**: in progress; see [`docs/PHASE_9_PLAN.md`](docs/PHASE_9_PLAN.md). Phase 10 (handover) and Phase 11 (local UI) follow (DEC-051). Phases 1–8 are complete (Phase 8 on 2026-12-19); Phase 7.5 closed after S7 (2026-12-11).
 
 - Works today, through the CLI: requirement import, AI exploration and planning, template-based candidate tests, three-run validation, human approval, runs of the approved tests with trustworthy pass/fail reporting, and release records with regression reports (see [Commands](#commands)).
 - Detailed progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
@@ -22,6 +22,7 @@ Complete project specifications and architecture are maintained in the `docs/` d
 - **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** — System design and component responsibilities
 - **[IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)** — Phased task breakdown with acceptance criteria
 - **[DECISIONS.md](docs/DECISIONS.md)** — Architecture and implementation decision record
+- **[PHASE_9_PLAN.md](docs/PHASE_9_PLAN.md)** — Phase 9 plan (current)
 - **[PHASE_8_PLAN.md](docs/PHASE_8_PLAN.md)** — Phase 8 plan (complete)
 - **[PHASE_7_PLAN.md](docs/PHASE_7_PLAN.md)** — Phase 7 task list (complete)
 - **[PHASE_7_5_PLAN.md](docs/PHASE_7_5_PLAN.md)** — Phase 7.5 stabilisation plan (closed after S7)
@@ -36,7 +37,7 @@ Complete project specifications and architecture are maintained in the `docs/` d
 - **Runtime:** Node.js 22.11+
 - **Browser automation:** Playwright Test
 - **Platform tests:** Vitest
-- **Initial interface:** CLI (local web UI in Phase 10)
+- **Initial interface:** CLI (local web UI in Phase 11)
 - **AI strategy:** one hosted provider API today, OpenAI (Responses API), chosen in `config/ai-providers.json`. More providers are the target design (an Anthropic adapter after Phase 9, DEC-045). The platform remains local-first for CLI, files, and tests
 
 ## Development
@@ -195,7 +196,7 @@ ai-qa-platform/
 │   ├── integration/  # Platform integration tests
 │   └── fixtures/     # Runner test fixtures
 ├── config/           # AI provider and budget files (ai-providers.json, ai-budget.json)
-├── demo-apps/        # The local Release Demo app
+├── demo-apps/        # The local demo apps: the Release Demo and Service Desk
 ├── project-data/     # Target application projects
 ├── dist/             # Compiled output (excluded from Git)
 └── docs/             # Project documentation

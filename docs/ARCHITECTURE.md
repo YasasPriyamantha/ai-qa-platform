@@ -6,7 +6,7 @@
 **Initial interface:** CLI; local web UI later  
 **Initial target application:** SauceDemo, followed by at least one different demo web application
 
-**Built today:** a CLI only. All records are JSON and Markdown files in the project folder and in Git; there is no database. One AI adapter (OpenAI Responses). The pipeline commands (§3.1) import requirements, explore, plan, generate, validate, approve, run and manage releases; release records live in Git. The local UI and the application-service layer come in Phase 10 (DEC-045). Sections on parts that are not built say so.
+**Built today:** a CLI only. All records are JSON and Markdown files in the project folder and in Git; there is no database. One AI adapter (OpenAI Responses). The pipeline commands (§3.1) import requirements, explore, plan, generate, validate, approve, run and manage releases; release records live in Git. The local UI and the application-service layer come in Phase 11 (DEC-051). Sections on parts that are not built say so.
 
 ---
 
@@ -50,7 +50,7 @@ flowchart TD
     ORCH --> DB
 ```
 
-The diagram shows logical responsibilities, not separate deployable services. The initial implementation is local-first and driven manually through the CLI. Not built yet: the Application Services layer (Phase 10, DEC-045) and the orchestrator (§3.5); today the CLI handlers call the modules directly. Later, a local web UI will call the same application services.
+The diagram shows logical responsibilities, not separate deployable services. The initial implementation is local-first and driven manually through the CLI. Not built yet: the Application Services layer (Phase 11, DEC-051) and the orchestrator (§3.5); today the CLI handlers call the modules directly. Later, a local web UI will call the same application services.
 
 ## 3. Core components
 
@@ -60,7 +60,7 @@ Responsibilities:
 
 - Parse commands and validate arguments.
 - Select a project and, when applicable, a release.
-- Invoke the platform modules rather than implement business logic in CLI handlers (the application-service layer is Phase 10, DEC-045).
+- Invoke the platform modules rather than implement business logic in CLI handlers (the application-service layer is Phase 11, DEC-051).
 - Display progress and final status.
 - Return a non-zero process exit code when configuration, execution, verification, or required report collection fails.
 
@@ -393,7 +393,7 @@ Authentication configuration is introduced in Phase 2. Role credentials reach Pl
 
 ### 3.15 Later web UI and API
 
-Not built yet: Phase 10 (DEC-045), together with the application-service layer.
+Not built yet: Phase 11 (DEC-051), together with the application-service layer.
 
 After the CLI workflow is reliable, add a local web UI. A TypeScript React front end with a small Node.js API layer is a possible direction; final tooling choices can wait until the UI phase.
 

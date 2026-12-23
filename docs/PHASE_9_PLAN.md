@@ -1,6 +1,6 @@
 # Phase 9 Plan: Client features (multi-actor journeys and the client's document format)
 
-**Status:** Not started. Demo task 1 (commit `a830a99`, 2026-12-20) was done first, for the demo on 2026-12-22.
+**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (this plan and DEC-051 recorded).
 **Follows:** `docs/PHASE_8_PLAN.md` (Phase 8 done, 2026-12-19) and the Phase 9 proposal agreed with the user on 2026-12-20.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Client data:** the client's documents and project never enter this repository, CI, a coding-agent prompt or test evidence (DEC-044). This plan describes their format only in general terms.
@@ -34,7 +34,7 @@ The release gate stays a fixed, repeatable test. AI agents explore and plan; the
 - **No reset or seed command in Phase 9** (agreed 2026-12-20). The client's app can't be reset, and even after a reset, tests that run in parallel would get different record numbers. Instead, record numbers, counts and empty-list texts are checked only through saved values or the run marker (DEC-051 item 12). A reset command can come in Phase 10 to keep test data small.
 - **New behaviour:** an actor's browser context is kept for the whole test. The Demo task 1 tests open a new context and sign in again for every step; the generated tests sign in once per actor.
 - **Client needs that Service Desk can't prove move to Phase 10** (see "Not in Phase 9").
-- **Extra cut candidates** that are off the critical path were added to decision 6's cut order.
+- **Extra cut candidates** that are off the critical path were added to the cut order in section 2.
 
 ## 2. Tasks
 
@@ -89,11 +89,11 @@ Prompts are written when we reach each task, because earlier results change them
 P17 stays, because exit criterion 6 depends on it. The chain from P13 to P17 has no slack, so a cut should be decided by 2027-01-03 at the latest.
 
 **Not in Phase 9, on purpose** (P0 records each with a reason):
-- **Client needs that Service Desk can't prove:** file upload (D11); file downloads; printing; another language (D13b); tablet window sizes; hover (D22); map pins; sums of several numbers; a person invited during the journey who then signs in; two sessions of one account; and a result that says the prepared data needed for a journey is missing. You want them later, not for the demo (2026-12-20), so they are planned for Phase 10.
+- **Client needs that Service Desk can't prove:** file upload (D11); file downloads; printing; another language (D13b); tablet window sizes; hover (D22); map pins; sums of several numbers; a person invited during the journey who then signs in; two sessions of one account; and a result that says the prepared data needed for a journey is missing. The user wants them later (2026-12-20), so they are planned for Phase 10, the handover phase.
   - About 7 of the client's 19 journeys need one of these.
   - Most of the others need checks that Phase 9 adds: items in a stated order, "at most N", and a number that matches another number on screen.
 - **Steps that act on an email or SMS, or that make the app send one** (for example an invitation or emailing a report): never automated, because real messages could reach real people. Such steps are marked manual.
-- **Free exploration by AI agents:** Phase 10. The UI moves to Phase 11 (DEC-045 amended in DEC-051).
+- **Free exploration by AI agents:** Phase 11, with the UI. Phase 10 is the handover phase (DEC-051 item 16).
 - **The Internet's tests in CI:** accepted. It is a public site, so CI would need extra secrets and would get flaky runs, for a demo project.
 
 ---
@@ -154,9 +154,9 @@ P17 stays, because exit criterion 6 depends on it. The chain from P13 to P17 has
     - `release create` lists a changed journey as information, not as a gate. This is a cut candidate.
 15. **Where the client-format Service Desk documents live:** recommended: they replace the current ones in `project-data/service-desk`, keeping the SD-001 to SD-025 IDs, so the registry and the release history carry on.
 16. **The phase order:**
-    - Phase 10: client features part 2 (the list in "Not in Phase 9", plus a reset command) and free exploration by AI agents.
-    - Phase 11: the UI and the service layer, including the items T18 moved to "Phase 10" (group K, C2, C5, C7–C9, A16).
-    - P0 also says where the Anthropic adapter goes. This amends DEC-045.
+    - Phase 10, handover: a plain-language QA report, packaging for a company's own pipeline, the client features in "Not in Phase 9", a reset command and the Anthropic adapter.
+    - Phase 11: the UI and the service layer, including the items T18 moved to "Phase 10" (group K, C2, C5, C7–C9, A16), and free exploration by AI agents.
+    - This amends DEC-045.
 
 **Acceptance criteria**
 1. I write DEC-051 in the style of DEC-049. An independent reviewer checks it against this plan and the code, and I apply or reject each finding with a reason.
@@ -170,7 +170,7 @@ P17 stays, because exit criterion 6 depends on it. The chain from P13 to P17 has
 
 **Acceptance criteria**
 1. `docs/PHASE_9_PLAN.md` is this plan, with P0 marked done.
-2. `docs/DECISIONS.md` has DEC-051 as approved in P0, and DEC-045 has a one-line note pointing to it.
+2. `docs/DECISIONS.md` has DEC-051 as approved in P0, and each decision in its Amends list has a one-line note pointing to it.
 3. Stale lines fixed:
    - `AGENTS.md` names `docs/PHASE_9_PLAN.md` as the current phase.
    - Every line that says Phase 10 is the UI (`README.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_PLAN.md`) follows DEC-051's phase order.
