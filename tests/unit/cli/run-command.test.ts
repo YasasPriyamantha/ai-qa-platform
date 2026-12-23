@@ -856,3 +856,104 @@ describe('executeRunCommand - Phase 2 configuration validation (DEC-032)', () =>
     });
   });
 });
+
+/** P2: every run warns about approved scenarios whose test file is missing. rootDir is temporary, so no .env is read. */
+describe('executeRunCommand - missing approved test files (P2)', () => {
+  let tempDir: string;
+  let configPath: string;
+  let logs: string;
+  const RULE = 'release report lists approved tests whose file is missing as not run.';
+
+  const scenario = (n: number, status: string) => ({
+    scenarioId: `SCN-000${n}`, title: `Scenario ${n}`, requirementIds: ['REQ-001'], requirementVersions: { 'REQ-001': 1 },
+    categories: ['functional'], priority: 'high', risk: 'medium', role: null, preconditions: [], testData: [],
+    steps: [{ action: 'goto', target: null, value: '/', assertion: null, locatorSource: null }],
+    expectedResults: [{ requirementId: 'REQ-001', quote: 'Shown.' }], questions: [], status,
+  });
+  const writePlanFile = (content: string) => {
+    mkdirSync(join(tempDir, 'specs', 'candidates'), { recursive: true });
+    writeFileSync(join(tempDir, 'specs', 'candidates', 'plan-p2.json'), content);
+  };
+  const writePlan = (scenarios: object[]) => writePlanFile(JSON.stringify({
+    schemaVersion: 1, planId: 'plan-p2', projectId: 'p2-test', status: 'generated', createdAt: '2026-12-23T00:00:00.000Z',
+    requirementIds: ['REQ-001'], excluded: [], explorationIds: [], provider: { providerId: 'openai', modelId: 'test' },
+    limits: { maxScenarios: 20, maxAiRequests: 1 }, usage: { aiRequests: 1, inputTokens: 1, outputTokens: 1 },
+    stopReason: 'completed', error: null, scenarios, rejected: [], notCovered: [], conflicts: [], questions: [],
+  }));
+  const run = async () => {
+    logs = '';
+    const { executeRunCommand } = await import('../../../src/cli/run-command.js');
+    return executeRunCommand(configPath, tempDir);
+  };
+
+  beforeEach(async () => {
+    tempDir = join(tmpdir(), `qa-p2-run-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    configPath = join(tempDir, 'project.config.json');
+    mkdirSync(join(tempDir, 'tests', 'approved'), { recursive: true });
+    writeFileSync(configPath, JSON.stringify({
+      projectId: 'p2-test', name: 'P2 Test', baseUrl: 'http://localhost', environment: 'local',
+      allowedDomains: ['localhost'], testDirectory: 'tests/approved', artifactDirectory: 'artifacts',
+    }));
+    console.log = vi.fn((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
+    console.error = vi.fn();
+    process.stdout.write = vi.fn() as typeof process.stdout.write;
+    process.stderr.write = vi.fn() as typeof process.stderr.write;
+
+    const { runPlaywrightTests } = await import('../../../src/test-execution/index.js');
+    vi.mocked(runPlaywrightTests).mockImplementation(async () => {
+      const runDir = join(tempDir, 'artifacts', '2026-01-01T00-00-00-000Z');
+      mkdirSync(join(runDir, 'html-report'), { recursive: true });
+      writeFileSync(join(runDir, 'results.json'), createValidJsonReport());
+      writeFileSync(join(runDir, 'html-report', 'index.html'), '<html></html>');
+      return {
+        runId: '2026-01-01T00-00-00-000Z', runDirectory: runDir, projectConfigPath: configPath, projectId: 'p2-test',
+        processResult: { exitCode: 0, signal: null, stdout: '', stderr: '', startTime: '2026-01-01T00:00:00.000Z', endTime: '2026-01-01T00:00:01.000Z', duration: 1000, timedOut: false },
+      };
+    });
+  });
+
+  afterEach(() => {
+    vi.resetAllMocks();
+    console.log = originalConsoleLog;
+    console.error = originalConsoleError;
+    process.stdout.write = originalStdoutWrite;
+    process.stderr.write = originalStderrWrite;
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('warns once per missing approved test file, names the release report rule once, and keeps the exit code', async () => {
+    const { runPlaywrightTests } = await import('../../../src/test-execution/index.js');
+    writePlan([scenario(1, 'approved'), scenario(2, 'approved')]);
+    const withWarning = await run();
+    expect(logs).toContain('  Warning: approved test file of SCN-0001 is missing: tests/approved/SCN-0001.spec.ts\n');
+    expect(logs).toContain('  Warning: approved test file of SCN-0002 is missing: tests/approved/SCN-0002.spec.ts\n');
+    expect(logs.split(RULE)).toHaveLength(2);
+    expect(logs).not.toContain('recorded in release');
+
+    for (const n of [1, 2]) writeFileSync(join(tempDir, 'tests', 'approved', `SCN-000${n}.spec.ts`), '// approved\n');
+    const withoutWarning = await run();
+    expect(logs).not.toContain('Warning:');
+    expect(withWarning).toBe(withoutWarning);
+    expect(withWarning).toBe(0);
+    expect(vi.mocked(runPlaywrightTests)).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives no warning for a project without plans, a present approved file, or a retired scenario', async () => {
+    expect(await run()).toBe(0);
+    expect(logs).not.toContain('Warning:');
+
+    writeFileSync(join(tempDir, 'tests', 'approved', 'SCN-0001.spec.ts'), '// approved\n');
+    writePlan([scenario(1, 'approved'), scenario(2, 'retired'), scenario(3, 'rejected')]);
+    expect(await run()).toBe(0);
+    expect(logs).not.toContain('Warning:');
+    expect(logs).not.toContain(RULE);
+  });
+
+  it('warns that it cannot check a plan file with invalid JSON, and still runs', async () => {
+    const { runPlaywrightTests } = await import('../../../src/test-execution/index.js');
+    writePlanFile('{ not json');
+    expect(await run()).toBe(0);
+    expect(logs).toMatch(/ {2}Warning: cannot check for missing approved test files: cannot read plan file .*plan-p2\.json: .*JSON/);
+    expect(vi.mocked(runPlaywrightTests)).toHaveBeenCalledTimes(1);
+  });
+});

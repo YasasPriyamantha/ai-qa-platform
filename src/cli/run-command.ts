@@ -11,9 +11,10 @@
  * Role credentials (DEC-042 §3.2): each role credential variable is passed to
  * Playwright from the parsed root .env, otherwise the inherited environment value.
  * Missing names are warned about; the run still goes ahead, except with --release (audit B5).
- * Values are never printed.
+ * Values are never printed. Every run also warns about approved scenarios whose test file is missing (P2).
  */
 
+import { existsSync } from 'node:fs';
 import { resolve, isAbsolute, join } from 'node:path';
 import {
   loadPhase2ProjectConfig,
@@ -40,6 +41,7 @@ import {
 } from './output.js';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
+import { approvedFileOf, listPlans } from '../planning/plan-store.js';
 import { RELEASE_ID_PATTERN, RELEASE_RECORD, isCiRunUrl, loadReleases, releasePath, summarizeRun, type ReleaseRun } from '../releases/release.js';
 
 /**
@@ -191,6 +193,23 @@ export async function executeRunCommand(configPath: string, rootDir: string = PL
 
   if (!presence.allPresent) {
     console.log(`  Warning: ${missingCredentials}`);
+    console.log('');
+  }
+
+  // An approved test whose file is missing silently stops running (P2); the run itself is unchanged.
+  let plans: ReturnType<typeof listPlans> = new Map();
+  try {
+    plans = listPlans(config);
+  } catch (err) {
+    console.log(`  Warning: cannot check for missing approved test files: ${(err as Error).message}`);
+    console.log('');
+  }
+  const missingApproved = [...plans.values()].flatMap((p) => p.scenarios).filter((s) => s.status === 'approved')
+    .map((s) => ({ id: s.scenarioId, file: approvedFileOf(config, s.scenarioId) }))
+    .filter((s) => !existsSync(join(config.projectWorkspace, s.file)));
+  for (const s of missingApproved) console.log(`  Warning: approved test file of ${s.id} is missing: ${s.file}`);
+  if (missingApproved.length > 0) {
+    console.log('  release report lists approved tests whose file is missing as not run.');
     console.log('');
   }
 

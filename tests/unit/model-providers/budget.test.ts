@@ -9,11 +9,13 @@ import {
   validateBudgetConfig,
   checkBudget,
   calculateWindowEnd,
+  countRunRequest,
   createInitialBudgetState,
   type BudgetConfig,
   type BudgetState,
   type ReservationRequest,
 } from '../../../src/model-providers/budget.js';
+import { knownUsage, unknownUsage, type UsageValue } from '../../../src/model-providers/usage.js';
 
 // Test fixtures
 function createTestBudget(): BudgetConfig {
@@ -400,6 +402,43 @@ describe('checkBudget', () => {
       expect(result.currentState).toBeDefined();
       expect(result.currentState!.requestCount).toBe(50);
     });
+  });
+});
+
+describe('countRunRequest (P2)', () => {
+  const MAX_OUTPUT = 4000;
+  const state = createTestState({ requestCount: 2, cumulativeInputTokens: 500, cumulativeOutputTokens: 100 });
+  /** One sent request whose provider reported these input and output values. */
+  const sent = (inputTokens: UsageValue, outputTokens: UsageValue) => ({
+    finalAttemptNumber: 1,
+    usageMetadata: {
+      attemptNumber: 1, totalAttempts: 1, usageComplete: true,
+      observed: { inputTokens, outputTokens, totalTokens: unknownUsage(), cachedTokens: unknownUsage(), reasoningTokens: unknownUsage() },
+    },
+  });
+
+  it('leaves the state unchanged for a request refused before any attempt', () => {
+    const refused = { finalAttemptNumber: 0, usageMetadata: { attemptNumber: 0, totalAttempts: 0, usageComplete: false } };
+    expect(countRunRequest(state, refused, MAX_OUTPUT)).toBe(state);
+    expect(state).toMatchObject({ requestCount: 2, cumulativeInputTokens: 500, cumulativeOutputTokens: 100 });
+  });
+
+  it('adds 1 request and the observed input and output tokens', () => {
+    expect(countRunRequest(state, sent(knownUsage(120), knownUsage(30)), MAX_OUTPUT))
+      .toEqual({ ...state, requestCount: 3, cumulativeInputTokens: 620, cumulativeOutputTokens: 130 });
+  });
+
+  it('counts unknown output usage as the full maxOutputTokens, never as zero', () => {
+    expect(countRunRequest(state, sent(knownUsage(120), unknownUsage('not_reported')), MAX_OUTPUT))
+      .toMatchObject({ requestCount: 3, cumulativeOutputTokens: 100 + MAX_OUTPUT });
+    // A request sent without any observed usage (for example a failed attempt).
+    const failed = { finalAttemptNumber: 1, usageMetadata: { attemptNumber: 1, totalAttempts: 1, usageComplete: false } };
+    expect(countRunRequest(state, failed, MAX_OUTPUT)).toMatchObject({ requestCount: 3, cumulativeOutputTokens: 100 + MAX_OUTPUT });
+  });
+
+  it('counts unknown input usage as zero (current rule)', () => {
+    expect(countRunRequest(state, sent(unknownUsage('not_reported'), knownUsage(30)), MAX_OUTPUT))
+      .toMatchObject({ requestCount: 3, cumulativeInputTokens: 500, cumulativeOutputTokens: 130 });
   });
 });
 

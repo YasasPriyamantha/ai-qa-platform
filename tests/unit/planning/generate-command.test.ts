@@ -386,4 +386,43 @@ describe('generate', { timeout: 30_000 }, () => {
     expect(generate(true)).toBe(1);
     expect(errors).toMatch(/overlaps the approved test folder/);
   });
+
+  // P2: a decided scenario's candidate file is never rendered or written again.
+  it.each(['approved', 'rejected', 'retired'])('never rewrites the candidate file of a %s scenario, with or without --replace (P2)', (status) => {
+    writePlan([scenario(1), scenario(2, { status, candidateFile: 'tests/candidates/SCN-0002.spec.ts' })]);
+    mkdirSync(candidates(), { recursive: true });
+    writeFileSync(join(candidates(), 'SCN-0001.spec.ts'), '// old draft file\n');
+    writeFileSync(join(candidates(), 'SCN-0002.spec.ts'), '// decided file\n');
+    const reason = `${status}: candidate files of decided scenarios are not regenerated`;
+
+    expect(generate()).toBe(1);
+    expect(skipLine('SCN-0002')).toBe(`  Skipped:    SCN-0002: ${reason}`); // never told to use --replace
+
+    logs = '';
+    expect(generate(true)).toBe(0);
+    expect(readFileSync(join(candidates(), 'SCN-0001.spec.ts'), 'utf-8')).toContain('// Scenario: SCN-0001');
+    expect(readFileSync(join(candidates(), 'SCN-0002.spec.ts'), 'utf-8')).toBe('// decided file\n');
+    expect(skipLine('SCN-0002')).toBe(`  Skipped:    SCN-0002: ${reason}`);
+    expect(logs).toContain('Candidates: 1 written, 1 skipped');
+    expect(readPlan().scenarios[1]).toMatchObject({ scenarioId: 'SCN-0002', status });
+  });
+
+  it('does not write an approved scenario whose candidate file is missing; a plan of decided scenarios writes nothing and returns 1 (P2)', () => {
+    writePlan([scenario(1, { status: 'approved' })]);
+    expect(generate()).toBe(1);
+    expect(generate(true)).toBe(1);
+    expect(existsSync(join(candidates(), 'SCN-0001.spec.ts'))).toBe(false);
+    expect(skipLine('SCN-0001')).toContain('approved: candidate files of decided scenarios are not regenerated');
+    expect(readPlan().status).toBe('draft');
+  });
+
+  it('still rewrites validated, needs-revision and blocked scenarios with --replace (P2)', () => {
+    const statuses = ['validated', 'needs-revision', 'blocked'];
+    writePlan(statuses.map((status, i) => scenario(i + 1, { status })));
+    mkdirSync(candidates(), { recursive: true });
+    statuses.forEach((_, i) => writeFileSync(join(candidates(), `SCN-000${i + 1}.spec.ts`), '// old file\n'));
+    expect(generate(true)).toBe(0);
+    expect(logs).not.toContain('Skipped:');
+    statuses.forEach((_, i) => expect(readFileSync(join(candidates(), `SCN-000${i + 1}.spec.ts`), 'utf-8')).toContain(`// Scenario: SCN-000${i + 1}`));
+  });
 });

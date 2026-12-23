@@ -196,6 +196,49 @@ describe('runExploration', () => {
     expect(result.summary?.pages[0].elements[0].unsupported).toBe(false);
   });
 
+  // P2: the fake adapter reports 100 input and 20 output tokens per request.
+  it('output token limit: when another request of the same size would not fit, the last one is sent without tools and asks only for the summary', async () => {
+    // First request: 0 + 2 × 4,000 ≤ 8,010. Second: 20 + 2 × 4,000 > 8,010.
+    const { result, bodies } = await explore(
+      [[call('c1', 'browser_snapshot')], answer(SUMMARY)],
+      { budgetConfig: { ...BUDGET, maxCumulativeOutputTokens: 8_010 } }
+    );
+
+    expect(result.stopReason).toBe('budget_limit');
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0].tools).toBeDefined();
+    expect(bodies[1].tools).toBeUndefined();
+    expect(JSON.stringify(inputOf(bodies[1]).at(-1))).toMatch(/Do not call any tools/);
+    expect(result.summary?.pages[0].elements[0].unsupported).toBe(false);
+    expect(result.budgetState).toMatchObject({ requestCount: 2, cumulativeOutputTokens: 40 });
+  });
+
+  it('input token limit: the estimated size of the next request, tools included, must fit twice', async () => {
+    const { result, bodies } = await explore(
+      [[call('c1', 'browser_snapshot')], answer(SUMMARY)],
+      { budgetConfig: { ...BUDGET, maxCumulativeInputTokens: 2_000 } }
+    );
+
+    expect(result.stopReason).toBe('budget_limit');
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0].tools).toBeDefined();
+    expect(bodies[1].tools).toBeUndefined();
+    expect(JSON.stringify(inputOf(bodies[1]).at(-1))).toMatch(/Do not call any tools/);
+    expect(result.summary).toBeDefined();
+    expect(result.budgetState).toMatchObject({ requestCount: 2, cumulativeInputTokens: 200 });
+  });
+
+  it('budget gate: a first request refused before any attempt ends with budget_limit, sends nothing and closes MCP', async () => {
+    const { result, bodies, mcp } = await explore([answer(SUMMARY)], { budgetConfig: { ...BUDGET, maxInputTokensPerRequest: 10 } });
+
+    expect(result.stopReason).toBe('budget_limit');
+    expect(result.error).toMatch(/^QUOTA_EXCEEDED: Estimated input tokens \(\d+\) exceeds per-request limit \(10\)/);
+    expect(bodies).toHaveLength(0);
+    expect(result.budgetState.requestCount).toBe(0);
+    expect(mcp.callTool).not.toHaveBeenCalled();
+    expect(mcp.close).toHaveBeenCalledTimes(1);
+  });
+
   it('tool-call limit: the refused call stops exploring and the summary is requested without tools', async () => {
     const { result, bodies, mcp } = await explore(
       [[call('c1', 'browser_snapshot')], [call('c2', 'browser_snapshot')], answer(SUMMARY)],

@@ -85,7 +85,7 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 
 **Run**
 
-- `npm run qa -- run --config <project-config-path> [--release <id> [--ci-run-url <url>]]`: run the approved tests; with `--release`, add the run to `releases/<id>.json`
+- `npm run qa -- run --config <project-config-path> [--release <id> [--ci-run-url <url>]]`: run the approved tests; with `--release`, add the run to `releases/<id>.json`. Every run first warns about each approved scenario whose test file is missing (`release report` lists such tests as not run); the run itself is unchanged
 
 **Requirements**
 
@@ -101,7 +101,7 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 
 **Generate, validate, approve, reject** (no AI; see [Validating and approving tests](#validating-and-approving-tests))
 
-- `npm run qa -- generate --config <project-config-path> --plan <plan-id> [--replace]`
+- `npm run qa -- generate --config <project-config-path> --plan <plan-id> [--replace]`: `--replace` overwrites existing candidate files, except those of approved, rejected or retired scenarios, which `generate` never rewrites
 - `npm run qa -- validate --config <project-config-path> --plan <plan-id> [--scenario <IDs>]`
 - `npm run qa -- approve --config <project-config-path> --scenario <IDs> --reviewer <name>`
 - `npm run qa -- reject --config <project-config-path> --scenario <IDs> --reviewer <name> --reason <text>`

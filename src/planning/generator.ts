@@ -3,7 +3,8 @@
  *
  * Renders each scenario of a saved plan into `tests/candidates/<scenario-id>.spec.ts`
  * with fixed templates: no AI calls and no model-written code, so the same scenario
- * always gives the same file. A scenario is skipped, with the reasons, when a step
+ * always gives the same file. An approved, rejected or retired scenario is skipped
+ * before anything else (P2). A scenario is skipped, with the reasons, when a step
  * locator was not observed, an assertion is not taken from an expected-result quote,
  * a literal value is not in its requirements' text, a credential placeholder is
  * unknown, the code contains a forbidden pattern, or the TypeScript check fails.
@@ -27,6 +28,9 @@ import type { ScenarioSet, TestScenario } from './scenario.js';
 
 /** Maximum candidate files written per run. */
 const MAX_FILES = 20;
+
+/** Scenario statuses whose candidate file is never rendered or written again. */
+const DECIDED: readonly TestScenario['status'][] = ['approved', 'rejected', 'retired'];
 
 const PLACEHOLDER = /^\{\{credential:([\w-]+)\.([\w-]+)\}\}$/;
 
@@ -322,9 +326,12 @@ export function generateCandidates(planId: string, ctx: GenerateContext, replace
   const staged = new Map<string, string>();
   for (const s of set.scenarios) {
     const name = `${s.scenarioId}.spec.ts`;
-    const rendered = existsSync(join(candidatesDir, name)) && !replace
-      ? { reasons: [`${PROJECT_DIRECTORIES.TESTS_CANDIDATES}/${name} exists; use --replace to overwrite it`] }
-      : renderScenario(s, set, ctx);
+    // A decided scenario keeps its candidate file, with or without --replace (P2).
+    const rendered = DECIDED.includes(s.status)
+      ? { reasons: [`${s.status}: candidate files of decided scenarios are not regenerated`] }
+      : existsSync(join(candidatesDir, name)) && !replace
+        ? { reasons: [`${PROJECT_DIRECTORIES.TESTS_CANDIDATES}/${name} exists; use --replace to overwrite it`] }
+        : renderScenario(s, set, ctx);
     const reasons = 'code' in rendered ? forbiddenPatterns(rendered.code, s, set, ctx) : rendered.reasons;
     if (reasons.length === 0 && staged.size >= MAX_FILES) reasons.push(`file limit of ${MAX_FILES} per run reached`);
     if (reasons.length > 0 || !('code' in rendered)) skipped.push({ scenarioId: s.scenarioId, reasons });
