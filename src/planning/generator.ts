@@ -10,6 +10,8 @@
  * unknown, the code contains a forbidden pattern, or the TypeScript check fails.
  * Only files that pass are written; `tests/approved/` is never written.
  * Every file gets the browser-boundary guard, and credentials are typed only on sign-in pages (T13, DEC-049).
+ * A scenario with actors gets one guarded browser context per actor, kept until the test ends, and named
+ * steps, saved values and a run marker (Phase 9 task P5, DEC-051); its rules are in scenario-rules.ts.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -22,17 +24,15 @@ import { validateBaseUrl } from '../projects/loader.js';
 import { PROJECT_DIRECTORIES, type ResolvedPhase2Config } from '../projects/index.js';
 import { signInPagesOf } from '../projects/sign-in-pages.js';
 import type { RequirementWithHistory } from '../requirements/index.js';
-import { normalise } from './planner.js';
 import { candidateFileOf, loadPlan, savePlan } from './plan-store.js';
 import type { ScenarioSet, TestScenario } from './scenario.js';
+import { actorReasons, normalise, PLACEHOLDER, requirementTexts, roleReasons, templatePattern, textPattern, valueParts, type RequirementLookup } from './scenario-rules.js';
 
 /** Maximum candidate files written per run. */
 const MAX_FILES = 20;
 
 /** Scenario statuses whose candidate file is never rendered or written again. */
 const DECIDED: readonly TestScenario['status'][] = ['approved', 'rejected', 'retired'];
-
-const PLACEHOLDER = /^\{\{credential:([\w-]+)\.([\w-]+)\}\}$/;
 
 /** A TypeScript single-quoted string literal. */
 const str = (s: string) => `'${JSON.stringify(s).slice(1, -1).replace(/\\"/g, '"').replace(/'/g, "\\'")}'`;
@@ -50,11 +50,13 @@ function urlError(url: string, allowedDomains: readonly string[]): string | null
 /**
  * The import line, the browser-boundary guard and, for a file that types credentials, the credential()
  * helper with the sign-in rule of src/projects/sign-in-pages.ts (DEC-049). Keep the two rules in step.
+ * With `perActor`, the guard is a function for each actor's browser context, and no page is opened before the test.
  */
-export function boundaryLines(config: Pick<ResolvedPhase2Config, 'allowedDomains' | 'baseUrl' | 'signInPages'>, usesCredential: boolean): string[] {
+export function boundaryLines(config: Pick<ResolvedPhase2Config, 'allowedDomains' | 'baseUrl' | 'signInPages'>, usesCredential: boolean, perActor = false): string[] {
   const list = (items: readonly string[]) => `[${items.map(str).join(', ')}]`;
+  const context = perActor ? 'context' : 'page.context()';
   return [
-    `import { test, expect, ${usesCredential ? 'type Page, ' : ''}type Request } from '@playwright/test';`,
+    `import { test, expect, ${perActor ? 'type BrowserContext, ' : ''}${perActor || usesCredential ? 'type Page, ' : ''}type Request } from '@playwright/test';`,
     '',
     "// Browser boundary (DEC-049): every page stays on the project's allowed hosts.",
     `const ALLOWED_HOSTS = ${list(config.allowedDomains.map((host) => host.toLowerCase()))};`,
@@ -69,12 +71,11 @@ export function boundaryLines(config: Pick<ResolvedPhase2Config, 'allowedDomains
     "  // A pop-up's first request has no frame yet.",
     '  try { return request.frame().parentFrame() === null; } catch { return true; }',
     '}',
-    'test.beforeEach(async ({ page }) => {',
-    '  leftAllowedHosts = undefined;',
-    "  page.context().on('request', (request) => {",
+    ...(perActor ? ['async function guard(context: BrowserContext): Promise<void> {'] : ['test.beforeEach(async ({ page }) => {', '  leftAllowedHosts = undefined;']),
+    `  ${context}.on('request', (request) => {`,
     '    if (isPageNavigation(request) && !onAllowedHost(request.url())) leftAllowedHosts ??= request.url();',
     '  });',
-    "  await page.context().route('**/*', async (route) => {",
+    `  await ${context}.route('**/*', async (route) => {`,
     '    const request = route.request();',
     '    if (!isPageNavigation(request)) return route.fallback();',
     "    if (!onAllowedHost(request.url())) return route.abort('blockedbyclient');",
@@ -89,7 +90,7 @@ export function boundaryLines(config: Pick<ResolvedPhase2Config, 'allowedDomains
     '    }',
     '    return route.fulfill({ response });',
     '  });',
-    '});',
+    ...(perActor ? ['}', 'test.beforeEach(() => {', '  leftAllowedHosts = undefined;', '});'] : ['});']),
     'test.afterEach(() => {',
     '  if (leftAllowedHosts) throw new Error(`A page left the allowed hosts: ${leftAllowedHosts}`);',
     '});',
@@ -119,6 +120,87 @@ export function boundaryLines(config: Pick<ResolvedPhase2Config, 'allowedDomains
   ];
 }
 
+/** Module-level helpers of a test with actors, each written only when the test uses it (noUnusedLocals). */
+const READ_VALUE_LINES = [
+  '/** Reads the value to save from the one element whose text matches the pattern. */',
+  'async function readValue(page: Page, name: string, pattern: RegExp): Promise<string> {',
+  '  const element = page.getByText(pattern);',
+  '  await expect(element, `the text that holds the value to save as "${name}"`).toBeVisible();',
+  '  const value = pattern.exec(await element.innerText())?.[1];',
+  '  if (!value) throw new Error(`No value to save as "${name}": the text on the page does not match ${pattern}`);',
+  '  return value;',
+  '}',
+  '',
+];
+const ESCAPE_TEXT_LINES = [
+  '/** A saved value or the run marker as part of an expected text: escaped, any whitespace between words. */',
+  'function escapeText(text: string): string {',
+  "  return text.split(/\\s+/).map((word) => word.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')).join('\\\\s+');",
+  '}',
+  '',
+];
+
+/** Code with its single-quoted strings emptied (str() writes no line break), to look for code and not for text. */
+const withoutStrings = (code: string) => code.replace(/'(?:[^'\\]|\\.)*'/g, "''");
+
+/** The test() block of a scenario with actors, after the helpers it uses: `lines` holds one statement per step, which acts on `page`. */
+function actorTestLines(s: TestScenario, lines: readonly string[], runMarkerLabel: string): string[] {
+  const used = withoutStrings(lines.join('\n'));
+  const seconds = Math.max(60, 30 * new Set(s.actors).size);
+  return [
+    ...(used.includes('readValue(') ? READ_VALUE_LINES : []),
+    ...(used.includes('escapeText(') ? ESCAPE_TEXT_LINES : []),
+    `test(${str(`${s.scenarioId}: ${s.title}`)}, async ({ browser }) => {`,
+    `  test.setTimeout(${seconds}_000);`,
+    ...s.expectedResults.map((e) => `  ${normalise(`// Expected (${e.requirementId}): ${e.quote}`)}`),
+    ...(used.includes('RUN') ? [
+      '  // Marks the data of this test run; the same for every actor.',
+      `  const RUN = ${str(`${runMarkerLabel}-`)} + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8).padEnd(6, '0');`,
+    ] : []),
+    ...(used.includes('saved.set(') ? ['  const saved = new Map<string, string>();'] : []),
+    ...(used.includes('savedValue(') ? [
+      '  const savedValue = (name: string): string => {',
+      '    const value = saved.get(name);',
+      '    if (value === undefined) throw new Error(`No value was saved as "${name}"`);',
+      '    return value;',
+      '  };',
+    ] : []),
+    '  // One browser context per actor, opened when the actor first acts and kept until the test ends.',
+    '  const contexts = new Map<string, BrowserContext>();',
+    '  const pages = new Map<string, Page>();',
+    '  const pageOf = async (actor: string): Promise<Page> => {',
+    '    const open = pages.get(actor);',
+    '    if (open) return open;',
+    '    const context = await browser.newContext();',
+    '    contexts.set(actor, context);',
+    '    await guard(context);',
+    '    const page = await context.newPage();',
+    '    pages.set(actor, page);',
+    '    return page;',
+    '  };',
+    '  try {',
+    ...s.steps.flatMap((step, i) => [
+      `    await test.step(${str(`${step.actor}: ${stepTitle(step)}`)}, async () => {`,
+      `      const page = await pageOf(${str(step.actor ?? '')});`,
+      `      ${lines[i]}`,
+      '    });',
+    ]),
+    '  } finally {',
+    '    await Promise.allSettled([...contexts.values()].map((context) => context.close()));',
+    '  }',
+    '});',
+  ];
+}
+
+/** What a step does, for its test.step title: never a typed value. */
+function stepTitle({ action, target, value, assertion }: TestScenario['steps'][number]): string {
+  const element = target ? `${target.role} "${target.name}"` : '';
+  if (action === 'save') return `save ${templatePattern(value ?? '').name} from "${value}"`;
+  if (action === 'goto') return `goto ${value}`;
+  if (action === 'expect') return element ? `expect ${element} ${assertion}` : `expect ${assertion} "${value}"`;
+  return `${action} ${element || value}`;
+}
+
 export interface GenerateContext {
   readonly config: ResolvedPhase2Config;
   /** Registry requirements by ID; literal values must appear in their text. */
@@ -133,11 +215,22 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
   const reasons: string[] = [];
   const quotes = s.expectedResults.map((e) => normalise(e.quote));
   const covered = new Set<number>();
-  const requirementText = s.requirementIds.flatMap((id) => {
-    const r = ctx.requirements[id];
-    return r ? [r.title, r.description, r.expectedResult ?? '', ...r.negativeCases.map((n) => `${n.condition}: ${n.expectedOutcome}`)].map(normalise) : [];
-  });
+  const lookup: RequirementLookup = (id) => ctx.requirements[id];
+  const requirementText = requirementTexts(s.requirementIds, lookup);
   let usesCredential = false;
+  // The rules of a scenario with actors, its text and quote checks included, are all in actorReasons().
+  const multiActor = s.actors != null;
+  const ruleReasons = [...(multiActor ? roleReasons(s, lookup, actors) : []), ...actorReasons(s, lookup, actors)];
+  if (ruleReasons.length > 0) return { reasons: ruleReasons };
+
+  /** A typed value of a scenario with actors: its literal parts, saved values and run marker, joined when the test runs. */
+  const joined = (value: string): string => valueParts(value).map((p) => (p.kind === 'text' ? str(p.text) : p.kind === 'run' ? 'RUN' : `savedValue(${str(p.text)})`)).join(' + ') || str('');
+  /** An expected text with markers. At an edge, a saved value must be whole: REQ-0001 never matches REQ-00010. */
+  const markedPattern = (value: string): string => valueParts(value).map((p, i, all) => {
+    if (p.kind === 'text') return str(textPattern(p.text));
+    const code = `escapeText(${joined(p.kind === 'run' ? '{{run}}' : `{{saved:${p.text}}}`)})`;
+    return `${i === 0 ? "'(?<!\\\\w)' + " : ''}${code}${i === all.length - 1 ? " + '(?!\\\\w)'" : ''}`;
+  }).join(' + ');
 
   /** Fill and select values: one credential placeholder, or a literal found in the requirements' text. */
   const valueExpr = (n: number, value: string): string => {
@@ -148,12 +241,14 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
       usesCredential = true;
       return `credential(page, ${str(variable ?? '')}, process.env.${variable})`;
     }
+    if (multiActor) return joined(value);
     if (value.includes('{{credential:')) reasons.push(`step ${n}: credential placeholder mixed with other text`);
     else if (!requirementText.some((t) => t.includes(normalise(value)))) reasons.push(`step ${n}: value "${value}" is not in the text of ${s.requirementIds.join(', ')}`);
     return str(value);
   };
   /** An assertion must come from an expected-result quote (§1, carry-over c). */
   const trace = (n: number, texts: string[]) => {
+    if (multiActor) return;
     const found = quotes.flatMap((q, i) => (texts.some((t) => t !== '' && q.includes(normalise(t))) ? [i] : []));
     if (found.length === 0) reasons.push(`step ${n}: expected "${texts[0]}" is not in an expected-result quote`);
     for (const i of found) covered.add(i);
@@ -181,12 +276,14 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     }
     if (action === 'expect' && assertion === 'text' && !target && value) {
       trace(n, [value]);
+      const parts = multiActor ? valueParts(value.trim()) : [];
+      if (parts.length === 1 && parts[0].kind === 'saved') return `await expect(page.getByText(${joined(value.trim())}, { exact: true })).toBeVisible();`;
+      if (parts.some((p) => p.kind !== 'text')) return `await expect(page.getByText(new RegExp(${markedPattern(value.trim())}))).toBeVisible();`;
       // Under 4 characters the match is exact, so "1" does not match "10" (S5). Otherwise an escaped, case-sensitive
       // pattern that allows any whitespace between words: a message that shares its element with a close "×" or an icon
       // still matches, but "Saved" does not match "Not saved" (S5b, D1). Several matching elements fail in strict mode.
       if (normalise(value).length < 4) return `await expect(page.getByText(${str(value)}, { exact: true })).toBeVisible();`;
-      const pattern = value.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
-      return `await expect(page.getByText(new RegExp(${str(pattern)}))).toBeVisible();`;
+      return `await expect(page.getByText(new RegExp(${str(textPattern(value.trim()))}))).toBeVisible();`;
     }
     if (action === 'expect' && assertion === 'url' && !target && value) {
       const error = urlError(value.startsWith('/') ? new URL(value, baseUrl).href : value, allowedDomains);
@@ -195,11 +292,15 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
       trace(n, [value, url]);
       return `await expect(page).toHaveURL(${str(url)});`;
     }
+    if (action === 'save' && value) {
+      const { name, pattern } = templatePattern(value);
+      return `saved.set(${str(name)}, await readValue(page, ${str(name)}, new RegExp(${str(pattern)})));`;
+    }
     reasons.push(`step ${n}: unsupported ${action} step (target ${target ? 'set' : 'null'}, value ${value === null ? 'null' : 'set'}, assertion ${assertion})`);
     return '';
   });
   if (quotes.length === 0) reasons.push('no expected result');
-  quotes.forEach((q, i) => { if (!covered.has(i)) reasons.push(`expected result "${q}" has no expect step`); });
+  if (!multiActor) quotes.forEach((q, i) => { if (!covered.has(i)) reasons.push(`expected result "${q}" has no expect step`); });
   if (reasons.length > 0) return { reasons };
 
   const code = [
@@ -209,11 +310,16 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     `// Plan: ${set.planId}`,
     normalise(`// Explorations: ${set.explorationIds.join(', ')}`),
     '',
-    ...boundaryLines(ctx.config, usesCredential),
-    `test(${str(`${s.scenarioId}: ${s.title}`)}, async ({ page }) => {`,
-    ...s.expectedResults.map((e) => `  ${normalise(`// Expected (${e.requirementId}): ${e.quote}`)}`),
-    ...lines.map((l) => `  ${l}`),
-    '});',
+    ...(multiActor ? [
+      ...boundaryLines(ctx.config, usesCredential, true),
+      ...actorTestLines(s, lines, ctx.config.runMarkerLabel ?? 'qa-run'),
+    ] : [
+      ...boundaryLines(ctx.config, usesCredential),
+      `test(${str(`${s.scenarioId}: ${s.title}`)}, async ({ page }) => {`,
+      ...s.expectedResults.map((e) => `  ${normalise(`// Expected (${e.requirementId}): ${e.quote}`)}`),
+      ...lines.map((l) => `  ${l}`),
+      '});',
+    ]),
     '',
   ].join('\n');
   return { code };
@@ -228,7 +334,7 @@ const FORBIDDEN_CODE: ReadonlyArray<[RegExp, string]> = [
 
 /** Forbidden code, checked line by line outside whole-line comments and single-quoted strings (str() writes no line break) (DEC-049). */
 export function forbiddenCode(code: string): string[] {
-  const lines = code.split('\n').filter((l) => !l.trimStart().startsWith('//')).map((l) => l.replace(/'(?:[^'\\]|\\.)*'/g, "''"));
+  const lines = code.split('\n').filter((l) => !l.trimStart().startsWith('//')).map(withoutStrings);
   return FORBIDDEN_CODE.filter(([re]) => lines.some((l) => re.test(l))).map(([, name]) => `forbidden pattern: ${name}`);
 }
 

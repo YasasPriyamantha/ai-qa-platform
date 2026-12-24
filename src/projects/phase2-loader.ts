@@ -383,6 +383,7 @@ export interface ValidatedPhase2Fields {
   description?: string;
   exploration?: ExplorationSettings;
   signInPages?: string[];
+  runMarkerLabel?: string;
 }
 
 /**
@@ -505,6 +506,8 @@ const KNOWN_CONFIG_FIELDS = new Set([
   'signInPages',
   // Phase 9 (Task P4, DEC-051)
   'actors',
+  // Phase 9 (Task P5, DEC-051)
+  'runMarkerLabel',
 ]);
 
 /**
@@ -531,8 +534,16 @@ export function validatePhase2Fields(rawConfig: Record<string, unknown>): Valida
   const description = validateDescription(rawConfig);
   const exploration = validateExploration(rawConfig);
   const signInPages = validateSignInPages(rawConfig);
+  const { runMarkerLabel } = rawConfig;
+  // Spaces at the ends are refused: apps trim typed values, so the marker would not be found again.
+  if (runMarkerLabel !== undefined && (typeof runMarkerLabel !== 'string' || !/^(?! )[A-Za-z0-9 -]{1,30}(?<! )$/.test(runMarkerLabel))) {
+    throw new ConfigValidationError('Must be 1 to 30 letters, digits, spaces or hyphens, with no space at either end', 'runMarkerLabel', runMarkerLabel);
+  }
 
-  return { roles, actors, documents, description, ...(exploration ? { exploration } : {}), ...(signInPages ? { signInPages } : {}) };
+  return {
+    roles, actors, documents, description, ...(exploration ? { exploration } : {}), ...(signInPages ? { signInPages } : {}),
+    ...(runMarkerLabel !== undefined ? { runMarkerLabel } : {}),
+  };
 }
 
 /**

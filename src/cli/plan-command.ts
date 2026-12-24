@@ -9,8 +9,9 @@
  */
 
 import { resolve } from 'node:path';
-import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
+import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
 import { isActionable, loadRequirementRegistry, type RequirementWithHistory } from '../requirements/index.js';
+import { getEnvSecret } from '../provider-secrets/index.js';
 import type { ProviderAdapter } from '../model-providers/index.js';
 import { loadObservation, planScenarios, type LoadedObservation } from '../planning/planner.js';
 import { loadAiSetup } from './ai-setup.js';
@@ -67,6 +68,18 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
   const { secretContext, provider, budget } = ai.setup;
   const credentialPlaceholders = config.actors.flatMap((actor) =>
     Object.keys(actor.credentials).map((k) => `{{credential:${actor.actorId}.${k}}}`));
+  // The model is told the values that are not secret (DEC-051 item 1), and never one that holds a secret value.
+  const { envFile } = secretContext;
+  const secret = secretVariables(config.actors);
+  const valueOf = (variable: string) => (envFile.success ? getEnvSecret(envFile.values, variable) : undefined);
+  const secretValues = [...secret].flatMap((variable) => valueOf(variable) || []);
+  const actors = config.actors.map((actor) => ({
+    ...actor,
+    publicValues: Object.fromEntries(Object.entries(actor.credentials).flatMap(([key, variable]) => {
+      const value = secret.has(variable) ? undefined : valueOf(variable);
+      return value && !secretValues.some((hidden) => value.includes(hidden)) ? [[key, value]] : [];
+    })),
+  }));
 
   console.log(`  Planning ${requirements.map((r) => r.requirementId).join(', ')} (${config.projectId}, ${provider.providerId} ${provider.defaultModelId})...`);
   let saved;
@@ -79,7 +92,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
       excluded,
       observations,
       credentialPlaceholders,
-      actors: config.actors,
+      actors,
       providerId: provider.providerId,
       modelId: provider.defaultModelId,
       adapter: options.adapter ?? ai.setup.adapter,

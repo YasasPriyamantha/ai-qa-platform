@@ -235,6 +235,8 @@ Responsibilities:
 - Check that generated tests use durable locators and explicit assertions.
 - Require meaningful assertions to trace to requirement text, not merely to observed website behavior.
 
+**Multi-actor scenarios (DEC-051):** a scenario may list `actors`, and each of its steps then names one. The rules for actors, `save` templates and the markers `{{saved:<name>}}` and `{{run}}` are in `src/planning/scenario-rules.ts`, and both the planner's checks and the generator apply them. The generated test opens one browser context per actor when the actor first acts, installs the DEC-049 guard on it and keeps it until the test ends; every step is a `test.step` named after its actor. The matching rule of a `save` is built from requirement text, never by the AI. An observation record that names an `actor` supplies locators only to that actor's steps; a record without one counts for every actor. Scenarios without actors render as before (`tests/fixtures/generator-golden/`).
+
 Testing categories are labels, not separate execution engines. MVP categories are functional, end-to-end, black-box, and regression. A scenario can have multiple labels. Categories belong to test scenarios, not to the underlying business requirement record.
 
 ### 3.8 Test validation and execution service

@@ -54,6 +54,8 @@ export interface ObservationRecord {
   readonly schemaVersion: typeof OBSERVATION_RECORD_SCHEMA_VERSION;
   readonly explorationId: string;
   readonly projectId: string;
+  /** The one actor who explored (DEC-051 item 7); absent when the record counts for every actor. Written from P13. */
+  readonly actor?: string;
   /** Releases arrive in Phase 7. */
   readonly releaseId: null;
   readonly startedAt: string;

@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "planId": "plan-multi-actor",
+  "projectId": "service-desk",
+  "status": "draft",
+  "createdAt": "2026-12-24T00:00:00.000Z",
+  "requirementIds": [
+    "SD-009",
+    "SD-011"
+  ],
+  "excluded": [],
+  "explorationIds": [
+    "exp-hand-written"
+  ],
+  "provider": {
+    "providerId": "none",
+    "modelId": "hand-written"
+  },
+  "limits": {
+    "maxScenarios": 20,
+    "maxAiRequests": 1
+  },
+  "usage": {
+    "aiRequests": 0,
+    "inputTokens": 0,
+    "outputTokens": 0
+  },
+  "stopReason": "completed",
+  "error": null,
+  "scenarios": [
+    {
+      "scenarioId": "SCN-0001",
+      "title": "A submitted request reaches the admin",
+      "requirementIds": [
+        "SD-009",
+        "SD-011"
+      ],
+      "categories": [
+        "functional",
+        "end-to-end"
+      ],
+      "priority": "critical",
+      "risk": "high",
+      "role": null,
+      "actors": [
+        "customer1",
+        "admin1"
+      ],
+      "preconditions": [],
+      "testData": [],
+      "steps": [
+        { "actor": "customer1", "action": "goto", "target": null, "value": "/login", "assertion": null, "locatorSource": null },
+        { "actor": "customer1", "action": "fill", "target": { "role": "textbox", "name": "Username" }, "value": "{{credential:customer1.username}}", "assertion": null, "locatorSource": "evidence" },
+        { "actor": "customer1", "action": "fill", "target": { "role": "textbox", "name": "Password" }, "value": "{{credential:customer1.password}}", "assertion": null, "locatorSource": "evidence" },
+        { "actor": "customer1", "action": "click", "target": { "role": "button", "name": "Sign in" }, "value": null, "assertion": null, "locatorSource": "evidence" },
+        { "actor": "customer1", "action": "click", "target": { "role": "link", "name": "New request" }, "value": null, "assertion": null, "locatorSource": "evidence" },
+        { "actor": "customer1", "action": "fill", "target": { "role": "textbox", "name": "Title" }, "value": "Fix kitchen tap {{run}}", "assertion": null, "locatorSource": "evidence" },
+        { "actor": "customer1", "action": "fill", "target": { "role": "textbox", "name": "Description" }, "value": "The kitchen tap drips all day.", "assertion": null, "locatorSource": "evidence" },
+        { "actor": "customer1", "action": "fill", "target": { "role": "textbox", "name": "Preferred date" }, "value": "2027-01-10", "assertion": null, "locatorSource": "evidence" },
+        { "actor": "customer1", "action": "click", "target": { "role": "button", "name": "Submit request" }, "value": null, "assertion": null, "locatorSource": "evidence" },
+        { "actor": "customer1", "action": "save", "target": null, "value": "Request <number> has been submitted.", "assertion": null, "locatorSource": null },
+        { "actor": "customer1", "action": "expect", "target": null, "value": "Request {{saved:number}} has been submitted.", "assertion": "text", "locatorSource": null },
+        { "actor": "admin1", "action": "goto", "target": null, "value": "/login", "assertion": null, "locatorSource": null },
+        { "actor": "admin1", "action": "fill", "target": { "role": "textbox", "name": "Username" }, "value": "{{credential:admin1.username}}", "assertion": null, "locatorSource": "evidence" },
+        { "actor": "admin1", "action": "fill", "target": { "role": "textbox", "name": "Password" }, "value": "{{credential:admin1.password}}", "assertion": null, "locatorSource": "evidence" },
+        { "actor": "admin1", "action": "click", "target": { "role": "button", "name": "Sign in" }, "value": null, "assertion": null, "locatorSource": "evidence" },
+        { "actor": "admin1", "action": "expect", "target": null, "value": "{{saved:number}}", "assertion": "text", "locatorSource": null },
+        { "actor": "admin1", "action": "expect", "target": null, "value": "Fix kitchen tap {{run}}", "assertion": "text", "locatorSource": null }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "SD-009",
+          "quote": "In general the message is `Request <number> has been submitted.`"
+        },
+        {
+          "requirementId": "SD-011",
+          "quote": "the request number in each row is a link to `/admin/requests/<number>`"
+        },
+        {
+          "requirementId": "SD-011",
+          "quote": "after customer1 submits `Fix kitchen tap` as REQ-0001, admin1 sees a row with"
+        }
+      ],
+      "questions": [],
+      "requirementVersions": {
+        "SD-009": 1,
+        "SD-011": 1
+      },
+      "status": "draft"
+    }
+  ],
+  "rejected": [],
+  "notCovered": [],
+  "conflicts": [],
+  "questions": []
+}

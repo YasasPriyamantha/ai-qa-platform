@@ -160,6 +160,9 @@ export interface Phase2ProjectConfig extends ExecutionConfig {
 
   /** Where role credentials may be typed: paths or full addresses (DEC-049); absent means baseUrl. */
   signInPages?: string[];
+
+  /** Label of the run marker in multi-actor tests (DEC-051 item 6); absent means `qa-run`. */
+  runMarkerLabel?: string;
 }
 
 /**
@@ -184,6 +187,9 @@ export interface ResolvedPhase2Config extends ResolvedConfig {
 
   /** Sign-in pages if defined (DEC-049) */
   signInPages?: string[];
+
+  /** Run marker label if defined (DEC-051) */
+  runMarkerLabel?: string;
 }
 
 // Re-export Phase 1 types for convenience

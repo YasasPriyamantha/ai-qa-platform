@@ -7,7 +7,8 @@
  * deterministically: known planned requirement IDs, expected-result quotes
  * found in the requirement text, step locators observed (summary claim or
  * snapshot evidence, else `needs-observation`) and coverage of each expected
- * result and negative case. Valid scenarios get platform-allocated IDs that
+ * result and negative case. The actor, marker and save rules of multi-actor
+ * scenarios (DEC-051) are in scenario-rules.ts. Valid scenarios get platform-allocated IDs that
  * are never reused.
  */
 
@@ -28,6 +29,7 @@ import type { ActorProfile } from '../projects/index.js';
 import type { RequirementWithHistory } from '../requirements/index.js';
 import { explorationDirectory, OBSERVATION_RECORD_SCHEMA_VERSION, type ObservationRecord } from '../exploration/record.js';
 import { listPlans, planPath, savePlan, type PlanFolders } from './plan-store.js';
+import { actorReasons, normalise, roleReasons } from './scenario-rules.js';
 import {
   SCENARIO_PLAN_SCHEMA,
   SCENARIO_SET_SCHEMA_VERSION,
@@ -83,9 +85,6 @@ function observedLocators(observations: readonly LoadedObservation[]) {
   return { summary, evidence };
 }
 
-/** Whitespace collapsed and Markdown inline-code backticks removed (§1, carry-over a). */
-export const normalise = (s: string) => s.replace(/`/g, '').replace(/\s+/g, ' ').trim();
-
 /** The positive case and each negative case ("<condition>: <expected outcome>") of a requirement, with their text. */
 const casesOf = (r: RequirementWithHistory) => [
   { case: 'expected result', text: normalise(r.expectedResult ?? '') },
@@ -110,10 +109,15 @@ const INSTRUCTIONS = [
   'If a requirement says the user opens a URL path, use a goto step to that exact path instead of navigating by clicking.',
   'Report conflicts between requirements and open questions; never resolve them by guessing.',
   `Plan at most ${MAX_SCENARIOS} scenarios.`,
+  'When a scenario needs several people, set actors to the IDs of the listed actors who take part, set role to null, and set actor on every step to the one who does it. Otherwise set actors, and actor on every step, to null.',
+  'Each actor in actors works in a browser of its own that stays open until the test ends. An actor\'s first step is a goto. Each actor signs in once, through its own steps: goto the sign-in page, fill its own credential placeholders, click. An actor types only its own placeholders, never those of another actor.',
+  'In a scenario with actors, the action save (target null, assertion null) reads a value from the page for later steps. Its value is a template copied exactly from the text of the scenario\'s requirements that holds exactly one placeholder in the document\'s own style, <name> or {name}, for example "Order <number> is ready.". It saves the value under that name, once per scenario. Never write a regular expression. A save is not a check: every expected result still needs an expect step.',
+  'In a scenario with actors, {{saved:<name>}} stands for a value saved by an earlier step, and {{run}} for a text that is unique to each test run. Use them only in fill and select values and in the value of a "text" assertion, never in a goto, a "url" assertion, a target or together with a credential placeholder. The words around them must be copied from the requirement text; in expected text, {{saved:<name>}} stands where the quote has the placeholder of that name. Add {{run}} to the data a scenario creates, for example to a title, so that its own data can be found again.',
+  'A check must not depend on fresh data: never expect a fixed record number, a count or an empty list. Check saved values and data that carries {{run}} instead.',
 ].join('\n');
 
-/** What the planner may know of each actor: never a value or a variable name (the credentials' keys only). */
-type PlannerActors = ReadonlyArray<Pick<ActorProfile, 'actorId' | 'roleId' | 'aliases' | 'credentials'>>;
+/** What the planner may know of each actor: the credentials' keys and the values that are not secret, never a secret value or a variable name. */
+type PlannerActors = ReadonlyArray<Pick<ActorProfile, 'actorId' | 'roleId' | 'aliases' | 'credentials'> & { readonly publicValues?: Readonly<Record<string, string>> }>;
 
 function planMessage(requirements: readonly RequirementWithHistory[], observations: readonly LoadedObservation[], placeholders: readonly string[], actors: PlannerActors | undefined): string {
   const lines = ['Requirements:'];
@@ -124,8 +128,9 @@ function planMessage(requirements: readonly RequirementWithHistory[], observatio
   lines.push('', `Credential placeholders: ${placeholders.join(', ') || 'none'}`);
   if (actors?.length) lines.push('', 'Actors:');
   for (const a of actors ?? []) {
+    const known = Object.entries(a.publicValues ?? {}).map(([k, value]) => `${k}: ${value}`);
     const own = Object.keys(a.credentials).map((k) => `{{credential:${a.actorId}.${k}}}`);
-    lines.push(`- ${a.actorId}: role ${a.roleId}; aliases: ${a.aliases.join(', ') || 'none'}; placeholders: ${own.join(', ') || 'none'}`);
+    lines.push(`- ${a.actorId}: role ${a.roleId}; aliases: ${a.aliases.join(', ') || 'none'}; placeholders: ${own.join(', ') || 'none'}${known.length > 0 ? `; public values: ${known.join(', ')}` : ''}`);
   }
   for (const o of observations) {
     const pages = (o.record.summary?.pages ?? []).filter((p) => !p.unsupported).map((p) => ({
@@ -157,7 +162,7 @@ function lastScenarioNumber(folders: PlanFolders): number {
 function checkScenario(
   s: PlannedScenario,
   planned: ReadonlyMap<string, RequirementWithHistory>,
-  locators: ReturnType<typeof observedLocators>,
+  observations: readonly LoadedObservation[],
   actors: PlannerActors | undefined
 ): { reasons: string[] } | { scenario: Omit<TestScenario, 'scenarioId'> } {
   const reasons: string[] = [];
@@ -169,29 +174,48 @@ function checkScenario(
     if (!r || !s.requirementIds.includes(e.requirementId)) reasons.push(`expected result cites ${e.requirementId}, which is not a requirement of this scenario`);
     else if (quote === '' || !casesOf(r).some((c) => c.text.includes(quote))) reasons.push(`expected result "${e.quote}" is not quoted from ${e.requirementId}`);
   }
-  // A role's sign-in is required only to check the expected result; a negative case may use its own test data (S5, D3).
-  for (const id of s.requirementIds) {
-    const r = planned.get(id);
-    const expected = normalise(r?.expectedResult ?? '');
-    if (!r?.role || !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && expected.includes(normalise(e.quote)))) continue;
-    const signIns = s.steps.flatMap((st) => (st.action === 'fill' && st.value?.startsWith('{{credential:') ? [st.value] : []));
-    // Any actor with the role satisfies it (DEC-051 item 1); without an actor list, the role ID is the account.
-    const accounts = actors ? actors.filter((a) => a.roleId === r.role).map((a) => a.actorId) : [r.role];
-    if (signIns.length === 0) reasons.push(`requirement ${id} has role ${r.role}, but the scenario never signs in`);
-    else if (!signIns.some((v) => accounts.some((id) => v.startsWith(`{{credential:${id}.`)))) reasons.push(`requirement ${id} has role ${r.role}, but the scenario signs in only with another role's credential placeholders`);
-  }
+  const lookup = (id: string) => planned.get(id);
+  reasons.push(...roleReasons(s, lookup, actors), ...actorReasons(s, lookup, actors ?? []));
   for (const role of new Set(s.steps.flatMap((st) => (st.target ? [st.target.role] : [])))) {
     if (!RELIABLE_ROLES.has(role)) reasons.push(`role ${role} has no reliable accessible name; use a text assertion`);
   }
   if (reasons.length > 0) return { reasons };
-  const steps = s.steps.map((step) => {
+  // A record that names its actor counts only for that actor's steps; scenarios without actors use every record (DEC-051 item 7).
+  const locatorsOf = new Map([null, ...(s.actors ?? [])].map((id) =>
+    [id, observedLocators(id === null ? observations : observations.filter(({ record }) => record.actor === undefined || record.actor === id))]));
+  // Null actors are not stored, so a scenario without actors is stored as before P5.
+  const { actors: scenarioActors, ...scenario } = s;
+  const steps = s.steps.map(({ actor, ...rest }) => {
+    const step = { ...(actor === null ? {} : { actor }), ...rest };
     if (!step.target) return { ...step, locatorSource: null };
     const k = key(step.target.role, step.target.name);
+    const locators = locatorsOf.get(actor)!;
     return { ...step, locatorSource: locators.summary.has(k) ? 'summary' as const : locators.evidence.has(k) ? 'evidence' as const : 'needs-observation' as const };
   });
   const requirementVersions = Object.fromEntries(s.requirementIds.map((id) => [id, (planned.get(id)!.history?.length ?? 0) + 1]));
-  return { scenario: { ...s, steps, requirementVersions, status: 'draft' } };
+  return { scenario: { ...scenario, ...(scenarioActors ? { actors: scenarioActors } : {}), steps, requirementVersions, status: 'draft' } };
 }
+
+/** An answer with each missing `actors` and step `actor` added as null, so an answer without the P5 fields still parses. */
+function withActorKeys(answer: unknown): unknown {
+  const add = (item: unknown, field: string) => (typeof item === 'object' && item !== null && !Array.isArray(item) ? { [field]: null, ...item } : item);
+  const list = (item: unknown, field: string, change: (entry: unknown) => unknown) => {
+    const entries = (item as Record<string, unknown> | null)?.[field];
+    return Array.isArray(entries) ? { ...(item as object), [field]: entries.map(change) } : item;
+  };
+  return list(answer, 'scenarios', (s) => list(add(s, 'actors'), 'steps', (step) => add(step, 'actor')));
+}
+
+/** SCENARIO_PLAN_SCHEMA with withActorKeys before validation. The adapter validates the answer too, so the request carries this one. */
+const ANSWER_SCHEMA: typeof SCENARIO_PLAN_SCHEMA = {
+  ...SCENARIO_PLAN_SCHEMA,
+  validate: (value) => SCENARIO_PLAN_SCHEMA.validate(withActorKeys(value)),
+  parseAndValidate: (json) => {
+    let answer: unknown;
+    try { answer = JSON.parse(json); } catch { return SCENARIO_PLAN_SCHEMA.parseAndValidate(json); }
+    return SCENARIO_PLAN_SCHEMA.parseAndValidate(JSON.stringify(withActorKeys(answer)));
+  },
+};
 
 export interface PlanOptions {
   readonly projectId: string;
@@ -224,7 +248,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     modelId: options.modelId,
     instructions: INSTRUCTIONS,
     messages: [userMessage(planMessage(requirements, options.observations, options.credentialPlaceholders, options.actors))],
-    structuredOutput: { schema: SCENARIO_PLAN_SCHEMA },
+    structuredOutput: { schema: ANSWER_SCHEMA },
     options: { maxTokens: maxOutputTokens },
   }, {
     secretContext: options.secretContext,
@@ -246,15 +270,14 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     stopReason = outcome.finalAttemptNumber === 0 && e.code === 'QUOTA_EXCEEDED' ? 'budget_limit' : 'ai_error';
     error = `${e.code}: ${e.message}`;
   } else {
-    const validation = SCENARIO_PLAN_SCHEMA.validate(outcome.result.response.structuredOutput);
+    const validation = ANSWER_SCHEMA.validate(outcome.result.response.structuredOutput);
     if (!validation.success || !validation.data) {
       stopReason = 'invalid_output';
       error = (validation.errors ?? []).map((x) => `${x.path.join('.') || '(root)'}: ${x.message}`).join('; ') || 'no structured output';
     } else {
       ({ conflicts, questions } = validation.data);
-      const locators = observedLocators(options.observations);
       for (const s of validation.data.scenarios) {
-        const checked = checkScenario(s, planned, locators, options.actors);
+        const checked = checkScenario(s, planned, options.observations, options.actors);
         if ('reasons' in checked) rejected.push({ title: s.title, reasons: checked.reasons });
         else if (scenarios.length >= MAX_SCENARIOS) stopReason = 'scenario_limit';
         else scenarios.push({ scenarioId: `SCN-${String(firstNumber + scenarios.length).padStart(4, '0')}`, ...checked.scenario });

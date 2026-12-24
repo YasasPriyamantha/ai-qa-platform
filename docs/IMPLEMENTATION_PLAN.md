@@ -1158,7 +1158,15 @@ Tasks:
 **Known limitations (P4):**
 - The Service Desk registry still holds the requirements of the five-account document; it is refreshed in P10 (DEC-051 item 15).
 - `createProject` (`src/projects/service.ts`) still writes only old-shape configs.
-- The planner and the explorer are not told the actors' public values yet (P5 and P13).
+- The planner is not told the actors' public values yet. (fixed in P5)
+- The explorer is not told the actors' public values yet (P13).
+
+**Phase 9 task P5 (2026-12-24):** multi-actor scenarios, the core (DEC-051 items 1, 2, 6, 7 and 12). A scenario may list `actors`, and each step then names its actor; a new action `save` reads a value from the screen with a template from the requirement text (`Request <number> has been submitted.`), and `{{saved:<name>}}` and the run marker `{{run}}` are allowed in typed values and expected text. The generated test opens one browser context per actor when the actor first acts, with the DEC-049 guard on each, keeps it until the test ends, names every step after its actor and allows 30 seconds per actor, at least 60. The rules are in `src/planning/scenario-rules.ts` and are applied by the planner and by the generator. The planner's answer schema stays strict (the new fields are nullable), an answer without them still parses, and the planner is told each actor's public credential values. New optional config field `runMarkerLabel` (default `qa-run`). Scenarios without actors render byte-identically: `tests/fixtures/generator-golden/` holds the output for the 19 approved scenarios, made before the change. An integration test generates, validates (3 of 3, with three request numbers and markers), approves and runs a hand-written two-actor Service Desk plan, and shows that the guard fails a test whose second actor leaves the allowed hosts. Unit tests went from 1,923 to 1,985.
+
+**Known limitations (P5):**
+- Markers in addresses, and acting on the row that holds a value, follow in P6; exploration records that name an actor follow in P13.
+- A `save` pattern is anchored to the element's raw text, so a message with spaces or line breaks around it in the HTML source is not found, and the step fails with the saved name. Fix LATER, before a client app needs it.
+- The planner does not refuse checks on fixed record numbers, counts or empty lists; its instructions forbid them, and the check in code follows in P15 (DEC-051 item 12).
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
@@ -1181,7 +1189,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P5, multi-actor scenarios: the core.
+1. Phase 9 (`docs/PHASE_9_PLAN.md`): P6, rows, addresses and new checks.
 
 ## References
 

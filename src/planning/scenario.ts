@@ -14,9 +14,11 @@ const level = z.enum(['high', 'medium', 'low']);
 
 /** Fixed action set (§2); `target` is a role and accessible name as observed (§3). */
 const step = z.object({
-  action: z.enum(['goto', 'fill', 'click', 'select', 'press', 'expect']),
+  /** The actor who does this step; set exactly when the scenario has `actors` (DEC-051). */
+  actor: z.string().nullable(),
+  action: z.enum(['goto', 'fill', 'click', 'select', 'press', 'expect', 'save']),
   target: z.object({ role: z.string(), name: z.string() }).strict().nullable(),
-  /** goto: path or URL; fill: text; select: option; press: key; expect text/url: the expected text or URL. */
+  /** goto: path or URL; fill: text; select: option; press: key; expect text/url: the expected text or URL; save: the template. */
   value: z.string().nullable(),
   /** Only for `expect`. */
   assertion: z.enum(['visible', 'text', 'url']).nullable(),
@@ -30,6 +32,8 @@ const plannedScenario = z.object({
   risk: level,
   /** Role ID from the project config, or null for no role. */
   role: z.string().nullable(),
+  /** Actor IDs of a multi-actor scenario (DEC-051 item 6), or null; `role` is then null. */
+  actors: z.array(z.string()).nullable(),
   preconditions: z.array(z.string()),
   testData: z.array(z.string()),
   steps: z.array(step),
@@ -80,7 +84,9 @@ export const TEST_SCENARIO = plannedScenario.extend({
   scenarioId: z.string().regex(/^SCN-\d{4,}$/),
   /** Content version of each requirement when the scenario was planned (§4). */
   requirementVersions: z.record(z.string(), z.number().int().positive()),
-  steps: z.array(step.extend({ locatorSource: z.enum(LOCATOR_SOURCES).nullable() }).strict()),
+  /** Absent in a scenario without actors, as in plans made before Phase 9 task P5; so is each step's `actor`. */
+  actors: z.array(z.string()).nullish(),
+  steps: z.array(step.extend({ actor: z.string().nullish(), locatorSource: z.enum(LOCATOR_SOURCES).nullable() }).strict()),
   status: z.enum(SCENARIO_STATUSES),
   /** Workspace-relative candidate file, set by `generate` (Task Q4). */
   candidateFile: z.string().optional(),

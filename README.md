@@ -158,6 +158,16 @@ A project config lists its `roles` (labels) and its `actors` (accounts). Each ac
 
 A config without `actors`, whose roles hold the `credentials`, still works: each role is one actor with the same ID, and all of its credentials are secret. Details: [`docs/AUTHENTICATION_AND_CREDENTIALS.md`](docs/AUTHENTICATION_AND_CREDENTIALS.md) §3.
 
+### Multi-actor scenarios
+
+A planned scenario can list its `actors`; each step then names its actor. The generated test gives every actor a guarded browser context of its own, opened when the actor first acts and kept until the test ends, and names each step after its actor (`admin1: click button "Sign in"`). Each actor starts with a `goto` and signs in through its own steps with its own placeholders.
+
+- **`save`** reads a value from the screen. Its template is copied from the requirement text and has one slot, `<name>` or `{name}`: `Request <number> has been submitted.` saves `number`.
+- **`{{saved:number}}`** is that value and **`{{run}}`** is a marker unique to each test run. Both work in typed values and expected text, for every actor; addresses follow in Phase 9 task P6.
+- **`runMarkerLabel`** (optional, in the project config) is the label the marker starts with: 1 to 30 letters, digits, spaces or hyphens, with no space at either end. Default `qa-run`.
+
+A scenario without actors works, and renders, exactly as before.
+
 ## Validating and approving tests
 
 AI-planned tests reach CI in five steps (DEC-042, `docs/PHASE_6_PLAN.md`):
