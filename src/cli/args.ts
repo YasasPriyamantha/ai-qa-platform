@@ -49,6 +49,11 @@ export interface ParsedArgs {
     actorId?: string;
     /** Requirements whose pages the exploration should reach */
     requirementIds?: string[];
+    /** The journey to explore, one agent per actor (P14); excludes the three options above */
+    journeyId?: string;
+    /** Limits of the whole journey; only with journeyId */
+    maxToolCalls?: number;
+    maxMinutes?: number;
   };
 
   /** Options for the requirements command */
@@ -109,6 +114,7 @@ export interface ParsedArgs {
  *   npm run qa -- ai-check [--live]
  *   npm run qa -- mcp-check --config <project-config-path>
  *   npm run qa -- explore --config <project-config-path> [--actor <actorId>] [--start <url>] [--requirement <ID>[,…]]
+ *   npm run qa -- explore --config <project-config-path> --journey <journeyId> [--max-tool-calls <n>] [--max-minutes <n>]
  *   npm run qa -- requirements import --config <project-config-path> --document <documentId>
  *   npm run qa -- requirements list --config <project-config-path>
  *   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
@@ -167,7 +173,8 @@ export function parseArgs(args: string[]): ParsedArgs {
     return { command: 'mcp-check', mcpCheckOptions: parsed.runOptions, errors: parsed.errors };
   }
 
-  // explore command: --config as for run, plus optional --start <url>, --actor <actorId> and --requirement <ID>[,…]
+  // explore command: --config as for run, plus optional --start <url>, --actor <actorId> and --requirement <ID>[,…];
+  // or --journey <journeyId> with optional --max-tool-calls <n> and --max-minutes <n>
   if (command === 'explore') {
     const rest = args.slice(1);
     const reqAt = rest.indexOf('--requirement');
@@ -198,11 +205,30 @@ export function parseArgs(args: string[]): ParsedArgs {
         return { command: 'explore', errors: ['--actor requires an actor ID'] };
       }
     }
+    const journeyAt = rest.indexOf('--journey');
+    let journeyId: string | undefined;
+    if (journeyAt !== -1) {
+      journeyId = rest[journeyAt + 1];
+      rest.splice(journeyAt, 2);
+      if (!journeyId || journeyId.startsWith('-')) return { command: 'explore', errors: ['--journey requires a journey ID (J01 or <documentId>#J01)'] };
+      const others = [requirementIds && '--requirement', startUrl && '--start', actorId && '--actor'].filter(Boolean);
+      if (others.length > 0) return { command: 'explore', errors: [`--journey cannot be combined with ${others.join(', ')}`] };
+    }
+    const limits: { maxToolCalls?: number; maxMinutes?: number } = {};
+    for (const [flag, key, max] of [['--max-tool-calls', 'maxToolCalls', 500], ['--max-minutes', 'maxMinutes', 120]] as const) {
+      const at = rest.indexOf(flag);
+      if (at === -1) continue;
+      const [, value] = rest.splice(at, 2);
+      if (!journeyId) return { command: 'explore', errors: [`${flag} is only valid with --journey`] };
+      const n = /^\d+$/.test(value ?? '') ? Number(value) : 0;
+      if (n < 1 || n > max) return { command: 'explore', errors: [`${flag} requires a whole number from 1 to ${max}`] };
+      limits[key] = n;
+    }
     const parsed = parseRunArgs(rest);
     if (!parsed.runOptions) return { command: 'explore', errors: parsed.errors };
     return {
       command: 'explore',
-      exploreOptions: { ...parsed.runOptions, ...(startUrl ? { startUrl } : {}), ...(actorId ? { actorId } : {}), ...(requirementIds ? { requirementIds } : {}) },
+      exploreOptions: { ...parsed.runOptions, ...(startUrl ? { startUrl } : {}), ...(actorId ? { actorId } : {}), ...(requirementIds ? { requirementIds } : {}), ...(journeyId ? { journeyId } : {}), ...limits },
       errors: [],
     };
   }
@@ -496,6 +522,7 @@ Usage:
   npm run qa -- ai-check [--live]
   npm run qa -- mcp-check --config <project-config-path>
   npm run qa -- explore --config <project-config-path> [--actor <actorId>] [--start <url>] [--requirement <ID>[,…]]
+  npm run qa -- explore --config <project-config-path> --journey <journeyId> [--max-tool-calls <n>] [--max-minutes <n>]
   npm run qa -- requirements import --config <project-config-path> --document <documentId>
   npm run qa -- requirements list --config <project-config-path>
   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
@@ -564,6 +591,15 @@ explore Options:
                         has several actors.
   --requirement <IDs>   Comma-separated active requirement IDs; the model is
                         asked to reach the pages they describe.
+  --journey <id>        Explore one imported journey (J01, or the full key
+                        <documentId>#J01) with one AI agent and browser per
+                        actor, in journey order. Needs exploration.mode
+                        "interactive"; not with --actor, --start or
+                        --requirement.
+  --max-tool-calls <n>  With --journey: tool calls of the whole journey, 1 to
+                        500 (default 200)
+  --max-minutes <n>     With --journey: time of the whole journey, 1 to 120
+                        minutes (default 30)
 
 requirements Options:
   --config, -c <path>   Path to the project configuration file (required)

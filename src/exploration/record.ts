@@ -16,7 +16,7 @@ import { randomBytes } from 'node:crypto';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import type { BudgetConfig } from '../model-providers/index.js';
 import type { CheckedSummary } from './summary.js';
-import type { ExplorationResult, ExplorationStopReason, ToolCallLogEntry } from './loop.js';
+import type { ExplorationResult, ExplorationStopReason, ToolCallLogEntry } from './agent.js';
 
 /** 2: `requirementIds` and summary `actions` (Task Q2). 3: names its actor, if the project has actors (P13). */
 export const OBSERVATION_RECORD_SCHEMA_VERSION = 3;
@@ -27,9 +27,21 @@ export function explorationDirectory(projectWorkspace: string, explorationId: st
 }
 
 /** A unique, sortable exploration ID, e.g. `exp-20261126T120000Z-1a2b3c`. */
-export function newExplorationId(now: Date = new Date()): string {
+export function newExplorationId(now: Date = new Date(), prefix = 'exp'): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  return `exp-${stamp}-${randomBytes(3).toString('hex')}`;
+  return `${prefix}-${stamp}-${randomBytes(3).toString('hex')}`;
+}
+
+/** The part of one agent in a journey run (P14). */
+export interface JourneyContext {
+  /** Shared by the records of all agents of the run, e.g. `jrn-20261224T120000Z-1a2b3c`. */
+  readonly runId: string;
+  /** `<documentId>#<journeyId>` */
+  readonly key: string;
+  readonly journeyId: string;
+  readonly contentVersion: number;
+  /** This agent's finished turns only, numbered over the whole journey. */
+  readonly turns: readonly { readonly turn: number; readonly steps: readonly number[]; readonly stopReason: ExplorationStopReason }[];
 }
 
 export interface ExplorationContext {
@@ -50,6 +62,20 @@ export interface ExplorationContext {
     readonly callTimeoutMs: number;
     readonly budget: Omit<BudgetConfig, 'costEstimate' | 'unknownPricingPolicy'>;
   };
+  /** Journey explorations only. */
+  readonly journey?: JourneyContext;
+}
+
+/** The budget limits as a record keeps them. */
+export function recordedBudget(b: BudgetConfig): ExplorationContext['limits']['budget'] {
+  return {
+    maxTotalRequests: b.maxTotalRequests,
+    maxInputTokensPerRequest: b.maxInputTokensPerRequest,
+    maxOutputTokensPerRequest: b.maxOutputTokensPerRequest,
+    maxCumulativeInputTokens: b.maxCumulativeInputTokens,
+    maxCumulativeOutputTokens: b.maxCumulativeOutputTokens,
+    window: b.window,
+  };
 }
 
 export interface ObservationRecord {
@@ -65,6 +91,8 @@ export interface ObservationRecord {
   readonly finishedAt: string;
   readonly startUrl: string;
   readonly requirementIds: readonly string[];
+  /** Set when the agent explored its part of a journey (P14). */
+  readonly journey?: JourneyContext;
   readonly provider: { readonly providerId: string; readonly modelId: string };
   readonly limits: ExplorationContext['limits'];
   readonly usage: {
@@ -114,6 +142,7 @@ export function saveExplorationRecord(
     finishedAt: finishedAt.toISOString(),
     startUrl,
     requirementIds,
+    ...(context.journey && { journey: context.journey }),
     provider: { providerId, modelId },
     limits,
     usage: {

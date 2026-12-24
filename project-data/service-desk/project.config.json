@@ -4,6 +4,8 @@
   "baseUrl": "http://localhost:4320",
   "environment": "local",
   "allowedDomains": ["localhost"],
+  "signInPages": ["/login"],
+  "exploration": { "mode": "interactive" },
   "testDirectory": "tests/approved",
   "artifactDirectory": "artifacts",
   "documents": [

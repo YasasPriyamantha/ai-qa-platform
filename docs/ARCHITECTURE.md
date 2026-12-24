@@ -70,7 +70,7 @@ Commands today (flags: README, "Commands"):
 
 - `run`: run the approved tests; with `--release`, add the run to the release record.
 - `requirements import`, `list`, `propose`, `review`: import requirements from a declared document; list them; ask the AI to propose them from a free-form document; accept or reject proposals.
-- `explore`: let the AI explore the site through Playwright MCP and save observations.
+- `explore`: let the AI explore the site through Playwright MCP and save observations; with `--journey`, one AI agent per actor explores a journey.
 - `plan`: ask the AI to plan requirement-traced scenarios from requirements and observations.
 - `generate`: write candidate tests from a plan with fixed templates (no AI).
 - `validate`: run candidates in three executions and record a verdict per scenario.
@@ -219,6 +219,8 @@ Responsibilities of the adapter:
 - Handle connection lifecycle, timeouts, cancellation, and clean shutdown.
 
 Playwright MCP is used for AI-assisted exploration and interaction. It is not the source of truth for automated test pass/fail results. Relevant exploration findings should be saved as observations with project/release context and timestamps where available. Each exploration belongs to one actor, and its observation record names that actor (record version 3; a project without actors names none, and version 2 records are still read).
+
+**Journey exploration (P14, DEC-051 item 1):** `explore --journey` runs one AI agent per actor, taking turns in journey order. Each agent has its own conversation, MCP connection (so its own in-memory browser), gateway and temporary output folder, all kept until the journey ends. The platform sets the order and the limits per turn and per journey, and cleans up; every browser action comes from an agent's tool call. Agents never receive each other's observations: the app is the only channel between actors. One record is saved per agent, and all records of a run share `journey.runId`.
 
 Only approved domains and test environments may be explored. Browser navigation, downloads, file access, and other tool operations must be constrained by platform policy. Website content is untrusted and may contain prompt injection; it must never override platform instructions or expand permissions. MCP snapshot element references are temporary handles and must not be stored as durable locators in generated tests.
 

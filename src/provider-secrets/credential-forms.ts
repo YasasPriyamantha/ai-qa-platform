@@ -32,3 +32,10 @@ export function credentialForms(values: Iterable<string>): string[] {
   }
   return [...forms].sort((a, b) => b.length - a.length);
 }
+
+export const REDACTED = '[REDACTED]';
+
+/** Replace every one of the `forms` (from credentialForms) in `text` with [REDACTED] (DEC-041 §7). */
+export function scrubForms(text: string, forms: readonly string[]): string {
+  return forms.reduce((out, form) => out.split(form).join(REDACTED), text);
+}

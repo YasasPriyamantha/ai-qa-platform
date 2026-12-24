@@ -104,6 +104,9 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 **Explore and plan** (AI)
 
 - `npm run qa -- explore --config <project-config-path> [--actor <actorId>] [--start <url>] [--requirement <ID>[,…]]`: saves `observations/<exploration-id>/`. `--actor` is required for projects with several actors.
+- `npm run qa -- explore --config <project-config-path> --journey <journeyId> [--max-tool-calls <n>] [--max-minutes <n>]`: explores one imported journey with one AI agent and one browser per actor, in journey order, and saves one observation record per actor. Needs `exploration.mode` `interactive`.
+  - Limits of the whole journey: 200 tool calls (`--max-tool-calls`, 1 to 500) and 30 minutes (`--max-minutes`, 1 to 120). Each turn also has its own limits, which follow its number of steps.
+  - All agents share the AI requests and tokens of `config/ai-budget.json`. The journey stops at the first turn that doesn't complete.
 - `npm run qa -- plan --config <project-config-path> --requirements <IDs> --observations <exploration-IDs>`: saves `specs/candidates/<plan-id>.json`
 
 **Generate, validate, approve, reject** (no AI; see [Validating and approving tests](#validating-and-approving-tests))

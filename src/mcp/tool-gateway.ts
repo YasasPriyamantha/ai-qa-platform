@@ -18,7 +18,7 @@ import type { CallToolResult, Tool } from '@modelcontextprotocol/client';
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/client/validators/ajv';
 import { validateBaseUrl } from '../projects/loader.js';
 import { isSignInPage } from '../projects/sign-in-pages.js';
-import { credentialForms } from '../provider-secrets/credential-forms.js';
+import { credentialForms, scrubForms } from '../provider-secrets/credential-forms.js';
 import { toolResultMessage, type ToolCall, type ToolResultMessage } from '../model-providers/messages.js';
 import type { ToolDefinition } from '../model-providers/request.js';
 import type { ExplorationMode } from '../projects/index.js';
@@ -31,9 +31,7 @@ const ALLOWED_TOOLS = ['browser_navigate', 'browser_snapshot', 'browser_navigate
 const INTERACTIVE_TOOLS = ['browser_click', 'browser_type', 'browser_select_option', 'browser_press_key'] as const;
 
 /** `{{credential:<actorId>.<key>}}` in `browser_type` text (DEC-041 §7). */
-const CREDENTIAL_PLACEHOLDER = /\{\{credential:([^.{}]+)\.([^{}]+)\}\}/g;
-
-const REDACTED = '[REDACTED]';
+export const CREDENTIAL_PLACEHOLDER = /\{\{credential:([^.{}]+)\.([^{}]+)\}\}/g;
 
 /** Credential values by actor ID and key. */
 type CredentialValues = Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -173,7 +171,7 @@ export class ToolGateway {
 
   /** Replace every form of every secret credential value in `text` with [REDACTED] (DEC-041 §7). */
   private scrub(text: string): string {
-    return this.secrets.reduce((out, secret) => out.split(secret).join(REDACTED), text);
+    return scrubForms(text, this.secrets);
   }
 
   /** List the server's tools and keep the allowlist. Throws if an allowlisted tool is missing. */

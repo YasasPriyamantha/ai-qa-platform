@@ -1307,6 +1307,43 @@ The problem kinds:
 
 **Notes for P18:** the private config's `baseUrl` and `allowedDomains` are placeholders. If the client's test usernames are real people's email addresses, set each actor's `publicKeys: []` (DEC-051 item 2) before any AI run.
 
+**Phase 9 task P14 (2026-12-24):** journey exploration, one AI agent per actor (DEC-051 items 1, 2, 7 and 10; D14b). `explore --journey <journeyId>` explores one imported journey. The actors take turns in journey order; each has its own AI conversation, browser (its own MCP connection), gateway and temporary output folder, all kept when its turn comes again. An agent is offered only its own actor's placeholders, and every goal message is scrubbed of all actors' secret values. The runner (`src/exploration/journey.ts`) sets the order and the limits, saves one version 3 record per agent and removes every browser's folder on success, failure or Ctrl+C; it calls no browser tool itself. The request–tool loop moved from `loop.ts` to the resumable `ExplorationAgent` (`src/exploration/agent.ts`), and `runExploration` is a thin wrapper over it, with the same messages and instructions. An integration test with real Playwright MCP servers and the local Service Desk app shows customer1's request in admin1's browser, and customer1 still signed in on return. Unit tests went from 2,200 to 2,250.
+
+**Choices this task made that DEC-051 doesn't settle (for P19):**
+- A turn is a run of consecutive steps by one actor.
+- Each turn ends with a full summary that stays in the agent's conversation, and the last one is the record's.
+- The journey stops at the first turn that doesn't complete.
+- Alternative paths are shown to every agent as context only.
+- The plan says limits "per agent and per journey"; P14 built "per turn and per journey", because an agent's work is its turns.
+- Default limits: per turn, tool calls max(30, 6 × steps) and AI requests max(15, 5 × steps); per journey, 200 tool calls and 30 minutes. `--max-tool-calls` (1 to 500) and `--max-minutes` (1 to 120) override the two journey limits.
+- Every requested tool call counts, refused ones included, so a printed count can be above its limit (for example 31/30).
+- When a turn's limit is capped by what is left of the journey, its stop reason is the journey's (`journey_tool_limit`, `budget_limit`).
+- `exploration.mode` must be `interactive`.
+- The Service Desk config became interactive, which also changes plain `explore --actor` on Service Desk, and gained `signInPages`.
+- Records have the optional field `journey`, with the run ID all agents share.
+- A journey record's `requirementIds` are the IDs its own agent's steps cite.
+- The agent's own placeholders are not scrubbed from its goals: they hold no value, but an actor ID can equal a secret username. Any other actor's placeholder in journey text is replaced with `[REDACTED]`.
+- An agent whose later turn threw an error is saved with the stop reason and summary of its last finished turn.
+- **For the Amends list:** the observation record (DEC-040 §8) gains the optional `journey` field and new stop reasons.
+
+**Known limitations (P14):**
+- The committed `config/ai-budget.json` (20 requests) can't complete J01, which needs roughly 60–80 requests and 400k+ input tokens.
+- Exploration creates data without a run marker, so repeated runs leave rows with the same title.
+- Evidence IDs start at `ev-001` in every agent's record.
+- The time limit doesn't cut off an AI request that is already running, as in a single exploration.
+
+**Notes for P15:**
+- Find one run's records by `journey.runId`.
+- The record's summary is the last turn's.
+- Key evidence by exploration ID when combining records.
+- Alternative paths were not performed.
+- From P13: the planner message doesn't show which actor each observation belongs to.
+
+**Notes for P16:**
+- Raise `config/ai-budget.json` before the live run (for example about 120 requests, 800k input and 80k output tokens), and set a spending cap.
+- J01 needs about 95 tool calls.
+- The Service Desk config is now interactive.
+
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
 - **Phase 10 — Handover:** a plain-language QA report; packaging for a company's own pipeline; the client features Service Desk can't prove (file upload and download, printing, another language, tablet sizes, hover, map pins, sums of several numbers, a person invited during a journey, two sessions of one account, and a result that says the prepared data a journey needs is missing); a reset command; and the Anthropic adapter (DEC-045 item 4).
@@ -1328,7 +1365,7 @@ The problem kinds:
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P14, journey exploration.
+1. Phase 9 (`docs/PHASE_9_PLAN.md`): P15, journey planning.
 
 ## References
 

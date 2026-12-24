@@ -10,6 +10,7 @@
  * valid budget exists. The MCP server's output directory is a temporary folder
  * outside the project, deleted when the exploration ends or is interrupted,
  * because the server writes it without credential scrubbing (Q3 fix, S2).
+ * --journey is another exploration, with one agent per actor: explore-journey-command.ts (P14).
  */
 
 import { join, resolve } from 'node:path';
@@ -23,9 +24,10 @@ import type { ProviderAdapter } from '../model-providers/index.js';
 import { buildPlaywrightMcpLaunch, McpConnection } from '../mcp/playwright-mcp.js';
 import { ToolGateway } from '../mcp/tool-gateway.js';
 import { runExploration } from '../exploration/loop.js';
-import { newExplorationId, saveExplorationRecord, type ExplorationContext } from '../exploration/record.js';
+import { newExplorationId, recordedBudget, saveExplorationRecord, type ExplorationContext } from '../exploration/record.js';
 import { loadAiSetup } from './ai-setup.js';
 import { explorationSetup } from './exploration-setup.js';
+import { executeExploreJourney } from './explore-journey-command.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
@@ -45,6 +47,11 @@ export interface ExploreOptions {
   readonly rootDir?: string;
   /** Requirement IDs whose pages the exploration should reach. */
   readonly requirementIds?: readonly string[];
+  /** Explore this journey (ID or full key) instead, with one agent per actor; not with startUrl, actorId or requirementIds. */
+  readonly journeyId?: string;
+  /** Overrides of the whole journey's limits; only with journeyId. */
+  readonly maxToolCalls?: number;
+  readonly maxMinutes?: number;
   /** Adapter override; tests inject a fake. Default: the OpenAI adapter. */
   readonly adapter?: ProviderAdapter;
 }
@@ -64,6 +71,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
     displayError(title, (err as Error).message);
     return EXIT_FAILURE;
   }
+  if (options.journeyId !== undefined) return executeExploreJourney({ ...options, journeyId: options.journeyId }, config, rootDir);
   const actorIds = config.actors.map((a) => a.actorId);
   const actorId = options.actorId ?? (actorIds.length === 1 ? actorIds[0] : undefined);
   if (actorId === undefined && actorIds.length > 1) {
@@ -118,14 +126,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
       maxToolCalls: MAX_TOOL_CALLS,
       maxDurationMs: MAX_DURATION_MS,
       callTimeoutMs: CALL_TIMEOUT_MS,
-      budget: {
-        maxTotalRequests: b.maxTotalRequests,
-        maxInputTokensPerRequest: b.maxInputTokensPerRequest,
-        maxOutputTokensPerRequest: b.maxOutputTokensPerRequest,
-        maxCumulativeInputTokens: b.maxCumulativeInputTokens,
-        maxCumulativeOutputTokens: b.maxCumulativeOutputTokens,
-        window: b.window,
-      },
+      budget: recordedBudget(b),
     },
   };
   // The server's own output (page text, console logs, off-domain pages) is never scrubbed, so it is kept outside

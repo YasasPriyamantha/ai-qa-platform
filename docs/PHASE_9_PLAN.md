@@ -1,6 +1,6 @@
 # Phase 9 Plan: Client features (multi-actor journeys and the client's document format)
 
-**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents entered the repository with P10), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24), P10 (2026-12-24), P11 (2026-12-24), P12 (by you, 2026-12-24, at `618468c`), P13 (2026-12-24).
+**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents entered the repository with P10), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24), P10 (2026-12-24), P11 (2026-12-24), P12 (by you, 2026-12-24, at `618468c`), P13 (2026-12-24), P14 (2026-12-24).
 **Follows:** `docs/PHASE_8_PLAN.md` (Phase 8 done, 2026-12-19) and the Phase 9 proposal agreed with the user on 2026-12-20.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Client data:** the client's documents and project never enter this repository, CI, a coding-agent prompt or test evidence (DEC-044). This plan describes their format only in general terms.
@@ -326,7 +326,7 @@ Each of these gets full criteria and a prompt when we reach it.
 | D5 | URL checks compare the full address | P6: path-only checks with saved values. Query order and trailing slashes: accepted with a reason in DEC-051 |
 | D14a | Playwright's 30-second limit per test | P5 |
 | D23 | No hidden, disabled, field value or count checks | P6 |
-| D14b | Exploration limits per command | P14 |
+| D14b | Exploration limits per command | P14: journeys get per-turn and per-journey limits and two overrides; AI requests and tokens stay in `config/ai-budget.json` (per command), which P16 raises; single `explore` keeps its fixed limits (accepted). |
 | D13a | Requirement documents must use English headings | P0: accepted (the client's documents are in English) |
 | D13b | Unicode, locale and time zone | P0: the comparison of typographic characters decided; done in P6 (generated checks) and P10 (import and quotes). Another language and time zones go to Phase 10 |
 | D10 | Pop-ups and "Are you sure?" dialogs | P0: assumed not needed (the client's documents describe confirmations on the page itself); checked in P18 if it runs |
