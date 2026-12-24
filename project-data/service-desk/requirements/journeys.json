@@ -1,0 +1,998 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-24T13:24:19.500Z",
+  "journeys": {
+    "service-desk-journeys#J01": {
+      "journeyKey": "service-desk-journeys#J01",
+      "journeyId": "J01",
+      "documentId": "service-desk-journeys",
+      "title": "A request is approved, accepted and booked",
+      "actorLine": "customer1 (asks), admin1 (approves and books), worker1 (accepts), worker2 and auditor1 (check what they may see)",
+      "actors": [
+        {
+          "name": "customer1",
+          "note": "asks",
+          "actorId": "customer1"
+        },
+        {
+          "name": "admin1",
+          "note": "approves and books",
+          "actorId": "admin1"
+        },
+        {
+          "name": "worker1",
+          "note": "accepts",
+          "actorId": "worker1"
+        },
+        {
+          "name": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "name": "auditor1",
+          "note": "check what they may see",
+          "actorId": "auditor1"
+        }
+      ],
+      "goal": "One request goes through every step to \"Booked\", and every person sees exactly what concerns them.",
+      "preconditions": "Signed out. The six accounts can sign in.",
+      "otherText": [],
+      "steps": [
+        {
+          "number": 1,
+          "text": "As customer1, open `/login`. → The heading \"Sign in to Service Desk\", the fields \"Username\" and \"Password\" and the button \"Sign in\" are shown, with no page header. [SD-001]",
+          "action": "As customer1, open `/login`.",
+          "expectedResult": "The heading \"Sign in to Service Desk\", the fields \"Username\" and \"Password\" and the button \"Sign in\" are shown, with no page header.",
+          "citedIds": [
+            "SD-001"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 2,
+          "text": "Sign in. → `/customer/requests` opens with the heading \"My requests\" and the link \"New request\"; the header shows \"Signed in as customer1\", \"Home\", \"Notifications (<count>)\" and \"Sign out\". [SD-002, SD-003, SD-008]",
+          "action": "Sign in.",
+          "expectedResult": "`/customer/requests` opens with the heading \"My requests\" and the link \"New request\"; the header shows \"Signed in as customer1\", \"Home\", \"Notifications (<count>)\" and \"Sign out\".",
+          "citedIds": [
+            "SD-002",
+            "SD-003",
+            "SD-008"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 3,
+          "text": "Click \"New request\", type \"Fix kitchen tap\" into \"Title\", \"The kitchen tap drips all day.\" into \"Description\" and \"2027-01-10\" into \"Preferred date\", and click \"Submit request\". → `/customer/requests` shows \"Request <number> has been submitted.\"; the table with the columns \"Number\", \"Title\" and \"Status\" has a row with that request number, \"Fix kitchen tap\" and \"Submitted\". [SD-007, SD-009, SD-008]",
+          "action": "Click \"New request\", type \"Fix kitchen tap\" into \"Title\", \"The kitchen tap drips all day.\" into \"Description\" and \"2027-01-10\" into \"Preferred date\", and click \"Submit request\".",
+          "expectedResult": "`/customer/requests` shows \"Request <number> has been submitted.\"; the table with the columns \"Number\", \"Title\" and \"Status\" has a row with that request number, \"Fix kitchen tap\" and \"Submitted\".",
+          "citedIds": [
+            "SD-007",
+            "SD-009",
+            "SD-008"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 4,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 5,
+          "text": "As admin1, sign in. → `/admin/requests` opens with the heading \"All requests\" and the header shows \"Signed in as admin1\"; the table has a row with the request number from step 3, \"Fix kitchen tap\", \"customer1\" and \"Submitted\". [SD-002, SD-003, SD-011]",
+          "action": "As admin1, sign in.",
+          "expectedResult": "`/admin/requests` opens with the heading \"All requests\" and the header shows \"Signed in as admin1\"; the table has a row with the request number from step 3, \"Fix kitchen tap\", \"customer1\" and \"Submitted\".",
+          "citedIds": [
+            "SD-002",
+            "SD-003",
+            "SD-011"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 6,
+          "text": "Click the request number from step 3. → `/admin/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Fix kitchen tap\", \"Customer: customer1\" and \"Status: Submitted\", the drop-down \"Worker\" with \"Choose a worker\" selected, the button \"Approve\", the field \"Reason\" and the button \"Reject\". [SD-007, SD-012, SD-013, SD-014]",
+          "action": "Click the request number from step 3.",
+          "expectedResult": "`/admin/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Fix kitchen tap\", \"Customer: customer1\" and \"Status: Submitted\", the drop-down \"Worker\" with \"Choose a worker\" selected, the button \"Approve\", the field \"Reason\" and the button \"Reject\".",
+          "citedIds": [
+            "SD-007",
+            "SD-012",
+            "SD-013",
+            "SD-014"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 7,
+          "text": "Select \"worker1\" in \"Worker\" and click \"Approve\". → The page shows \"Request <number> has been approved and assigned to worker1.\" and the lines \"Status: Assigned\" and \"Assigned worker: worker1\"; \"Approve\" and \"Reject\" are no longer shown. [SD-013, SD-020, SD-022]",
+          "action": "Select \"worker1\" in \"Worker\" and click \"Approve\".",
+          "expectedResult": "The page shows \"Request <number> has been approved and assigned to worker1.\" and the lines \"Status: Assigned\" and \"Assigned worker: worker1\"; \"Approve\" and \"Reject\" are no longer shown.",
+          "citedIds": [
+            "SD-013",
+            "SD-020",
+            "SD-022"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 8,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 9,
+          "text": "As worker1, sign in. → `/worker/jobs` opens with the heading \"My jobs\" and the header shows \"Signed in as worker1\"; the table has a row with the request number from step 3, \"Fix kitchen tap\" and \"Assigned\". [SD-002, SD-003, SD-016]",
+          "action": "As worker1, sign in.",
+          "expectedResult": "`/worker/jobs` opens with the heading \"My jobs\" and the header shows \"Signed in as worker1\"; the table has a row with the request number from step 3, \"Fix kitchen tap\" and \"Assigned\".",
+          "citedIds": [
+            "SD-002",
+            "SD-003",
+            "SD-016"
+          ],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 10,
+          "text": "Click the \"Notifications (<count>)\" link. → `/notifications` shows the heading \"Notifications\" and lists \"New job <number> has been assigned to you.\" with the request number from step 3; the header on this page shows \"Notifications (0)\". [SD-021, SD-022]",
+          "action": "Click the \"Notifications (<count>)\" link.",
+          "expectedResult": "`/notifications` shows the heading \"Notifications\" and lists \"New job <number> has been assigned to you.\" with the request number from step 3; the header on this page shows \"Notifications (0)\".",
+          "citedIds": [
+            "SD-021",
+            "SD-022"
+          ],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 11,
+          "text": "Click \"Home\".",
+          "action": "Click \"Home\".",
+          "citedIds": [],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 12,
+          "text": "Click the request number from step 3. → `/worker/jobs/<number>` shows the heading \"Job <number>\", the lines \"Title: Fix kitchen tap\", \"Description: The kitchen tap drips all day.\", \"Preferred date: 2027-01-10\" and \"Status: Assigned\", and the button \"Accept job\". [SD-017]",
+          "action": "Click the request number from step 3.",
+          "expectedResult": "`/worker/jobs/<number>` shows the heading \"Job <number>\", the lines \"Title: Fix kitchen tap\", \"Description: The kitchen tap drips all day.\", \"Preferred date: 2027-01-10\" and \"Status: Assigned\", and the button \"Accept job\".",
+          "citedIds": [
+            "SD-017"
+          ],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 13,
+          "text": "Click \"Accept job\". → The page shows \"You have accepted job <number>.\" and the line \"Status: Accepted\"; \"Accept job\" is no longer shown. [SD-007, SD-017, SD-020, SD-024]",
+          "action": "Click \"Accept job\".",
+          "expectedResult": "The page shows \"You have accepted job <number>.\" and the line \"Status: Accepted\"; \"Accept job\" is no longer shown.",
+          "citedIds": [
+            "SD-007",
+            "SD-017",
+            "SD-020",
+            "SD-024"
+          ],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 14,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 15,
+          "text": "As admin1, sign in. → `/admin/requests` opens; the row for the request number from step 3 shows \"Accepted\". [SD-002, SD-011]",
+          "action": "As admin1, sign in.",
+          "expectedResult": "`/admin/requests` opens; the row for the request number from step 3 shows \"Accepted\".",
+          "citedIds": [
+            "SD-002",
+            "SD-011"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 16,
+          "text": "Click the \"Notifications (<count>)\" link. → `/notifications` lists \"Job <number> has been accepted by worker1.\" with the request number from step 3. [SD-021, SD-024]",
+          "action": "Click the \"Notifications (<count>)\" link.",
+          "expectedResult": "`/notifications` lists \"Job <number> has been accepted by worker1.\" with the request number from step 3.",
+          "citedIds": [
+            "SD-021",
+            "SD-024"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 17,
+          "text": "Click \"Home\" and then the request number from step 3. → The request page shows \"Status: Accepted\" and \"Assigned worker: worker1\", the fields \"Booking date\" and \"Booking time\" and the button \"Book\". [SD-007, SD-012, SD-015]",
+          "action": "Click \"Home\" and then the request number from step 3.",
+          "expectedResult": "The request page shows \"Status: Accepted\" and \"Assigned worker: worker1\", the fields \"Booking date\" and \"Booking time\" and the button \"Book\".",
+          "citedIds": [
+            "SD-007",
+            "SD-012",
+            "SD-015"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 18,
+          "text": "Type \"2027-01-15\" into \"Booking date\" and \"10:00\" into \"Booking time\", and click \"Book\". → The page shows \"Request <number> has been booked for 2027-01-15 at 10:00.\" and the lines \"Status: Booked\", \"Booked date: 2027-01-15\" and \"Booked time: 10:00\"; \"Book\" is no longer shown. [SD-015, SD-020, SD-025]",
+          "action": "Type \"2027-01-15\" into \"Booking date\" and \"10:00\" into \"Booking time\", and click \"Book\".",
+          "expectedResult": "The page shows \"Request <number> has been booked for 2027-01-15 at 10:00.\" and the lines \"Status: Booked\", \"Booked date: 2027-01-15\" and \"Booked time: 10:00\"; \"Book\" is no longer shown.",
+          "citedIds": [
+            "SD-015",
+            "SD-020",
+            "SD-025"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 19,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 20,
+          "text": "As customer1, sign in. → On \"My requests\" the row for the request number from step 3 shows \"Booked\". [SD-002, SD-008]",
+          "action": "As customer1, sign in.",
+          "expectedResult": "On \"My requests\" the row for the request number from step 3 shows \"Booked\".",
+          "citedIds": [
+            "SD-002",
+            "SD-008"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 21,
+          "text": "Click the \"Notifications (<count>)\" link. → `/notifications` lists \"Your request <number> has been booked for 2027-01-15 at 10:00.\" above \"Your request <number> has been approved.\", both with the request number from step 3. [SD-021, SD-022, SD-025]",
+          "action": "Click the \"Notifications (<count>)\" link.",
+          "expectedResult": "`/notifications` lists \"Your request <number> has been booked for 2027-01-15 at 10:00.\" above \"Your request <number> has been approved.\", both with the request number from step 3.",
+          "citedIds": [
+            "SD-021",
+            "SD-022",
+            "SD-025"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 22,
+          "text": "Click \"Home\" and then the request number from step 3. → `/customer/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Fix kitchen tap\", \"Status: Booked\", \"Booked date: 2027-01-15\" and \"Booked time: 10:00\", and no action button. [SD-010]",
+          "action": "Click \"Home\" and then the request number from step 3.",
+          "expectedResult": "`/customer/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Fix kitchen tap\", \"Status: Booked\", \"Booked date: 2027-01-15\" and \"Booked time: 10:00\", and no action button.",
+          "citedIds": [
+            "SD-010"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 23,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 24,
+          "text": "As worker2, sign in. → `/worker/jobs` opens with the heading \"My jobs\" and the header shows \"Signed in as worker2\"; no row has the request number from step 3. [SD-002, SD-016, SD-018]",
+          "action": "As worker2, sign in.",
+          "expectedResult": "`/worker/jobs` opens with the heading \"My jobs\" and the header shows \"Signed in as worker2\"; no row has the request number from step 3.",
+          "citedIds": [
+            "SD-002",
+            "SD-016",
+            "SD-018"
+          ],
+          "actor": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "number": 25,
+          "text": "Open `/worker/jobs/<number>` with the request number from step 3 by typing the address. → HTTP status 403; the heading \"Access denied\" and the text \"You do not have permission to open this page.\" are shown. [SD-018]",
+          "action": "Open `/worker/jobs/<number>` with the request number from step 3 by typing the address.",
+          "expectedResult": "HTTP status 403; the heading \"Access denied\" and the text \"You do not have permission to open this page.\" are shown.",
+          "citedIds": [
+            "SD-018"
+          ],
+          "actor": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "number": 26,
+          "text": "Open `/notifications`. → The heading \"Notifications\" is shown and no listed notification contains the request number from step 3. [SD-021, SD-022, SD-024, SD-025]",
+          "action": "Open `/notifications`.",
+          "expectedResult": "The heading \"Notifications\" is shown and no listed notification contains the request number from step 3.",
+          "citedIds": [
+            "SD-021",
+            "SD-022",
+            "SD-024",
+            "SD-025"
+          ],
+          "actor": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "number": 27,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "number": 28,
+          "text": "As auditor1, sign in. → `/auditor/requests` opens with the heading \"Request audit\"; the table with the columns \"Number\", \"Title\", \"Customer\" and \"Status\" has a row with the request number from step 3, \"Fix kitchen tap\", \"customer1\" and \"Booked\". [SD-002, SD-003, SD-019]",
+          "action": "As auditor1, sign in.",
+          "expectedResult": "`/auditor/requests` opens with the heading \"Request audit\"; the table with the columns \"Number\", \"Title\", \"Customer\" and \"Status\" has a row with the request number from step 3, \"Fix kitchen tap\", \"customer1\" and \"Booked\".",
+          "citedIds": [
+            "SD-002",
+            "SD-003",
+            "SD-019"
+          ],
+          "actor": "auditor1",
+          "actorId": "auditor1"
+        },
+        {
+          "number": 29,
+          "text": "Click the request number from step 3. → `/auditor/requests/<number>` shows the heading \"Audit of <number>\" and the lines \"Customer: customer1\", \"Status: Booked\", \"Assigned worker: worker1\", \"Booked date: 2027-01-15\" and \"Booked time: 10:00\"; under the heading \"History\" the events are, in this order: \"customer1 submitted the request.\", \"admin1 approved the request and assigned it to worker1.\", \"worker1 accepted the job.\", \"admin1 booked the visit for 2027-01-15 at 10:00.\"; no \"Approve\", \"Reject\", \"Book\" or \"Accept job\" button is shown. [SD-020]",
+          "action": "Click the request number from step 3.",
+          "expectedResult": "`/auditor/requests/<number>` shows the heading \"Audit of <number>\" and the lines \"Customer: customer1\", \"Status: Booked\", \"Assigned worker: worker1\", \"Booked date: 2027-01-15\" and \"Booked time: 10:00\"; under the heading \"History\" the events are, in this order: \"customer1 submitted the request.\", \"admin1 approved the request and assigned it to worker1.\", \"worker1 accepted the job.\", \"admin1 booked the visit for 2027-01-15 at 10:00.\"; no \"Approve\", \"Reject\", \"Book\" or \"Accept job\" button is shown.",
+          "citedIds": [
+            "SD-020"
+          ],
+          "actor": "auditor1",
+          "actorId": "auditor1"
+        },
+        {
+          "number": 30,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "auditor1",
+          "actorId": "auditor1"
+        }
+      ],
+      "outcome": {
+        "text": "The request ends as \"Booked\"; customer1, admin1 and worker1 each received exactly the notifications meant for them, worker2 saw nothing of it, and auditor1 saw the whole history without being able to change anything. [SD-007, SD-021]",
+        "citedIds": [
+          "SD-007",
+          "SD-021"
+        ]
+      },
+      "paths": [
+        {
+          "pathId": "J01-A",
+          "title": "Wrong password",
+          "text": "at step 2, typing \"wrong-password\" into \"Password\" keeps the page at `/login` with \"Invalid username or password.\" and nobody signed in. [SD-002]",
+          "citedIds": [
+            "SD-002"
+          ]
+        },
+        {
+          "pathId": "J01-B",
+          "title": "No worker chosen",
+          "text": "at step 7, clicking \"Approve\" with \"Choose a worker\" selected shows \"Choose a worker to assign.\", the line \"Status: Submitted\" stays, and worker1 receives no notification for this request. [SD-013, SD-022]",
+          "citedIds": [
+            "SD-013",
+            "SD-022"
+          ]
+        },
+        {
+          "pathId": "J01-C",
+          "title": "Invalid booking",
+          "text": "at step 18, \"15/01/2027\" as the booking date shows \"Enter the booking date as YYYY-MM-DD.\"; \"10.00\" as the booking time shows \"Enter the booking time as HH:MM.\"; both empty show both messages; \"Status: Accepted\" stays. [SD-015]",
+          "citedIds": [
+            "SD-015"
+          ]
+        },
+        {
+          "pathId": "J01-D",
+          "title": "Action sent twice",
+          "text": "after step 7, sending the \"Approve\" form again from a second browser tab that still shows the old page shows \"This action is not available for this request.\" and changes nothing. [SD-007]",
+          "citedIds": [
+            "SD-007"
+          ]
+        },
+        {
+          "pathId": "J01-E",
+          "title": "Another role's page",
+          "text": "as auditor1, opening `/admin/requests/<number>` with the request number from step 3 gives HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\", and nothing changes. [SD-005]",
+          "citedIds": [
+            "SD-005"
+          ]
+        }
+      ],
+      "problems": [],
+      "contentVersion": 1,
+      "sourceReference": {
+        "documentId": "service-desk-journeys",
+        "contentHash": "7813bf9486eb38c9340b59827af045d76ecf2d23d34b77c09cb99c02d0d21832",
+        "lineRange": {
+          "start": 43,
+          "end": 88
+        }
+      },
+      "status": "active",
+      "history": []
+    },
+    "service-desk-journeys#J02": {
+      "journeyKey": "service-desk-journeys#J02",
+      "journeyId": "J02",
+      "documentId": "service-desk-journeys",
+      "title": "A request is rejected",
+      "actorLine": "customer1 (asks), admin1 (rejects), worker1, worker2 and auditor1 (check what they may see)",
+      "actors": [
+        {
+          "name": "customer1",
+          "note": "asks",
+          "actorId": "customer1"
+        },
+        {
+          "name": "admin1",
+          "note": "rejects",
+          "actorId": "admin1"
+        },
+        {
+          "name": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "name": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "name": "auditor1",
+          "note": "check what they may see",
+          "actorId": "auditor1"
+        }
+      ],
+      "goal": "A rejected request stops at \"Rejected\", only its customer is told why, and no worker ever sees it.",
+      "preconditions": "Signed out.",
+      "otherText": [],
+      "steps": [
+        {
+          "number": 1,
+          "text": "As customer1, sign in. → `/customer/requests` opens with the heading \"My requests\"; the header shows \"Signed in as customer1\". [SD-002, SD-003, SD-008]",
+          "action": "As customer1, sign in.",
+          "expectedResult": "`/customer/requests` opens with the heading \"My requests\"; the header shows \"Signed in as customer1\".",
+          "citedIds": [
+            "SD-002",
+            "SD-003",
+            "SD-008"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 2,
+          "text": "Click \"New request\", type \"Repair garden fence\" into \"Title\", \"Two fence panels are broken.\" into \"Description\" and \"2027-02-01\" into \"Preferred date\", and click \"Submit request\". → `/customer/requests` shows \"Request <number> has been submitted.\"; the table has a row with that request number, \"Repair garden fence\" and \"Submitted\". [SD-007, SD-009]",
+          "action": "Click \"New request\", type \"Repair garden fence\" into \"Title\", \"Two fence panels are broken.\" into \"Description\" and \"2027-02-01\" into \"Preferred date\", and click \"Submit request\".",
+          "expectedResult": "`/customer/requests` shows \"Request <number> has been submitted.\"; the table has a row with that request number, \"Repair garden fence\" and \"Submitted\".",
+          "citedIds": [
+            "SD-007",
+            "SD-009"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 3,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 4,
+          "text": "As admin1, sign in and click the request number from step 2. → `/admin/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\", \"Customer: customer1\" and \"Status: Submitted\", the field \"Reason\" and the button \"Reject\". [SD-002, SD-011, SD-012, SD-014]",
+          "action": "As admin1, sign in and click the request number from step 2.",
+          "expectedResult": "`/admin/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\", \"Customer: customer1\" and \"Status: Submitted\", the field \"Reason\" and the button \"Reject\".",
+          "citedIds": [
+            "SD-002",
+            "SD-011",
+            "SD-012",
+            "SD-014"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 5,
+          "text": "Leave \"Reason\" empty and click \"Reject\". → The page stays at `/admin/requests/<number>` and shows \"Enter a reason for rejecting the request.\" and the line \"Status: Submitted\". [SD-014, SD-023]",
+          "action": "Leave \"Reason\" empty and click \"Reject\".",
+          "expectedResult": "The page stays at `/admin/requests/<number>` and shows \"Enter a reason for rejecting the request.\" and the line \"Status: Submitted\".",
+          "citedIds": [
+            "SD-014",
+            "SD-023"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 6,
+          "text": "Type \"We do not cover your area.\" into \"Reason\" and click \"Reject\". → The page shows \"Request <number> has been rejected.\" and the line \"Status: Rejected\"; \"Approve\" and \"Reject\" are no longer shown. [SD-007, SD-014, SD-020, SD-023]",
+          "action": "Type \"We do not cover your area.\" into \"Reason\" and click \"Reject\".",
+          "expectedResult": "The page shows \"Request <number> has been rejected.\" and the line \"Status: Rejected\"; \"Approve\" and \"Reject\" are no longer shown.",
+          "citedIds": [
+            "SD-007",
+            "SD-014",
+            "SD-020",
+            "SD-023"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 7,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 8,
+          "text": "As customer1, sign in. → On \"My requests\" the row for the request number from step 2 shows \"Rejected\". [SD-002, SD-008]",
+          "action": "As customer1, sign in.",
+          "expectedResult": "On \"My requests\" the row for the request number from step 2 shows \"Rejected\".",
+          "citedIds": [
+            "SD-002",
+            "SD-008"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 9,
+          "text": "Click the \"Notifications (<count>)\" link. → `/notifications` lists \"Your request <number> has been rejected. Reason: We do not cover your area.\" with the request number from step 2, exactly once (the failed attempt in step 5 created none). [SD-021, SD-023]",
+          "action": "Click the \"Notifications (<count>)\" link.",
+          "expectedResult": "`/notifications` lists \"Your request <number> has been rejected. Reason: We do not cover your area.\" with the request number from step 2, exactly once (the failed attempt in step 5 created none).",
+          "citedIds": [
+            "SD-021",
+            "SD-023"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 10,
+          "text": "Click \"Home\" and then the request number from step 2. → `/customer/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\" and \"Status: Rejected\". [SD-010]",
+          "action": "Click \"Home\" and then the request number from step 2.",
+          "expectedResult": "`/customer/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\" and \"Status: Rejected\".",
+          "citedIds": [
+            "SD-010"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 11,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 12,
+          "text": "As worker1, sign in. → `/worker/jobs` opens with the heading \"My jobs\"; no row has the request number from step 2. [SD-002, SD-016, SD-018]",
+          "action": "As worker1, sign in.",
+          "expectedResult": "`/worker/jobs` opens with the heading \"My jobs\"; no row has the request number from step 2.",
+          "citedIds": [
+            "SD-002",
+            "SD-016",
+            "SD-018"
+          ],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 13,
+          "text": "Open `/worker/jobs/<number>` with the request number from step 2 by typing the address. → HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\" [SD-018]",
+          "action": "Open `/worker/jobs/<number>` with the request number from step 2 by typing the address.",
+          "expectedResult": "HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\"",
+          "citedIds": [
+            "SD-018"
+          ],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 14,
+          "text": "Open `/notifications`. → No listed notification contains the request number from step 2. [SD-021, SD-023]",
+          "action": "Open `/notifications`.",
+          "expectedResult": "No listed notification contains the request number from step 2.",
+          "citedIds": [
+            "SD-021",
+            "SD-023"
+          ],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 15,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "worker1",
+          "actorId": "worker1"
+        },
+        {
+          "number": 16,
+          "text": "As worker2, sign in. → `/worker/jobs` opens with the heading \"My jobs\"; no row has the request number from step 2. [SD-002, SD-016, SD-018]",
+          "action": "As worker2, sign in.",
+          "expectedResult": "`/worker/jobs` opens with the heading \"My jobs\"; no row has the request number from step 2.",
+          "citedIds": [
+            "SD-002",
+            "SD-016",
+            "SD-018"
+          ],
+          "actor": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "number": 17,
+          "text": "Open `/worker/jobs/<number>` with the request number from step 2 by typing the address. → HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\" [SD-018]",
+          "action": "Open `/worker/jobs/<number>` with the request number from step 2 by typing the address.",
+          "expectedResult": "HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\"",
+          "citedIds": [
+            "SD-018"
+          ],
+          "actor": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "number": 18,
+          "text": "Open `/notifications`. → No listed notification contains the request number from step 2. [SD-021, SD-023]",
+          "action": "Open `/notifications`.",
+          "expectedResult": "No listed notification contains the request number from step 2.",
+          "citedIds": [
+            "SD-021",
+            "SD-023"
+          ],
+          "actor": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "number": 19,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "worker2",
+          "actorId": "worker2"
+        },
+        {
+          "number": 20,
+          "text": "As auditor1, sign in and click the request number from step 2. → `/auditor/requests/<number>` shows the heading \"Audit of <number>\" and the line \"Status: Rejected\"; under \"History\" the events are, in this order: \"customer1 submitted the request.\", \"admin1 rejected the request. Reason: We do not cover your area.\" [SD-002, SD-019, SD-020]",
+          "action": "As auditor1, sign in and click the request number from step 2.",
+          "expectedResult": "`/auditor/requests/<number>` shows the heading \"Audit of <number>\" and the line \"Status: Rejected\"; under \"History\" the events are, in this order: \"customer1 submitted the request.\", \"admin1 rejected the request. Reason: We do not cover your area.\"",
+          "citedIds": [
+            "SD-002",
+            "SD-019",
+            "SD-020"
+          ],
+          "actor": "auditor1",
+          "actorId": "auditor1"
+        },
+        {
+          "number": 21,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "auditor1",
+          "actorId": "auditor1"
+        }
+      ],
+      "outcome": {
+        "text": "The request is \"Rejected\" and stays so; only customer1 was notified, with the reason; neither worker can list or open it; the history shows exactly the two successful actions. [SD-007, SD-020]",
+        "citedIds": [
+          "SD-007",
+          "SD-020"
+        ]
+      },
+      "paths": [
+        {
+          "pathId": "J02-A",
+          "title": "Reason made only of spaces",
+          "text": "at step 6, a reason of three spaces shows \"Enter a reason for rejecting the request.\" and \"Status: Submitted\" stays. [SD-014]",
+          "citedIds": [
+            "SD-014"
+          ]
+        },
+        {
+          "pathId": "J02-B",
+          "title": "Incomplete form",
+          "text": "at step 2, clicking \"Submit request\" with all three fields empty stays at `/customer/requests/new` and shows \"Enter a title.\", \"Enter a description.\" and \"Enter the preferred date as YYYY-MM-DD.\"; \"2027-02-30\" as the preferred date shows \"Enter the preferred date as YYYY-MM-DD.\" No request is created. [SD-009]",
+          "citedIds": [
+            "SD-009"
+          ]
+        }
+      ],
+      "problems": [],
+      "contentVersion": 1,
+      "sourceReference": {
+        "documentId": "service-desk-journeys",
+        "contentHash": "7813bf9486eb38c9340b59827af045d76ecf2d23d34b77c09cb99c02d0d21832",
+        "lineRange": {
+          "start": 92,
+          "end": 125
+        }
+      },
+      "status": "active",
+      "history": []
+    },
+    "service-desk-journeys#J03": {
+      "journeyKey": "service-desk-journeys#J03",
+      "journeyId": "J03",
+      "documentId": "service-desk-journeys",
+      "title": "Two customers keep their requests apart",
+      "actorLine": "customer1, customer2 (both role customer), admin1",
+      "actors": [
+        {
+          "name": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "name": "customer2",
+          "note": "both role customer",
+          "actorId": "customer2"
+        },
+        {
+          "name": "admin1",
+          "actorId": "admin1"
+        }
+      ],
+      "goal": "Two people with the same role each see only their own requests; the admin sees both.",
+      "preconditions": "Signed out.",
+      "otherText": [],
+      "steps": [
+        {
+          "number": 1,
+          "text": "As customer1, sign in. → `/customer/requests` opens with the heading \"My requests\"; the header shows \"Signed in as customer1\". [SD-002, SD-003]",
+          "action": "As customer1, sign in.",
+          "expectedResult": "`/customer/requests` opens with the heading \"My requests\"; the header shows \"Signed in as customer1\".",
+          "citedIds": [
+            "SD-002",
+            "SD-003"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 2,
+          "text": "Click \"New request\", type \"Replace hallway light\" into \"Title\", \"The hallway light flickers.\" into \"Description\" and \"2027-03-05\" into \"Preferred date\", and click \"Submit request\". → `/customer/requests` shows \"Request <number> has been submitted.\"; the table has a row with that request number, \"Replace hallway light\" and \"Submitted\". [SD-009, SD-008]",
+          "action": "Click \"New request\", type \"Replace hallway light\" into \"Title\", \"The hallway light flickers.\" into \"Description\" and \"2027-03-05\" into \"Preferred date\", and click \"Submit request\".",
+          "expectedResult": "`/customer/requests` shows \"Request <number> has been submitted.\"; the table has a row with that request number, \"Replace hallway light\" and \"Submitted\".",
+          "citedIds": [
+            "SD-009",
+            "SD-008"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 3,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 4,
+          "text": "As customer2, sign in. → `/customer/requests` opens with the heading \"My requests\"; the header shows \"Signed in as customer2\"; no row has the request number from step 2 or the title \"Replace hallway light\". [SD-002, SD-003, SD-008]",
+          "action": "As customer2, sign in.",
+          "expectedResult": "`/customer/requests` opens with the heading \"My requests\"; the header shows \"Signed in as customer2\"; no row has the request number from step 2 or the title \"Replace hallway light\".",
+          "citedIds": [
+            "SD-002",
+            "SD-003",
+            "SD-008"
+          ],
+          "actor": "customer2",
+          "actorId": "customer2"
+        },
+        {
+          "number": 5,
+          "text": "Open `/customer/requests/<number>` with the request number from step 2 by typing the address. → HTTP status 403; the heading \"Access denied\" and the text \"You do not have permission to open this page.\" are shown, and none of the request's details. [SD-010]",
+          "action": "Open `/customer/requests/<number>` with the request number from step 2 by typing the address.",
+          "expectedResult": "HTTP status 403; the heading \"Access denied\" and the text \"You do not have permission to open this page.\" are shown, and none of the request's details.",
+          "citedIds": [
+            "SD-010"
+          ],
+          "actor": "customer2",
+          "actorId": "customer2"
+        },
+        {
+          "number": 6,
+          "text": "Click \"Home\", then \"New request\", type \"Clean blocked gutter\" into \"Title\", \"Leaves block the front gutter.\" into \"Description\" and \"2027-03-12\" into \"Preferred date\", and click \"Submit request\". → `/customer/requests` shows \"Request <number> has been submitted.\" with a request number different from (and higher than) the one from step 2; the table has a row with the new number, \"Clean blocked gutter\" and \"Submitted\", and still no row with the request number from step 2. [SD-009, SD-008]",
+          "action": "Click \"Home\", then \"New request\", type \"Clean blocked gutter\" into \"Title\", \"Leaves block the front gutter.\" into \"Description\" and \"2027-03-12\" into \"Preferred date\", and click \"Submit request\".",
+          "expectedResult": "`/customer/requests` shows \"Request <number> has been submitted.\" with a request number different from (and higher than) the one from step 2; the table has a row with the new number, \"Clean blocked gutter\" and \"Submitted\", and still no row with the request number from step 2.",
+          "citedIds": [
+            "SD-009",
+            "SD-008"
+          ],
+          "actor": "customer2",
+          "actorId": "customer2"
+        },
+        {
+          "number": 7,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "customer2",
+          "actorId": "customer2"
+        },
+        {
+          "number": 8,
+          "text": "As customer1, sign in. → \"My requests\" has a row with the request number from step 2, \"Replace hallway light\" and \"Submitted\", and no row with the request number from step 6 or the title \"Clean blocked gutter\". [SD-002, SD-008]",
+          "action": "As customer1, sign in.",
+          "expectedResult": "\"My requests\" has a row with the request number from step 2, \"Replace hallway light\" and \"Submitted\", and no row with the request number from step 6 or the title \"Clean blocked gutter\".",
+          "citedIds": [
+            "SD-002",
+            "SD-008"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 9,
+          "text": "Open `/customer/requests/<number>` with the request number from step 6 by typing the address. → HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\" [SD-010]",
+          "action": "Open `/customer/requests/<number>` with the request number from step 6 by typing the address.",
+          "expectedResult": "HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\"",
+          "citedIds": [
+            "SD-010"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 10,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "customer1",
+          "actorId": "customer1"
+        },
+        {
+          "number": 11,
+          "text": "As admin1, sign in. → \"All requests\" has a row with the request number from step 2, \"Replace hallway light\", \"customer1\" and \"Submitted\", and a row with the request number from step 6, \"Clean blocked gutter\", \"customer2\" and \"Submitted\". [SD-002, SD-011]",
+          "action": "As admin1, sign in.",
+          "expectedResult": "\"All requests\" has a row with the request number from step 2, \"Replace hallway light\", \"customer1\" and \"Submitted\", and a row with the request number from step 6, \"Clean blocked gutter\", \"customer2\" and \"Submitted\".",
+          "citedIds": [
+            "SD-002",
+            "SD-011"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        },
+        {
+          "number": 12,
+          "text": "Click \"Sign out\". → `/login` shows \"You have been signed out.\" [SD-004]",
+          "action": "Click \"Sign out\".",
+          "expectedResult": "`/login` shows \"You have been signed out.\"",
+          "citedIds": [
+            "SD-004"
+          ],
+          "actor": "admin1",
+          "actorId": "admin1"
+        }
+      ],
+      "outcome": {
+        "text": "Each customer lists and opens only their own request; typing the address of the other customer's request gives \"Access denied\"; the admin sees both requests with the right customer. [SD-008, SD-010, SD-011]",
+        "citedIds": [
+          "SD-008",
+          "SD-010",
+          "SD-011"
+        ]
+      },
+      "paths": [
+        {
+          "pathId": "J03-A",
+          "title": "Unknown request number",
+          "text": "as customer2, opening `/customer/requests/REQ-9999` (a number that does not exist) gives HTTP status 403 with \"Access denied\", not \"Page not found\". [SD-010, SD-006]",
+          "citedIds": [
+            "SD-010",
+            "SD-006"
+          ]
+        },
+        {
+          "pathId": "J03-B",
+          "title": "Notifications stay with their owner",
+          "text": "after step 11, as admin1 approve the request from step 2 and assign \"worker1\"; then as customer2, the page `/notifications` lists no notification with the request number from step 2, while customer1's lists \"Your request <number> has been approved.\" with that number. [SD-013, SD-021, SD-022]",
+          "citedIds": [
+            "SD-013",
+            "SD-021",
+            "SD-022"
+          ]
+        }
+      ],
+      "problems": [],
+      "contentVersion": 1,
+      "sourceReference": {
+        "documentId": "service-desk-journeys",
+        "contentHash": "7813bf9486eb38c9340b59827af045d76ecf2d23d34b77c09cb99c02d0d21832",
+        "lineRange": {
+          "start": 129,
+          "end": 153
+        }
+      },
+      "status": "active",
+      "history": []
+    }
+  }
+}

@@ -1199,7 +1199,7 @@ Unit tests went from 2,061 to 2,086: 4 deleted, 29 added.
 - Authored documents, a rare case: a new document version was added but its import did not complete. A failed `requirements import` restores `documents.json`, so this needs a failed restore, a killed process, or `requirements propose` run on an authored document. Requirements whose text is unchanged now count as present, instead of all being missing. The last requirement of a document that ends with a line break still counts as missing, because its recorded line range ends one line after the text.
 - Authored documents, another rare case: a block that is still word for word in the document but is no longer parsed, for example because it is now inside a fenced code block, counts as present. A changed heading level changes the text of the heading line, so that requirement stays missing.
 
-**Phase 9 task P10 (2026-12-24):** import of the client's screen-requirements format. A document entry of a project config may have `"kind": "screen-requirements"`. `requirements import` then reads screens, appendices and acceptance criteria with author-assigned IDs (`docs/client-format/FORMAT.md` §1 and §2), stores each criterion as a requirement and each section's text once in `requirements/sections.json`, and reports what it cannot import with its line. The text of a criterion's own section and the document-level text count as requirement text for quotes and typed values in `plan`, `generate`, `validate` and `approve`. Service Desk uses its client-format document, with SD-001 to SD-025 and its release history kept: 25 criterion items found = 25 imported + 0 criterion problems, 25 IDs found, and 15 sections (13 screens, 1 appendix, 1 document-level). Release v2 lists all 25 as changed (version 1 to 2), pending the user's review. P3's documents entered the repository in `docs/client-format/`.
+**Phase 9 task P10 (2026-12-24):** import of the client's screen-requirements format. A document entry of a project config may have `"kind": "screen-requirements"`. `requirements import` then reads screens, appendices and acceptance criteria with author-assigned IDs (`docs/client-format/FORMAT.md` §1 and §2), stores each criterion as a requirement and each section's text once in `requirements/sections.json`, and reports what it cannot import with its line. The text of a criterion's own section and the document-level text count as requirement text for quotes and typed values in `plan`, `generate`, `validate` and `approve`. Service Desk uses its client-format document, with SD-001 to SD-025 and its release history kept: 25 criterion items found = 25 imported + 0 criterion problems, 25 IDs found, and 15 sections (13 screens, 1 appendix, 1 document-level). Release v2 lists all 25 as changed (version 1 to 2); the user confirmed the v2 review on 2026-12-24. P3's documents entered the repository in `docs/client-format/`.
 
 Existing tests changed in P10 (for exit criterion 7): `multi-actor.test.ts` and `multi-actor-rows.test.ts` (both the unit and the pipeline files) and `actor-credentials.test.ts` read the old Service Desk registry and config from the frozen copies in `tests/fixtures/service-desk-v1/`. Only the source paths changed.
 
@@ -1223,8 +1223,58 @@ Unit tests went from 2,086 to 2,131.
 **Known limitations (P10):**
 - Typography in checks: P6's typographic widening applies to actor scenarios only. A single-actor check of text written with curly quotes stays exact. This is for P15 or P16 to decide.
 - A criterion written with curly quotes and quoted with straight ones is accepted, but `plan` still lists it as not covered, because that comparison did not change.
-- The release comparison of sections moved to P11.
+- The release comparison of sections moved to P11 (done in P11).
 - P4 added customer2 to the old Service Desk document without importing it again, so the v1 snapshot in `documents/sources/` has five accounts. The removed file's last text is only in Git (commit `282b719`).
+
+**Phase 9 task P11 (2026-12-24):** import of the client's journeys, and release comparison of screen text. A document entry may have `"kind": "journeys"`. `requirements import` then reads each journey with its actors, preconditions, numbered steps (actor, action, expected result, cited IDs), outcome and alternative paths (`docs/client-format/FORMAT.md` §1 and §3), checks its actor names against the project's actors and its cited IDs against the requirement registry, and stores it with its problems and a content version in `requirements/journeys.json`. It never writes the registry or `sections.json`. A scenario planned from screen criteria records the versions of their sections (`sectionVersions`). `approve` refuses it when one changed since, and `release create` flags an approved test whose screen text changed or was removed since the previous release. Release records also hold the journey versions, and `release create` lists the changed journeys, as information only.
+
+| Document | Journeys | Steps | Paths | Distinct cited IDs | Problems |
+|---|---|---|---|---|---|
+| `docs/client-format/journeys.md` | 3 | 63 (30, 21, 12) | 9 | 25 | 0 |
+| `docs/client-format/example/journeys.md` | 3 | 18 (6, 7, 5) | 3 | 12 | 1 (j1: J03 step 1 names no actor) |
+| Service Desk import (`service-desk-journeys`) | 3 found = 3 stored + 0 not stored | 63 | 9 | 25 | 0; every actor matched |
+
+One existing test changed in P11: in `tests/unit/projects/document-kind.test.ts`, "refuses an unknown kind, journeys included" no longer lists `journeys`, and expects the new message.
+
+Unit tests went from 2,131 to 2,185.
+
+The problem kinds:
+- `j1`: the first step of a journey with several actors names no actor;
+- `j2`: a step names two actors;
+- `j3`: the steps are not one numbered list, or have no label;
+- `j4`: a journey ID is used twice;
+- `j5`: a path without a valid ID of its journey, or with an ID used twice;
+- `j6`: a name that matches no actor, or several;
+- `j7`: a step's actor who is not on the actor line;
+- `j8`: a cited ID that is not an active requirement;
+- `j9`: no actor line;
+- `document`: a level-2 heading, or text after a journey's `---`, that belongs to no journey.
+
+**Choices this task made that DEC-051 doesn't settle (for P19):**
+- A journey with problems is stored with them, and the import exits 0. P15 refuses to plan it.
+- A journey ID used twice: no occurrence is stored, and an earlier record is kept as it is, not retired.
+- An actor name matches an actor's ID, name or alias, ignoring case.
+- A step names its actor with "As <name>, …" or "As the <alias>, …" at its start, or "Sign in (again) as <name>" anywhere in the action. Text in double quotes or backticks never names one. A name also ends at `(` and `;`. "As A and B, …" names both when B is on the actor line.
+- Two actors in one step (`j2`) are compared after matching, so an alias and an ID of one actor are not a problem.
+- An unknown name is reported where it is written, not again at each step that inherits it. `j7` is not checked in a journey without an actor line.
+- An entry of a cited bracket group that is not an ID, such as a range, is reported by `j8`.
+- No import order is enforced: journeys imported before the screen document report every cited ID, and importing them again clears that without a new version.
+- The journey key is `<documentId>#<journeyId>`.
+- A section counts as changed or removed compared with the previous release record, so the first release with a snapshot flags nothing.
+- A test planned at a changed section's current version is not flagged. That exception is for changed sections only: a removed section always flags its tests.
+- A changed section changes no requirement's classification.
+- A test that newly fails in a release where one of its sections changed or was removed is reported as "affected by requirement change", not as a regression.
+- `approve` refuses a scenario whose recorded section version is not the current one, or whose section was removed.
+- The document-level section is not recorded in scenarios: its text changes with every edit, so it would flag every test.
+- From P10: a second criteria list in one section is still imported.
+- **For the Amends list:** DEC-043 §1, §3 and §6 gain optional section and journey versions, and tests flagged by changed screen sections; scenarios gain the optional field `sectionVersions`. DEC-043's "Amended in part" line is P19's to fix.
+
+**Known limitations (P11):**
+- A change in the document-level text, which holds test data, never flags a test.
+- The first release with a section snapshot flags nothing for sections.
+- Alternative paths have no parsed actor.
+- `release create` does not notice a deleted `sections.json` or `journeys.json`: the new record then has no snapshot, and the next one is a first snapshot again.
+- From P10's audit: P10's denied-outcome rule is broad. Any part of a cited criterion's sentence counts as a denied outcome. P15 or P16 should limit it to the denial clause.
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
@@ -1247,7 +1297,7 @@ Unit tests went from 2,086 to 2,131.
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P11, Import: user journeys. The journey documents are in `docs/client-format/`. Before P11, the user confirms the Service Desk v2 release review.
+1. Phase 9 (`docs/PHASE_9_PLAN.md`): P12, local import of the client's documents (the user), then P13, explore as one actor.
 
 ## References
 

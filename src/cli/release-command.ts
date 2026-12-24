@@ -11,8 +11,8 @@ import { basename, join, relative, resolve } from 'node:path';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import { getCurrentVersion, getSnapshotAbsolutePath, loadDocumentRegistry, type DocumentRegistry, type DocumentVersion } from '../documents/index.js';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
-import { loadRequirementRegistry, type RequirementWithHistory } from '../requirements/index.js';
-import { RELEASE_ID_PATTERN, RELEASE_RECORD, buildReleaseRecord, isSourceTextPresent, loadReleases, releasePath, type ReleaseRecord } from '../releases/release.js';
+import { loadJourneys, loadRequirementRegistry, loadSections, type RequirementWithHistory } from '../requirements/index.js';
+import { RELEASE_ID_PATTERN, RELEASE_RECORD, buildReleaseRecord, isSourceTextPresent, loadReleases, releasePath, sectionReasons, type ReleaseRecord } from '../releases/release.js';
 import { buildReleaseReport, renderReleaseReport, runState } from '../releases/report.js';
 import type { TestScenario } from '../planning/scenario.js';
 import { approvedFileOf, listPlans, restorePlans, savePlans } from '../planning/plan-store.js';
@@ -71,6 +71,22 @@ function sourcePresenceCheck(registry: DocumentRegistry, workspace: string): (re
   };
 }
 
+/** The journeys that are new, or have another version or status, since the previous release: information, not a gate (DEC-051 item 14). */
+function printJourneyChanges(release: ReleaseRecord, previous: ReleaseRecord | null): void {
+  if (!release.journeys) return;
+  if (!previous?.journeys) return console.log(`  first journey snapshot: ${release.journeys.length} journeys`);
+  const before = new Map(previous.journeys.map((j) => [j.journeyKey, j]));
+  const lines = release.journeys.flatMap(({ journeyKey, contentVersion, status }) => {
+    const prev = before.get(journeyKey);
+    if (!prev) return [`${journeyKey}: new${status === 'retired' ? ', already retired' : ''}`];
+    if (prev.contentVersion === contentVersion && prev.status === status) return [];
+    const what = prev.status === status ? 'changed' : status === 'retired' ? 'retired' : 'active again';
+    return [`${journeyKey}: ${what}${prev.contentVersion === contentVersion ? '' : ` (version ${prev.contentVersion} → ${contentVersion})`}`];
+  });
+  console.log(`  Changed journeys: ${lines.length === 0 ? 'none' : ''}`);
+  for (const line of lines) console.log(`    ${line}`);
+}
+
 export function executeReleaseCreateCommand(options: ReleaseCreateOptions): number {
   if (!RELEASE_ID_PATTERN.test(options.releaseId)) {
     return refuse(`Release refused: invalid release ID "${options.releaseId}"`, 'Use 1–32 characters: lowercase letters, digits, "." and "-", starting with a letter or digit.');
@@ -86,10 +102,11 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
   if (existsSync(target)) return refuse(`Release refused: release ${options.releaseId} already exists`, `${target} is never overwritten.`);
 
   let record;
+  let previous: ReleaseRecord | null;
   try {
     const paths = getProjectStoragePaths(workspace);
     const releases = loadReleases(workspace).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    const previous = releases.at(-1) ?? null;
+    previous = releases.at(-1) ?? null;
     const plans = listPlans(config);
     // A deleted record would silently be skipped as the previous release (audit B14), so every release the records name must exist.
     const releasesFolder = join(workspace, 'releases');
@@ -127,6 +144,8 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
       target: { baseUrl: config.baseUrl, environment: config.environment },
       documentRegistry,
       requirements,
+      sections: loadSections(workspace),
+      journeys: loadJourneys(workspace),
       plans: plans.values(),
       previous,
       isSourcePresent: sourcePresenceCheck(documentRegistry, workspace),
@@ -149,9 +168,10 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
   console.log('');
   console.log(`  Affected tests (pending review): ${record.affectedTests.length === 0 ? 'none' : ''}`);
   for (const t of record.affectedTests) {
-    console.log(`    ${t.scenarioId} ${t.approvedFile}: ${t.requirements.map((r) => `${r.requirementId} (${r.classification})`).join(', ')}`);
+    console.log(`    ${t.scenarioId} ${t.approvedFile}: ${[t.requirements.map((r) => `${r.requirementId} (${r.classification})`).join(', '), ...sectionReasons(t)].join('; ')}`);
   }
   console.log(`  Needs tests: ${record.needsTests.length === 0 ? 'none' : record.needsTests.join(', ')}`);
+  printJourneyChanges(record, previous);
   console.log('');
   return EXIT_SUCCESS;
 }
@@ -268,6 +288,7 @@ export function executeReleaseReviewCommand(options: ReleaseReviewOptions): numb
   for (const id of options.ids) console.log(`  ${id}: ${verb}${options.decision === 'retire' ? ` → tests/retired/${id}.spec.ts` : ''}`);
   const pending = updated.comparison.filter((c) => c.review === 'pending').length + updated.affectedTests.filter((t) => t.review === 'pending').length;
   console.log(`  Still pending in release ${updated.releaseId}: ${pending}`);
+  for (const t of updated.affectedTests.filter((x) => x.review === 'pending' && x.sections)) console.log(`    ${t.scenarioId}: ${sectionReasons(t).join('; ')}`);
   console.log('');
   return EXIT_SUCCESS;
 }

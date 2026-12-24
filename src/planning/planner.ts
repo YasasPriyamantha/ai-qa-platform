@@ -218,7 +218,10 @@ function checkScenario(
     return { ...step, locatorSource: locators.summary.has(k) ? 'summary' as const : locators.evidence.has(k) ? 'evidence' as const : 'needs-observation' as const };
   });
   const requirementVersions = Object.fromEntries(s.requirementIds.map((id) => [id, (planned.get(id)!.history?.length ?? 0) + 1]));
-  return { scenario: { ...scenario, ...(scenarioActors ? { actors: scenarioActors } : {}), steps, requirementVersions, status: 'draft' } };
+  // Only the criteria's own sections: the document-level text changes with every edit of the document, so it would flag every test.
+  const ownSections = s.requirementIds.flatMap((id) => sections?.[planned.get(id)!.sectionId ?? ''] ?? []);
+  const sectionVersions = Object.fromEntries(ownSections.map((x) => [x.sectionId, x.contentVersion]));
+  return { scenario: { ...scenario, ...(scenarioActors ? { actors: scenarioActors } : {}), steps, requirementVersions, ...(ownSections.length > 0 && { sectionVersions }), status: 'draft' } };
 }
 
 /** An answer with each missing `actors` and each missing step field of P5 and P6 added as null, so an older answer still parses. */

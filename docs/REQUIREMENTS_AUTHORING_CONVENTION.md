@@ -18,7 +18,7 @@ This convention defines how to write structured workflow requirements in Markdow
 
 The convention preserves the source specification's terminology and intent. Structured records produced by parsing link back to the original document, section, and line range.
 
-This convention is the default document kind, `requirements`. A document written per screen, with acceptance criteria that have their own IDs, uses the second kind, `"kind": "screen-requirements"` in the project config's document entry. Its format is described in [`client-format/FORMAT.md`](client-format/FORMAT.md) (sections 1 and 2), and nothing below applies to it.
+This convention is the default document kind, `requirements`. A document written per screen, with acceptance criteria that have their own IDs, uses the second kind, `"kind": "screen-requirements"` in the project config's document entry. Its format is described in [`client-format/FORMAT.md`](client-format/FORMAT.md) (sections 1 and 2), and nothing below applies to it. End-to-end journeys whose steps name an actor and cite those IDs use the third kind, `"kind": "journeys"` (FORMAT sections 1 and 3); they are stored as journeys, never as requirements.
 
 ---
 

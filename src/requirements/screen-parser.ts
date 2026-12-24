@@ -70,7 +70,7 @@ const BOLD_ID = /^\*\*([A-Z][A-Z0-9]*-\d+)\*\*\s*(.*)$/;
 export const foldTypography = (text: string): string => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
 
 /** The lines without HTML comments; null for a line that holds nothing but (part of) a comment. */
-function linesWithoutComments(content: string): Array<string | null> {
+export function linesWithoutComments(content: string): Array<string | null> {
   const marked = normalizeInputContent(content).replace(/<!--[\s\S]*?-->/g, (comment) => comment.split('\n').map(() => '\0').join('\n'));
   return marked.split('\n').map((line) => (line.includes('\0') && line.replace(/\0/g, '').trim() === '' ? null
     : line.replace(/ \0(?= )/g, '').replace(/\0/g, '').trimEnd()));

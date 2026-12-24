@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-24T07:52:17.173Z",
+  "updatedAt": "2026-12-24T13:24:19.477Z",
   "documents": {
     "service-desk-requirements": {
       "documentId": "service-desk-requirements",
@@ -22,6 +22,22 @@
           "contentSize": 45799,
           "ingestedAt": "2026-12-24T07:52:17.173Z",
           "sourcePath": "docs/screen-requirements.md",
+          "format": "markdown"
+        }
+      ]
+    },
+    "service-desk-journeys": {
+      "documentId": "service-desk-journeys",
+      "name": "service-desk-journeys",
+      "createdAt": "2026-12-24T13:24:19.477Z",
+      "updatedAt": "2026-12-24T13:24:19.477Z",
+      "versions": [
+        {
+          "contentHash": "7813bf9486eb38c9340b59827af045d76ecf2d23d34b77c09cb99c02d0d21832",
+          "snapshotPath": "sources/7813bf9486eb38c9340b59827af045d76ecf2d23d34b77c09cb99c02d0d21832.md",
+          "contentSize": 19843,
+          "ingestedAt": "2026-12-24T13:24:19.477Z",
+          "sourcePath": "docs/journeys.md",
           "format": "markdown"
         }
       ]

@@ -36,7 +36,7 @@ import {
 } from './parser.js';
 import { foldTypography, parseScreenRequirements, type ScreenCounts, type ScreenDocument } from './screen-parser.js';
 import { loadSections, saveSections, updateSections, type SectionChanges } from './sections.js';
-import type { DocumentKind } from '../projects/index.js';
+import type { ActorProfile, DocumentKind } from '../projects/index.js';
 import {
   validateRequirement,
   checkForDuplicateIds,
@@ -127,6 +127,7 @@ export type RegistryErrorCode =
   | 'DOCUMENT_VERSION_NOT_FOUND'
   | 'SNAPSHOT_NOT_FOUND'
   | 'SNAPSHOT_CORRUPTED'
+  | 'WRONG_DOCUMENT_KIND'
   | 'PARSE_ERRORS'
   | 'VALIDATION_FAILED'
   | 'DUPLICATE_ID'
@@ -570,11 +571,11 @@ function computeSHA256(content: Buffer | string): string {
 }
 
 /** A step of the import that stopped it; `failure` is the result to return. */
-interface ImportFailure {
+export interface ImportFailure {
   failure: ImportResult;
 }
 
-function importFailure(
+export function importFailure(
   message: string,
   code: RegistryErrorCode,
   cause?: unknown,
@@ -588,10 +589,11 @@ interface ImportInputs {
   documentRegistry: DocumentRegistry;
   versionRecord: DocumentVersion;
   kind: DocumentKind | undefined;
+  actors: readonly ActorProfile[];
 }
 
 /** Load the project and its document registry, and find the declared document's requested version. */
-function loadImportInputs(projectId: string, options: ImportOptions): ImportInputs | ImportFailure {
+export function loadImportInputs(projectId: string, options: ImportOptions): ImportInputs | ImportFailure {
   const { documentId, contentHash } = options;
 
   let project;
@@ -643,11 +645,11 @@ function loadImportInputs(projectId: string, options: ImportOptions): ImportInpu
     );
   }
 
-  return { storagePaths, documentRegistry, versionRecord, kind: declared.kind };
+  return { storagePaths, documentRegistry, versionRecord, kind: declared.kind, actors: config.actors };
 }
 
 /** Read a snapshot inside the documents folder and verify that its SHA-256 matches its recorded hash. */
-function readVerifiedSnapshot({ snapshotPath, contentHash }: DocumentVersion, documentsDir: string): { content: string } | ImportFailure {
+export function readVerifiedSnapshot({ snapshotPath, contentHash }: DocumentVersion, documentsDir: string): { content: string } | ImportFailure {
   const resolution = resolveDocumentSnapshotPath(snapshotPath, documentsDir);
   if (!resolution.isContained) {
     return importFailure(resolution.error ?? `Snapshot path escapes containment`, 'SNAPSHOT_NOT_FOUND');
@@ -812,6 +814,7 @@ export function importRequirements(
   const inputs = loadImportInputs(projectId, options);
   if ('failure' in inputs) return inputs.failure;
   const { storagePaths, documentRegistry, versionRecord, kind } = inputs;
+  if (kind === 'journeys') return importFailure(`Document '${documentId}' is a journeys document; it holds no requirements`, 'WRONG_DOCUMENT_KIND').failure;
 
   const snapshot = readVerifiedSnapshot(versionRecord, storagePaths.documentsDir);
   if ('failure' in snapshot) return snapshot.failure;

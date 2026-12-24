@@ -1,6 +1,6 @@
 # Phase 9 Plan: Client features (multi-actor journeys and the client's document format)
 
-**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents entered the repository with P10), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24), P10 (2026-12-24).
+**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents entered the repository with P10), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24), P10 (2026-12-24), P11 (2026-12-24).
 **Follows:** `docs/PHASE_8_PLAN.md` (Phase 8 done, 2026-12-19) and the Phase 9 proposal agreed with the user on 2026-12-20.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Client data:** the client's documents and project never enter this repository, CI, a coding-agent prompt or test evidence (DEC-044). This plan describes their format only in general terms.
@@ -20,7 +20,7 @@ The demo milestone (Demo task 1) showed this by hand: three hand-written multi-a
 The release gate stays a fixed, repeatable test. AI agents explore and plan; they never decide a release (the multi-role assessment of 2026-12-11).
 
 **Phase 9 is done when:**
-1. **Import:** an automated test imports synthetic documents written in the client's format. A local run imports the client's real documents with every criterion accounted for: the criteria imported plus the criterion problems reported equal the criterion items found (in criteria lists, and ID'd list items outside them). Only the counts are recorded; no content is committed. Each journey's actors are checked against the project's actors, and criterion IDs stay the same when criteria are edited or reordered.
+1. **Import:** an automated test imports synthetic documents written in the client's format. A local run imports the client's real documents with every criterion accounted for: the criteria imported plus the criterion problems reported equal the criterion items found (in criteria lists, and ID'd list items outside them). Every journey heading found is stored with its problems, or reported as a duplicate. Only the counts are recorded; no content is committed. Each journey's actors are checked against the project's actors, and criterion IDs stay the same when criteria are edited or reordered.
 2. **Any number of roles and actors:** a project can configure any number of roles and actors. Each actor has one role and its own account, so two actors can share a role (worker1 and worker2 share "worker"). A test with more than three roles proves it.
 3. **Multi-actor journeys from the AI:** a journey with at least three separately signed-in actors, where the work passes between them and comes back to an actor who already acted (keeping that actor's browser), is planned by the AI from the journey document and the actors' agents' exploration, then generated, validated 3 of 3 times and approved. Its rejection path is approved too. Each actor has its own browser context; a value one actor sees is saved and used to find the same record later; each run marks the data it creates with a unique marker.
 4. **What each actor sees:** notifications and status are checked separately, in each actor's own screens, with at least one access-denied check per role.
@@ -214,7 +214,7 @@ P17 stays, because exit criterion 6 depends on it. The chain from P13 to P17 has
    - 8 to 10 distinct bugs across the four kinds in exit criterion 6, each breaking exactly one documented criterion, and none the same as the three committed bug switches.
    - The list records the SHA-256 of the documents it refers to.
    - It is written by a helper that reports to me only the file names, the number of bugs per kind and the list's SHA-256, so that I can't leak a bug into a coding-agent prompt.
-5. **Storage:** V2 and the bug list go to a folder outside the repository that only you know about, and are never given to the coding agent before P17. The documents (item 1) and the format description (item 2) go into the repo in P10 and P11.
+5. **Storage:** V2 and the bug list go to a folder outside the repository that only you know about, and are never given to the coding agent before P17. The documents (item 1) and the format description (item 2) entered the repository in P10.
 
 ---
 
@@ -279,7 +279,10 @@ Each of these gets full criteria and a prompt when we reach it.
   - Release comparison of screen sections (DEC-051 item 4, moved from P10). It is not covered by the cut of journey versions (cut list item 3), so P19 must account for it.
 - **P12 Local import of the client's documents (you).**
   - I give you a ready-made private config to fill in. In a private project folder outside the repository (allowed since T11), import both documents.
-  - Record the counts only: criteria imported, problems reported, IDs found, journeys. Exit criterion 1.
+  - Import the screen-requirements document first: cited IDs are checked against the criteria already imported. Fill in the actors' `aliases` with the names the journeys use.
+  - Record the counts only. Exit criterion 1.
+    - Criteria: items found, imported, criterion problems and IDs found.
+    - Journeys, as `requirements import` prints them: journeys found, stored and not stored, journeys with problems, problems by kind, steps, alternative paths and distinct cited IDs.
 - **P13 Explore as one actor.**
   - An exploration belongs to one actor and is offered only that actor's placeholders. A test shows actor A's placeholder refused in actor B's session (exit criterion 5, exploration half).
   - The observation record names its actor. It gets a new version, and the planner still reads the old version, so the T3 fixtures keep working.
@@ -316,7 +319,7 @@ Each of these gets full criteria and a prompt when we reach it.
 |---|---|---|
 | B1 (`propose` part) | Accepted requirements may show as missing after `propose` on a changed document | P9: fixed when the requirement's source text is still in its document. An AI requirement whose text changed stays missing until a retire or replace command exists: moved to Phase 10 (handover), to be confirmed in P19. Reason: Phase 9's client and Service Desk documents are imported with author-assigned IDs (P10, P11), so they never take the AI path. |
 | C items 4 and 6 | Registry changes written twice; test-only branches; two long functions; unread `ParseContext` fields | P9: done (2026-12-24) |
-| D2d | A requirement's `Role:` is not checked against the roles | P4 (and P11 for journey actors) |
+| D2d | A requirement's `Role:` is not checked against the roles | P4; journey actors: done in P11 (2026-12-24) |
 | D2a, D3b | One fixed account per role; no acting on a specific row | P4, P6 |
 | D3a (reopened) | Rows, list items and messages can't be targets | P6 |
 | D2c | A unique marker or a credential can't sit inside a longer value | Marker: P5. Credential: accepted (DEC-049: credentials are typed only whole, on sign-in pages) |

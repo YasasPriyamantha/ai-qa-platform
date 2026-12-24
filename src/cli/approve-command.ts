@@ -89,6 +89,11 @@ function approvalBlockers(s: TestScenario, set: ScenarioSet, file: Buffer | null
     const r = ctx.requirements[id];
     if (!r || r.status !== 'active' || (r.history?.length ?? 0) + 1 !== s.requirementVersions[id]) reasons.push(`${id}: requirement changed since planning; re-plan`);
   }
+  // Otherwise a test for old screen text could be approved after the release that would have flagged it (DEC-051 item 4).
+  for (const [id, version] of Object.entries(s.sectionVersions ?? {})) {
+    const section = ctx.sections?.[id];
+    if (section?.status !== 'active' || section.contentVersion !== version) reasons.push(`${id}: screen text changed since planning; re-plan`);
+  }
   if (existsSync(target)) reasons.push(`${target} already exists`);
   return reasons;
 }

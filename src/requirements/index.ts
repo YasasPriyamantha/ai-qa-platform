@@ -61,6 +61,10 @@ export type {
 export { loadSections } from './sections.js';
 export type { SectionRecord, SectionRecords } from './sections.js';
 
+// Journeys of journeys documents (DEC-051 item 3)
+export { importJourneys, loadJourneys } from './journeys.js';
+export type { JourneyRecord, JourneyRecords } from './journeys.js';
+
 // Registry exports - Public API
 // Use importRequirements() for bulk document imports
 // Use applyRequirementChange() for single-record changes (Task 2.8 proposal acceptance)

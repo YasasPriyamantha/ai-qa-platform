@@ -96,6 +96,7 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 - `npm run qa -- requirements import --config <project-config-path> --document <documentId>`: the document entry's `kind` in the project config says how it is read:
   - `"requirements"` (the default): one section per requirement ([`docs/REQUIREMENTS_AUTHORING_CONVENTION.md`](docs/REQUIREMENTS_AUTHORING_CONVENTION.md)). Any error stops the import
   - `"screen-requirements"` (markdown only): screens with acceptance criteria that have their own IDs ([`docs/client-format/FORMAT.md`](docs/client-format/FORMAT.md)). Criteria with a problem are listed with their line and the others are imported; screen texts go to `requirements/sections.json`
+  - `"journeys"` (markdown only): user journeys whose steps name an actor and cite those IDs (FORMAT §3). Each journey is stored with its problems in `requirements/journeys.json`; actor names are checked against the project's actors and cited IDs against the registry, so import the screen requirements first
 - `npm run qa -- requirements list --config <project-config-path>`
 - `npm run qa -- requirements propose --config <project-config-path> --document <documentId>` (AI)
 - `npm run qa -- requirements review --config <project-config-path> --proposal <id> --reviewer <name> [--accept <IDs>] [--reject <IDs>]`
@@ -114,7 +115,7 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 
 **Release** (no AI)
 
-- `npm run qa -- release create --config <project-config-path> --release <id>`
+- `npm run qa -- release create --config <project-config-path> --release <id>`: lists the approved tests to review because a requirement or their screen text changed since the previous release, and the changed journeys (information only)
 - `npm run qa -- release review --config <project-config-path> --release <id> --reviewer <name> --reason <text> (--requirement <IDs> --confirm | --scenario <IDs> --keep | --scenario <IDs> --retire)`
 - `npm run qa -- release report --config <project-config-path> --release <id>`
 - `npm run qa -- release import-run --config <project-config-path> --release <id> --file <path>` (see [Release runs in CI](#release-runs-in-ci))
@@ -158,7 +159,7 @@ A project config lists its `roles` (labels) and its `actors` (accounts). Each ac
 - `credentials` holds environment variable names, never values. Plans and tests use the placeholder `{{credential:<actorId>.<key>}}`.
 - `publicKeys` lists the credential keys whose values are not secret. Without it, `username` is public, so tests may check or select a username shown on screen; everything else is secret. A password, secret or token can never be public.
 - **Set `"publicKeys": []` when usernames are real people's email addresses:** public values may reach the AI provider.
-- `aliases` are other names for the actor.
+- `aliases` are other names for the actor. List every name a journeys document uses for that account that is not its `actorId` or `name`, written as on the journeys' actor lines: for `**Actors:** Dispatcher, customer1` add `"Dispatcher"`, which also matches a step "As the dispatcher, …". Case is ignored. An alias can belong to only one actor. `requirements import` reports each name it cannot match.
 - A requirement's `Role:` is a role ID; any actor with that role satisfies it. `requirements import` warns when no role has that ID.
 
 A config without `actors`, whose roles hold the `credentials`, still works: each role is one actor with the same ID, and all of its credentials are secret. Details: [`docs/AUTHENTICATION_AND_CREDENTIALS.md`](docs/AUTHENTICATION_AND_CREDENTIALS.md) §3.

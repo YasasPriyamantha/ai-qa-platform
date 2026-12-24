@@ -4,7 +4,8 @@
  * A release is `<workspace>/releases/<release-id>.json`, created once and never
  * overwritten. It snapshots the requirement registry, compares it by author-assigned
  * ID with the previous release (the most recently created one) and flags approved
- * tests linked to changed, retired, missing or unresolved requirements. No AI.
+ * tests linked to changed, retired, missing or unresolved requirements, and those planned
+ * from screen text that changed or was removed (DEC-051 item 4). No AI.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ import { z } from '../model-providers/index.js';
 import type { RunResult } from '../reporting/index.js';
 import type { DocumentRegistry } from '../documents/index.js';
 import { getCurrentVersion } from '../documents/index.js';
-import type { RequirementWithHistory, SourceReference } from '../requirements/index.js';
+import type { JourneyRecords, RequirementWithHistory, SectionRecords, SourceReference } from '../requirements/index.js';
 import type { ScenarioSet } from '../planning/scenario.js';
 
 /** 1–32 characters: lowercase letters, digits, `.` and `-`, starting with a letter or digit (§3.1). */
@@ -34,6 +35,8 @@ const snapshotEntry = z.object({
 }).strict();
 
 type SnapshotEntry = z.infer<typeof snapshotEntry>;
+
+const versionAndStatus = { contentVersion: z.number().int().positive(), status: z.enum(['active', 'retired']) };
 
 /**
  * A run's CI address (`ciRunUrl`, DEC-050): an https: URL without a user name or password. Whitespace and
@@ -58,6 +61,9 @@ export const RELEASE_RECORD = z.object({
   target: z.object({ baseUrl: z.string(), environment: z.string() }).strict(),
   documents: z.array(z.object({ documentId: z.string(), contentHash: z.string() }).strict()),
   requirements: z.array(snapshotEntry),
+  /** Every screen section and every journey; absent without them and in records made before Phase 9 task P11. */
+  sections: z.array(z.object({ sectionId: z.string(), ...versionAndStatus }).strict()).optional(),
+  journeys: z.array(z.object({ journeyKey: z.string(), journeyId: z.string(), ...versionAndStatus }).strict()).optional(),
   comparison: z.array(z.object({
     requirementId: z.string(),
     classification: z.enum(CLASSIFICATIONS),
@@ -70,6 +76,13 @@ export const RELEASE_RECORD = z.object({
     scenarioId: z.string(),
     approvedFile: z.string(),
     requirements: z.array(z.object({ requirementId: z.string(), classification: z.enum(CLASSIFICATIONS) }).strict()),
+    /** The changed or removed screen sections the test was planned from; absent when there are none. */
+    sections: z.array(z.object({
+      sectionId: z.string(),
+      recordedVersion: z.number().int().positive(),
+      currentVersion: z.number().int().positive(),
+      status: z.enum(['changed', 'removed']),
+    }).strict()).optional(),
     review: z.enum(['pending', 'reviewed']),
   }).strict()),
   /** Active, resolved requirements, whatever their classification, without an approved test for their current content version. */
@@ -162,6 +175,27 @@ export function isSourceTextPresent(sourceText: string, lineRange: SourceReferen
   return current.some((_, at) => block.every((line, i) => current[at + i] === line));
 }
 
+/**
+ * The sections of a release that changed, or were removed, since its previous release. A section the previous record
+ * does not have is neither, so the first release with a snapshot has none.
+ */
+export function sectionChanges(release: Pick<ReleaseRecord, 'sections'>, previous: Pick<ReleaseRecord, 'sections'> | null) {
+  const before = new Map(previous?.sections?.map((s) => [s.sectionId, s]) ?? []);
+  const changes = new Map<string, { status: 'changed' | 'removed'; currentVersion: number }>();
+  for (const { sectionId, contentVersion, status } of release.sections ?? []) {
+    const prev = before.get(sectionId);
+    if (!prev) continue;
+    if (status === 'retired' && prev.status === 'active') changes.set(sectionId, { status: 'removed', currentVersion: contentVersion });
+    if (status === 'active' && contentVersion !== prev.contentVersion) changes.set(sectionId, { status: 'changed', currentVersion: contentVersion });
+  }
+  return changes;
+}
+
+/** Why a test is affected by screen text, one line per section; empty when it is not. */
+export const sectionReasons = (test: ReleaseRecord['affectedTests'][number]): string[] => (test.sections ?? []).map((s) => (s.status === 'removed'
+  ? `screen section removed: ${s.sectionId}`
+  : `screen text changed: ${s.sectionId} (version ${s.recordedVersion} → ${s.currentVersion})`));
+
 /** Build a new release record from the registries, the plan files and the previous release. */
 export function buildReleaseRecord(input: {
   releaseId: string;
@@ -169,6 +203,9 @@ export function buildReleaseRecord(input: {
   target: ReleaseRecord['target'];
   documentRegistry: DocumentRegistry;
   requirements: Record<string, RequirementWithHistory>;
+  /** Screen sections and journeys by ID; empty in a project without them. */
+  sections?: SectionRecords;
+  journeys?: JourneyRecords;
   plans: Iterable<ScenarioSet>;
   previous: ReleaseRecord | null;
   /** Whether a requirement recorded at an older document version is still in the current one; without it, none is. */
@@ -212,17 +249,28 @@ export function buildReleaseRecord(input: {
   const classOf = new Map(comparison.map((c) => [c.requirementId, c.classification]));
   const versionOf = new Map(snapshot.map((r) => [r.requirementId, r.contentVersion]));
 
+  const sections = Object.values(input.sections ?? {}).map(({ sectionId, contentVersion, status }) => ({ sectionId, contentVersion, status }));
+  const journeys = Object.values(input.journeys ?? {}).map(({ journeyKey, journeyId, contentVersion, status }) => ({ journeyKey, journeyId, contentVersion, status }));
+  const changedSections = sectionChanges({ sections }, input.previous);
+  // As for requirements below, a test planned at a changed section's current version already tests the new text.
+  const affectedSections = (s: ScenarioSet['scenarios'][number]) => Object.entries(s.sectionVersions ?? {}).flatMap(([sectionId, recordedVersion]) => {
+    const change = changedSections.get(sectionId);
+    return change && !(change.status === 'changed' && change.currentVersion === recordedVersion) ? [{ sectionId, recordedVersion, ...change }] : [];
+  });
+
   const plans = [...input.plans];
   const approved = plans.flatMap((p) => p.scenarios).filter((s) => s.status === 'approved' && s.approval);
   // A test planned at a changed requirement's new content version already tests the change (audit B13);
   // the content version of a retired, missing or unresolved requirement says nothing about its tests.
   const affectedTests = approved
-    .filter((s) => s.requirementIds.some((id) => FLAGGED.includes(classOf.get(id)!)
+    .map((s) => ({ s, sections: affectedSections(s) }))
+    .filter(({ s, sections: changed }) => changed.length > 0 || s.requirementIds.some((id) => FLAGGED.includes(classOf.get(id)!)
       && !(classOf.get(id) === 'changed' && s.requirementVersions[id] === versionOf.get(id))))
-    .map((s) => ({
+    .map(({ s, sections: changed }) => ({
       scenarioId: s.scenarioId,
       approvedFile: s.approval!.approvedFile,
       requirements: s.requirementIds.filter((id) => classOf.has(id)).map((id) => ({ requirementId: id, classification: classOf.get(id)! })),
+      ...(changed.length > 0 && { sections: changed }),
       review: 'pending' as const,
     }));
 
@@ -235,6 +283,8 @@ export function buildReleaseRecord(input: {
     target: input.target,
     documents: [...currentHashes].map(([documentId, contentHash]) => ({ documentId, contentHash })),
     requirements: snapshot,
+    ...(sections.length > 0 && { sections }),
+    ...(journeys.length > 0 && { journeys }),
     comparison,
     affectedTests,
     needsTests: findNeedsTests({ requirements: snapshot }, plans),

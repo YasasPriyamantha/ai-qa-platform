@@ -4,16 +4,18 @@
  * A thin CLI over the Phase 2 document and requirement services:
  *   import: ingestDocument -> importRequirements (which parses the snapshot and is all-or-nothing);
  *           if the import fails, documents.json is restored (S6). Of a screen-requirements document, the
- *           criteria without a problem are imported, and the problems are listed (P10)
+ *           criteria without a problem are imported, and the problems are listed (P10). A journeys document
+ *           goes to importJourneys instead, which never writes the requirement registry (P11)
  *   list:   reads the requirement registry
  * No parsing, classification or storage logic lives here.
  */
 
 import { existsSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { loadPhase2ProjectConfig, getProjectStoragePaths } from '../projects/index.js';
+import { loadPhase2ProjectConfig, getProjectStoragePaths, type DocumentReference } from '../projects/index.js';
 import { ingestDocument, loadDocumentRegistry, atomicWriteRegistry, type DocumentRegistry } from '../documents/index.js';
 import {
+  importJourneys,
   importRequirements,
   loadRequirementRegistry,
   formatDiagnostic,
@@ -45,7 +47,7 @@ export function executeRequirementsCommand(options: RequirementsOptions): number
 function importDocument(
   projectId: string,
   workspace: string,
-  documents: ReadonlyArray<{ documentId: string; sourcePath: string }>,
+  documents: readonly DocumentReference[],
   documentId: string,
   roleIds: readonly string[]
 ): number {
@@ -67,11 +69,18 @@ function importDocument(
     return EXIT_FAILURE;
   }
 
-  const result = importRequirements(projectId, {
-    documentId,
-    contentHash,
-    projectServiceOptions: { workspace },
-  });
+  const importOptions = { documentId, contentHash, projectServiceOptions: { workspace } };
+  if (declared.kind === 'journeys') {
+    const imported = importJourneys(projectId, importOptions);
+    if ('failure' in imported) {
+      printImportFailure(imported.failure, restoreDocumentRegistry(documentsRegistryPath, before));
+      return EXIT_FAILURE;
+    }
+    printJourneys(projectId, documentId, contentHash, imported);
+    return EXIT_SUCCESS;
+  }
+
+  const result = importRequirements(projectId, importOptions);
   if (!result.success) {
     printImportFailure(result, restoreDocumentRegistry(documentsRegistryPath, before));
     return EXIT_FAILURE;
@@ -114,6 +123,29 @@ function importDocument(
   }
   console.log('');
   return EXIT_SUCCESS;
+}
+
+/** What a journeys document held: each stored journey with its matched actors, every problem, the counts and the changes. */
+function printJourneys(projectId: string, documentId: string, contentHash: string, { document, records, changes }: Extract<ReturnType<typeof importJourneys>, { records: unknown }>): void {
+  const list = (items: readonly string[]) => items.join(', ') || 'none';
+  console.log('');
+  console.log(`  Imported '${documentId}' (${contentHash.slice(0, 12)}) into ${projectId}:`);
+  for (const r of records) {
+    const actors = r.actors.map(({ name, actorId }) => (actorId === null ? `${name} (no match)` : actorId === name ? name : `${name} (${actorId})`));
+    console.log(`    ${r.journeyId} (version ${r.contentVersion}) ${r.title}: ${r.steps.length} steps, ${r.paths.length} paths; actors: ${list(actors)}`);
+  }
+  for (const p of document.problems) {
+    const journey = document.journeys.find((j) => j.lineRange.start <= p.line && p.line <= j.lineRange.end);
+    console.log(`    WARNING at line ${p.line}: ${journey ? `${journey.journeyId}, ` : ''}${p.kind}: ${p.message}: ${p.text}`);
+  }
+  const { counts } = document;
+  console.log(`    Journeys: ${counts.found} found = ${counts.stored} stored + ${counts.notStored} not stored (duplicate IDs); ${counts.withProblems} with problems`);
+  console.log(`    Contents: ${counts.steps} steps, ${counts.paths} alternative paths, ${counts.distinctCitedIds} distinct cited IDs`);
+  console.log(`    Changes: added ${list(changes.added)}; changed ${list(changes.changed)}; retired ${list(changes.retired)}`);
+  const kinds = Object.entries(counts.problemsByKind).map(([kind, n]) => `${kind}: ${n}`);
+  console.log(`    Problems: ${document.problems.length}${kinds.length > 0 ? ` (${kinds.join(', ')}; listed above)` : ''}`);
+  if (counts.problemsByKind.j8) console.log('    j8 compares with the requirement registry as it is now: import the screen-requirements document first, then this one again.');
+  console.log('');
 }
 
 /**

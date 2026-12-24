@@ -90,6 +90,8 @@ export const TEST_SCENARIO = plannedScenario.extend({
   scenarioId: z.string().regex(/^SCN-\d{4,}$/),
   /** Content version of each requirement when the scenario was planned (§4). */
   requirementVersions: z.record(z.string(), z.number().int().positive()),
+  /** Content version of the screen section of each cited criterion that has one, by section ID (DEC-051 item 4); absent when none has. */
+  sectionVersions: z.record(z.string(), z.number().int().positive()).optional(),
   /** Absent in a scenario without actors, as in plans made before Phase 9 task P5; so is each step's `actor`. A step's unused `within`, `items` and `wait` are absent too. */
   actors: z.array(z.string()).nullish(),
   steps: z.array(step.extend({

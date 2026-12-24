@@ -5,7 +5,7 @@
 
 import { basename } from 'node:path';
 import type { ScenarioSet } from '../planning/scenario.js';
-import { findNeedsTests } from './release.js';
+import { findNeedsTests, sectionChanges, sectionReasons } from './release.js';
 import type { ReleaseRecord, ReleaseRun } from './release.js';
 
 type TestClass = 'still passing' | 'newly failing' | 'still failing' | 'fixed' | 'new' | 'retired' | 'not run' | 'skipped';
@@ -17,9 +17,9 @@ export interface ReportTest {
   baseline: string | null;
   latest: string | null;
   classification: TestClass;
-  /** For `newly failing` only: a regression when every linked requirement is unchanged (none linked counts as unchanged). */
+  /** For `newly failing` only: a regression when every linked requirement and screen section is unchanged (none linked counts as unchanged). */
   regression: boolean | null;
-  /** Linked requirements that are not unchanged, as `REQ-… (changed)`. */
+  /** Linked requirements that are not unchanged, as `REQ-… (changed)`, and screen sections that changed or were removed in this release. */
   requirementChanges: string[];
   /** The step the test failed at in the latest run, when known. */
   failedStep?: string;
@@ -59,7 +59,7 @@ export function buildReleaseReport(input: {
   const baseline = baselineRun && runState(baselineRun) !== 'blocked' ? baselineRun : null;
   const pending = [
     ...release.comparison.filter((c) => c.review === 'pending').map((c) => `${c.requirementId} (${c.classification}): confirm the requirement change`),
-    ...release.affectedTests.filter((t) => t.review === 'pending').map((t) => `${t.scenarioId} (${t.requirements.map((r) => `${r.requirementId} ${r.classification}`).join(', ')}): keep or retire the test`),
+    ...release.affectedTests.filter((t) => t.review === 'pending').map((t) => `${t.scenarioId} (${[...t.requirements.map((r) => `${r.requirementId} ${r.classification}`), ...sectionReasons(t)].join(', ')}): keep or retire the test`),
   ];
 
   let notCompared: string | null = null;
@@ -69,11 +69,16 @@ export function buildReleaseReport(input: {
   let tests: ReportTest[] | null = null;
   if (latest && !notCompared) {
     const scenarios = plans.flatMap((p) => p.scenarios);
-    const requirementsOf = new Map(scenarios.map((s) => [s.scenarioId, s.requirementIds]));
+    const scenarioOf = new Map(scenarios.map((s) => [s.scenarioId, s]));
+    const changedSections = sectionChanges(release, previous);
     const classOf = new Map(release.comparison.map((c) => [c.requirementId, c.classification]));
-    const changesOf = (scenarioId: string | null) => (scenarioId ? requirementsOf.get(scenarioId) ?? [] : [])
-      .filter((id) => classOf.get(id) !== 'unchanged')
-      .map((id) => `${id} (${classOf.get(id) ?? 'not in release'})`);
+    const changesOf = (scenarioId: string | null) => {
+      const s = scenarioOf.get(scenarioId ?? '');
+      return [
+        ...(s?.requirementIds ?? []).filter((id) => classOf.get(id) !== 'unchanged').map((id) => `${id} (${classOf.get(id) ?? 'not in release'})`),
+        ...Object.keys(s?.sectionVersions ?? {}).filter((id) => changedSections.has(id)).map((id) => `${id} (screen ${changedSections.get(id)!.status === 'removed' ? 'section removed' : 'text changed'})`),
+      ];
+    };
     // Tests match by file; the title only tells apart several tests in one file.
     const key = (t: { file: string; title: string }) => `${t.file}\n${t.title}`;
     const before = new Map((baseline?.tests ?? []).map((t) => [key(t), t]));

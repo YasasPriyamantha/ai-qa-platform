@@ -18,6 +18,6 @@ describe('document kind', () => {
   });
 
   it('refuses an unknown kind, journeys included', () => {
-    for (const kind of ['journeys', '', null, 1]) expect(() => load({ ...entry, kind }), String(kind)).toThrow('kind must be "requirements" or "screen-requirements"');
+    for (const kind of ['', null, 1]) expect(() => load({ ...entry, kind }), String(kind)).toThrow('kind must be "requirements", "screen-requirements" or "journeys"');
   });
 });

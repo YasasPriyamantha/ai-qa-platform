@@ -46,6 +46,10 @@ export async function executeProposeCommand(options: ProposeCommandOptions): Pro
     return refuse(`document '${options.documentId}' is a screen-requirements document`, 'Its criterion IDs are assigned by its author. Import it with: requirements import');
   }
 
+  if (declared.kind === 'journeys') {
+    return refuse(`document '${options.documentId}' is a journeys document`, 'It holds no requirements. Import it with: requirements import');
+  }
+
   let existingIds: Set<string>;
   try {
     existingIds = new Set(Object.keys(loadRequirementRegistry(getProjectStoragePaths(config.projectWorkspace).requirementsRegistryPath).requirements));

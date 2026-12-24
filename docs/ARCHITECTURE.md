@@ -384,6 +384,7 @@ Responsibilities:
 - Maintain requirement-to-test mappings and run history.
 - Compare structured requirement records using stable, author-assigned IDs.
 - Classify requirements as new, changed, unchanged, retired, unresolved, or missing (`src/releases/release.ts`).
+- Flag the approved tests whose screen section changed or was removed since the previous release, and list the changed journeys as information only (DEC-051 items 4 and 14).
 - AI suggestions of semantic changes are deferred, because the comparison is deterministic (DEC-043 §2); a reviewer confirms changes before they count.
 - Recommend new, updated, or retired tests.
 - Keep old versions and approval history for material changes.
@@ -488,6 +489,7 @@ ai-qa-platform/
 │       ├── documents/sources/
 │       ├── requirements/registry.json
 │       ├── requirements/sections.json  # screen texts, only with a screen-requirements document
+│       ├── requirements/journeys.json  # user journeys, only with a journeys document
 │       ├── requirements/proposals/
 │       ├── observations/<exploration-id>/
 │       ├── specs/candidates/<plan-id>.json

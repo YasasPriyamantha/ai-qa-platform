@@ -14,6 +14,7 @@
  * requirements/
  *   registry.json              - Authoritative requirement registry
  *   sections.json              - Screen texts of screen-requirements documents (only then)
+ *   journeys.json              - User journeys of journeys documents (only then)
  *   proposals/<proposal-id>.json - Proposal records
  *
  * tests/
@@ -61,6 +62,8 @@ export const PROJECT_FILES = {
   REQUIREMENTS_REGISTRY: 'registry.json',
   /** Screen sections of screen-requirements documents */
   REQUIREMENTS_SECTIONS: 'sections.json',
+  /** User journeys of journeys documents */
+  REQUIREMENTS_JOURNEYS: 'journeys.json',
 } as const;
 
 /**
@@ -90,6 +93,9 @@ export interface ProjectStoragePaths {
   /** Absolute path to the screen sections file; absent from projects without a screen-requirements document */
   requirementsSectionsPath: string;
 
+  /** Absolute path to the journeys file; absent from projects without a journeys document */
+  requirementsJourneysPath: string;
+
   /** Absolute path to proposals directory */
   proposalsDir: string;
 }
@@ -112,6 +118,7 @@ export function getProjectStoragePaths(projectWorkspace: string): ProjectStorage
     requirementsDir,
     requirementsRegistryPath: join(requirementsDir, PROJECT_FILES.REQUIREMENTS_REGISTRY),
     requirementsSectionsPath: join(requirementsDir, PROJECT_FILES.REQUIREMENTS_SECTIONS),
+    requirementsJourneysPath: join(requirementsDir, PROJECT_FILES.REQUIREMENTS_JOURNEYS),
     proposalsDir: join(requirementsDir, PROJECT_DIRECTORIES.PROPOSALS),
   };
 }
