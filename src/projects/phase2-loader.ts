@@ -1113,10 +1113,19 @@ function validateDocuments(raw: Record<string, unknown>): DocumentReference[] | 
     // Validate format
     const format = validateDocumentFormat(docObj, prefix);
 
+    const { kind } = docObj;
+    if (kind !== undefined && kind !== 'requirements' && kind !== 'screen-requirements') {
+      throw new ConfigValidationError('kind must be "requirements" or "screen-requirements"', `${prefix}.kind`, kind);
+    }
+    if (kind === 'screen-requirements' && format !== 'markdown') {
+      throw new ConfigValidationError('A screen-requirements document must have format "markdown"', `${prefix}.format`, format);
+    }
+
     validatedDocs.push({
       documentId,
       sourcePath,
       format,
+      ...(kind !== undefined ? { kind } : {}),
     });
   }
 

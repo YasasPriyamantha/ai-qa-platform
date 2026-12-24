@@ -1,710 +1,1235 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-20T14:31:22.185Z",
+  "updatedAt": "2026-12-24T07:52:17.192Z",
   "requirements": {
     "SD-001": {
       "projectId": "service-desk",
       "requirementId": "SD-001",
-      "title": "Show the sign-in page",
-      "description": "A signed-out visitor signs in on the page `/login`. The sign-in page has a username field, a password field and a sign-in button. Opening `/` while signed out leads to the sign-in page. The sign-in page does not show the page header of SD-003.",
-      "expectedResult": "The page `/login` shows the heading `Sign in to Service Desk`, a text field labelled `Username`, a password field labelled `Password` and a button `Sign in`. Opening `/` while signed out goes to `/login`, which shows the heading `Sign in to Service Desk`.",
+      "title": "The page `/login` shows the heading \"Sign in to Service Desk\", a text field...",
+      "description": "The page `/login` shows the heading \"Sign in to Service Desk\", a text field labelled \"Username\", a password field labelled \"Password\" and a button \"Sign in\", and no page header; opening `/` while signed out goes to `/login`, which shows the heading \"Sign in to Service Desk\".",
+      "expectedResult": "The page `/login` shows the heading \"Sign in to Service Desk\", a text field labelled \"Username\", a password field labelled \"Password\" and a button \"Sign in\", and no page header; opening `/` while signed out goes to `/login`, which shows the heading \"Sign in to Service Desk\".",
       "negativeCases": [],
-      "priority": "high",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-001: Show the sign-in page",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 62,
-          "end": 75
+          "start": 139,
+          "end": 139
         }
       },
+      "sectionId": "service-desk-requirements#S1",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Show the sign-in page",
+          "description": "A signed-out visitor signs in on the page `/login`. The sign-in page has a username field, a password field and a sign-in button. Opening `/` while signed out leads to the sign-in page. The sign-in page does not show the page header of SD-003.",
+          "expectedResult": "The page `/login` shows the heading `Sign in to Service Desk`, a text field labelled `Username`, a password field labelled `Password` and a button `Sign in`. Opening `/` while signed out goes to `/login`, which shows the heading `Sign in to Service Desk`.",
+          "negativeCases": [],
+          "priority": "high",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-001: Show the sign-in page",
+            "lineRange": {
+              "start": 62,
+              "end": 75
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-002": {
       "projectId": "service-desk",
       "requirementId": "SD-002",
-      "title": "Sign in and open the role's home page",
-      "description": "Each of the five fixed accounts signs in on `/login` with its username and the account's password. After signing in, the application opens the home page of the account's role. The accounts are customer1 (role customer), admin1 (role admin), worker1 (role worker), worker2 (role worker) and auditor1 (role auditor). A signed-in user who opens `/` or `/login` is sent to the home page of their role.",
-      "expectedResult": "When the user types the account's username into `Username`, types the account's password into `Password` and clicks `Sign in`:\n\n- customer1 is taken to `/customer/requests`, which shows the heading `My requests`.\n- admin1 is taken to `/admin/requests`, which shows the heading `All requests`.\n- worker1 is taken to `/worker/jobs`, which shows the heading `My jobs`.\n- worker2 is taken to `/worker/jobs`, which shows the heading `My jobs`.\n- auditor1 is taken to `/auditor/requests`, which shows the heading `Request audit`.\n\nWhile customer1 is signed in, opening `/` or `/login` goes to `/customer/requests`; the same applies to every account and its own home page.",
-      "negativeCases": [
-        {
-          "condition": "Wrong password",
-          "expectedOutcome": "when `customer1` is typed into `Username`, `wrong-password` is typed into `Password` and `Sign in` is clicked, nobody is signed in, the page stays at `/login` and the message `Invalid username or password.` is shown."
-        },
-        {
-          "condition": "Unknown username",
-          "expectedOutcome": "when `nobody` is typed into `Username`, any text is typed into `Password` and `Sign in` is clicked, nobody is signed in, the page stays at `/login` and the message `Invalid username or password.` is shown."
-        },
-        {
-          "condition": "Username with different capital letters",
-          "expectedOutcome": "when `Customer1` is typed into `Username` with customer1's password and `Sign in` is clicked, nobody is signed in, the page stays at `/login` and the message `Invalid username or password.` is shown."
-        },
-        {
-          "condition": "Empty username or empty password",
-          "expectedOutcome": "when either field is left empty and `Sign in` is clicked, nobody is signed in, the page stays at `/login` and the message `Invalid username or password.` is shown."
-        }
-      ],
-      "priority": "critical",
+      "title": "Typing an account's username into \"Username\" and its password into \"Password\"...",
+      "description": "Typing an account's username into \"Username\" and its password into \"Password\" and clicking \"Sign in\" opens the home page of its role: customer1 and customer2 are taken to `/customer/requests` with the heading \"My requests\", admin1 to `/admin/requests` with the heading \"All requests\", worker1 and worker2 to `/worker/jobs` with the heading \"My jobs\", and auditor1 to `/auditor/requests` with the heading \"Request audit\"; while signed in, opening `/` or `/login` goes to the account's own home page (for customer1, `/customer/requests`); signing in with a wrong password (\"wrong-password\" for customer1), an unknown username (\"nobody\" with any password), a username with different capital letters (\"Customer1\" with customer1's password), or with the username or the password left empty signs nobody in, keeps the page at `/login` and shows \"Invalid username or password.\"",
+      "expectedResult": "Typing an account's username into \"Username\" and its password into \"Password\" and clicking \"Sign in\" opens the home page of its role: customer1 and customer2 are taken to `/customer/requests` with the heading \"My requests\", admin1 to `/admin/requests` with the heading \"All requests\", worker1 and worker2 to `/worker/jobs` with the heading \"My jobs\", and auditor1 to `/auditor/requests` with the heading \"Request audit\"; while signed in, opening `/` or `/login` goes to the account's own home page (for customer1, `/customer/requests`); signing in with a wrong password (\"wrong-password\" for customer1), an unknown username (\"nobody\" with any password), a username with different capital letters (\"Customer1\" with customer1's password), or with the username or the password left empty signs nobody in, keeps the page at `/login` and shows \"Invalid username or password.\"",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-002: Sign in and open the role's home page",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 76,
-          "end": 104
+          "start": 140,
+          "end": 140
         }
       },
+      "sectionId": "service-desk-requirements#S1",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Sign in and open the role's home page",
+          "description": "Each of the five fixed accounts signs in on `/login` with its username and the account's password. After signing in, the application opens the home page of the account's role. The accounts are customer1 (role customer), admin1 (role admin), worker1 (role worker), worker2 (role worker) and auditor1 (role auditor). A signed-in user who opens `/` or `/login` is sent to the home page of their role.",
+          "expectedResult": "When the user types the account's username into `Username`, types the account's password into `Password` and clicks `Sign in`:\n\n- customer1 is taken to `/customer/requests`, which shows the heading `My requests`.\n- admin1 is taken to `/admin/requests`, which shows the heading `All requests`.\n- worker1 is taken to `/worker/jobs`, which shows the heading `My jobs`.\n- worker2 is taken to `/worker/jobs`, which shows the heading `My jobs`.\n- auditor1 is taken to `/auditor/requests`, which shows the heading `Request audit`.\n\nWhile customer1 is signed in, opening `/` or `/login` goes to `/customer/requests`; the same applies to every account and its own home page.",
+          "negativeCases": [
+            {
+              "condition": "Wrong password",
+              "expectedOutcome": "when `customer1` is typed into `Username`, `wrong-password` is typed into `Password` and `Sign in` is clicked, nobody is signed in, the page stays at `/login` and the message `Invalid username or password.` is shown."
+            },
+            {
+              "condition": "Unknown username",
+              "expectedOutcome": "when `nobody` is typed into `Username`, any text is typed into `Password` and `Sign in` is clicked, nobody is signed in, the page stays at `/login` and the message `Invalid username or password.` is shown."
+            },
+            {
+              "condition": "Username with different capital letters",
+              "expectedOutcome": "when `Customer1` is typed into `Username` with customer1's password and `Sign in` is clicked, nobody is signed in, the page stays at `/login` and the message `Invalid username or password.` is shown."
+            },
+            {
+              "condition": "Empty username or empty password",
+              "expectedOutcome": "when either field is left empty and `Sign in` is clicked, nobody is signed in, the page stays at `/login` and the message `Invalid username or password.` is shown."
+            }
+          ],
+          "priority": "critical",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-002: Sign in and open the role's home page",
+            "lineRange": {
+              "start": 76,
+              "end": 104
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-003": {
       "projectId": "service-desk",
       "requirementId": "SD-003",
-      "title": "Show the header on every signed-in page",
-      "description": "Every page shown to a signed-in user, including the `Access denied` page of SD-005 and the `Page not found` page of SD-006, starts with a header. The header names the signed-in user, links to the user's home page and notifications, shows how many notifications are unread, and offers signing out.",
-      "expectedResult": "The header shows:\n\n- the text `Signed in as <username>` with the signed-in account's username, for example `Signed in as customer1` or `Signed in as worker2`;\n- a link `Home`, which opens the home page of the signed-in user's role;\n- a link whose whole text is `Notifications (<count>)`, where `<count>` is the number of the signed-in user's unread notifications, for example `Notifications (0)` when none are unread and `Notifications (2)` when two are unread; the link opens `/notifications`;\n- a button `Sign out`.\n\nExample: directly after the application starts, customer1 signs in; the page `/customer/requests` shows `Signed in as customer1`, the link `Home`, the link `Notifications (0)` and the button `Sign out`.",
+      "title": "Every page shown to a signed-in user, including the \"Access denied\" and \"Page...",
+      "description": "Every page shown to a signed-in user, including the \"Access denied\" and \"Page not found\" pages, starts with a header that shows \"Signed in as <username>\" with that user's username (for example \"Signed in as customer2\"), a link \"Home\" that opens the home page of the user's role, a link whose whole text is \"Notifications (<count>)\" with `<count>` equal to the user's number of unread notifications and which opens `/notifications`, and a button \"Sign out\".",
+      "expectedResult": "Every page shown to a signed-in user, including the \"Access denied\" and \"Page not found\" pages, starts with a header that shows \"Signed in as <username>\" with that user's username (for example \"Signed in as customer2\"), a link \"Home\" that opens the home page of the user's role, a link whose whole text is \"Notifications (<count>)\" with `<count>` equal to the user's number of unread notifications and which opens `/notifications`, and a button \"Sign out\".",
       "negativeCases": [],
-      "priority": "high",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-003: Show the header on every signed-in page",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 105,
-          "end": 125
+          "start": 161,
+          "end": 161
         }
       },
+      "sectionId": "service-desk-requirements#S2",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Show the header on every signed-in page",
+          "description": "Every page shown to a signed-in user, including the `Access denied` page of SD-005 and the `Page not found` page of SD-006, starts with a header. The header names the signed-in user, links to the user's home page and notifications, shows how many notifications are unread, and offers signing out.",
+          "expectedResult": "The header shows:\n\n- the text `Signed in as <username>` with the signed-in account's username, for example `Signed in as customer1` or `Signed in as worker2`;\n- a link `Home`, which opens the home page of the signed-in user's role;\n- a link whose whole text is `Notifications (<count>)`, where `<count>` is the number of the signed-in user's unread notifications, for example `Notifications (0)` when none are unread and `Notifications (2)` when two are unread; the link opens `/notifications`;\n- a button `Sign out`.\n\nExample: directly after the application starts, customer1 signs in; the page `/customer/requests` shows `Signed in as customer1`, the link `Home`, the link `Notifications (0)` and the button `Sign out`.",
+          "negativeCases": [],
+          "priority": "high",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-003: Show the header on every signed-in page",
+            "lineRange": {
+              "start": 105,
+              "end": 125
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-004": {
       "projectId": "service-desk",
       "requirementId": "SD-004",
-      "title": "Sign out",
-      "description": "A signed-in user ends their session with the `Sign out` button in the header. The button posts to `/logout`.",
-      "expectedResult": "When a signed-in user clicks `Sign out`, the application goes to `/login`, which shows the heading `Sign in to Service Desk` and the message `You have been signed out.` After customer1 signs out, opening `/customer/requests` in the same browser goes to `/login`.",
+      "title": "Clicking \"Sign out\" goes to `/login`, which shows the heading \"Sign in to...",
+      "description": "Clicking \"Sign out\" goes to `/login`, which shows the heading \"Sign in to Service Desk\" and the message \"You have been signed out.\"; after customer1 signs out, opening `/customer/requests` in the same browser goes to `/login`.",
+      "expectedResult": "Clicking \"Sign out\" goes to `/login`, which shows the heading \"Sign in to Service Desk\" and the message \"You have been signed out.\"; after customer1 signs out, opening `/customer/requests` in the same browser goes to `/login`.",
       "negativeCases": [],
-      "priority": "high",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-004: Sign out",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 126,
-          "end": 139
+          "start": 162,
+          "end": 162
         }
       },
+      "sectionId": "service-desk-requirements#S2",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Sign out",
+          "description": "A signed-in user ends their session with the `Sign out` button in the header. The button posts to `/logout`.",
+          "expectedResult": "When a signed-in user clicks `Sign out`, the application goes to `/login`, which shows the heading `Sign in to Service Desk` and the message `You have been signed out.` After customer1 signs out, opening `/customer/requests` in the same browser goes to `/login`.",
+          "negativeCases": [],
+          "priority": "high",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-004: Sign out",
+            "lineRange": {
+              "start": 126,
+              "end": 139
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-005": {
       "projectId": "service-desk",
       "requirementId": "SD-005",
-      "title": "Protect each role's pages",
-      "description": "Each role has its own area of addresses: `/customer` and `/customer/...` belong to role customer; `/admin` and `/admin/...` to role admin; `/worker` and `/worker/...` to role worker; `/auditor` and `/auditor/...` to role auditor. `/notifications` is open to every signed-in user. The rules apply both to opening a page and to posting a form. The application checks in this order: first, a visitor who is not signed in is sent to `/login`; second, a signed-in user whose role does not own the address gets the `Access denied` page, even when the address does not exist; third, the page's own requirement decides (for example SD-006, SD-010 and SD-018).",
-      "expectedResult": "A signed-in user opens the pages of their own role normally. When a signed-in user opens a page, or posts a form, at an address in another role's area, the application answers with HTTP status 403 at the same address (no redirect), changes nothing, and shows the header of SD-003, the heading `Access denied` and the text `You do not have permission to open this page.` Examples: customer1 opening `/admin/requests`; admin1 opening `/worker/jobs`; worker1 opening `/customer/requests`; auditor1 opening `/admin/requests/REQ-0001`; worker2 opening `/auditor/requests`.",
-      "negativeCases": [
-        {
-          "condition": "Visitor not signed in opens any address other than `/login`",
-          "expectedOutcome": "the application redirects to `/login`, which shows the heading `Sign in to Service Desk`; for example opening `/admin/requests`, `/worker/jobs/REQ-0001`, `/notifications` or `/no-such-page` while signed out ends at `/login`."
-        },
-        {
-          "condition": "Visitor not signed in posts a form to any address other than `/login`",
-          "expectedOutcome": "nothing changes and the application redirects to `/login`."
-        },
-        {
-          "condition": "Auditor posts a form to an admin address, for example to `/admin/requests/REQ-0001`",
-          "expectedOutcome": "nothing changes and the application shows the heading `Access denied` and the text `You do not have permission to open this page.` with HTTP status 403."
-        }
-      ],
-      "priority": "critical",
+      "title": "A signed-in user opens the pages of their own role normally, and opening a page...",
+      "description": "A signed-in user opens the pages of their own role normally, and opening a page or posting a form at an address in another role's area, even an address that does not exist, answers with HTTP status 403 at the same address (no redirect), changes nothing and shows the header, the heading \"Access denied\" and the text \"You do not have permission to open this page.\" (for example customer1 or customer2 opening `/admin/requests`, admin1 opening `/worker/jobs`, worker1 opening `/customer/requests`, auditor1 opening `/admin/requests/<number>`, worker2 opening `/auditor/requests`); a visitor who is not signed in and opens any address other than `/login` (for example `/admin/requests`, `/worker/jobs/<number>`, `/notifications` or `/no-such-page`) is redirected to `/login`, which shows the heading \"Sign in to Service Desk\"; a visitor who is not signed in and posts a form to any address other than `/login` changes nothing and is redirected to `/login`; an auditor who posts a form to an admin address (for example `/admin/requests/<number>`) changes nothing and gets the heading \"Access denied\" and the text \"You do not have permission to open this page.\" with HTTP status 403.",
+      "expectedResult": "A signed-in user opens the pages of their own role normally, and opening a page or posting a form at an address in another role's area, even an address that does not exist, answers with HTTP status 403 at the same address (no redirect), changes nothing and shows the header, the heading \"Access denied\" and the text \"You do not have permission to open this page.\" (for example customer1 or customer2 opening `/admin/requests`, admin1 opening `/worker/jobs`, worker1 opening `/customer/requests`, auditor1 opening `/admin/requests/<number>`, worker2 opening `/auditor/requests`); a visitor who is not signed in and opens any address other than `/login` (for example `/admin/requests`, `/worker/jobs/<number>`, `/notifications` or `/no-such-page`) is redirected to `/login`, which shows the heading \"Sign in to Service Desk\"; a visitor who is not signed in and posts a form to any address other than `/login` changes nothing and is redirected to `/login`; an auditor who posts a form to an admin address (for example `/admin/requests/<number>`) changes nothing and gets the heading \"Access denied\" and the text \"You do not have permission to open this page.\" with HTTP status 403.",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-005: Protect each role's pages",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 140,
-          "end": 159
+          "start": 183,
+          "end": 183
         }
       },
+      "sectionId": "service-desk-requirements#S3",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Protect each role's pages",
+          "description": "Each role has its own area of addresses: `/customer` and `/customer/...` belong to role customer; `/admin` and `/admin/...` to role admin; `/worker` and `/worker/...` to role worker; `/auditor` and `/auditor/...` to role auditor. `/notifications` is open to every signed-in user. The rules apply both to opening a page and to posting a form. The application checks in this order: first, a visitor who is not signed in is sent to `/login`; second, a signed-in user whose role does not own the address gets the `Access denied` page, even when the address does not exist; third, the page's own requirement decides (for example SD-006, SD-010 and SD-018).",
+          "expectedResult": "A signed-in user opens the pages of their own role normally. When a signed-in user opens a page, or posts a form, at an address in another role's area, the application answers with HTTP status 403 at the same address (no redirect), changes nothing, and shows the header of SD-003, the heading `Access denied` and the text `You do not have permission to open this page.` Examples: customer1 opening `/admin/requests`; admin1 opening `/worker/jobs`; worker1 opening `/customer/requests`; auditor1 opening `/admin/requests/REQ-0001`; worker2 opening `/auditor/requests`.",
+          "negativeCases": [
+            {
+              "condition": "Visitor not signed in opens any address other than `/login`",
+              "expectedOutcome": "the application redirects to `/login`, which shows the heading `Sign in to Service Desk`; for example opening `/admin/requests`, `/worker/jobs/REQ-0001`, `/notifications` or `/no-such-page` while signed out ends at `/login`."
+            },
+            {
+              "condition": "Visitor not signed in posts a form to any address other than `/login`",
+              "expectedOutcome": "nothing changes and the application redirects to `/login`."
+            },
+            {
+              "condition": "Auditor posts a form to an admin address, for example to `/admin/requests/REQ-0001`",
+              "expectedOutcome": "nothing changes and the application shows the heading `Access denied` and the text `You do not have permission to open this page.` with HTTP status 403."
+            }
+          ],
+          "priority": "critical",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-005: Protect each role's pages",
+            "lineRange": {
+              "start": 140,
+              "end": 159
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-006": {
       "projectId": "service-desk",
       "requirementId": "SD-006",
-      "title": "Show a not-found page for unknown addresses",
-      "description": "A signed-in user who opens an address that this document does not define, inside their own role's area or outside every role's area, gets a not-found page. Opening `/logout` as a page, instead of posting the `Sign out` form, also gets the not-found page. In an address, a request number is `REQ-` followed by one or more digits; any other text in that place (for example `abc`) makes the address undefined. The not-found page is also shown on the admin's and the auditor's request pages for a request number that does not exist. A customer or worker who opens a request number they are not allowed to see, including one that does not exist, gets the `Access denied` page instead (SD-010, SD-018).",
-      "expectedResult": "The application answers with HTTP status 404 at the same address and shows the header of SD-003, the heading `Page not found` and the text `The page you asked for does not exist.` Examples: admin1 opening `/admin/requests/REQ-9999` when no request `REQ-9999` exists; customer1 opening `/no-such-page`; customer1 opening `/customer/requests/abc`.",
+      "title": "A signed-in user who opens an undefined address gets HTTP status 404 at the same...",
+      "description": "A signed-in user who opens an undefined address gets HTTP status 404 at the same address with the header, the heading \"Page not found\" and the text \"The page you asked for does not exist.\" (for example customer1 opening `/no-such-page`, customer1 opening `/customer/requests/abc`, any signed-in user opening `/logout` as a page, and admin1 opening `/admin/requests/REQ-9999` when no request REQ-9999 exists).",
+      "expectedResult": "A signed-in user who opens an undefined address gets HTTP status 404 at the same address with the header, the heading \"Page not found\" and the text \"The page you asked for does not exist.\" (for example customer1 opening `/no-such-page`, customer1 opening `/customer/requests/abc`, any signed-in user opening `/logout` as a page, and admin1 opening `/admin/requests/REQ-9999` when no request REQ-9999 exists).",
       "negativeCases": [],
-      "priority": "low",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-006: Show a not-found page for unknown addresses",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 160,
-          "end": 173
+          "start": 184,
+          "end": 184
         }
       },
+      "sectionId": "service-desk-requirements#S3",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Show a not-found page for unknown addresses",
+          "description": "A signed-in user who opens an address that this document does not define, inside their own role's area or outside every role's area, gets a not-found page. Opening `/logout` as a page, instead of posting the `Sign out` form, also gets the not-found page. In an address, a request number is `REQ-` followed by one or more digits; any other text in that place (for example `abc`) makes the address undefined. The not-found page is also shown on the admin's and the auditor's request pages for a request number that does not exist. A customer or worker who opens a request number they are not allowed to see, including one that does not exist, gets the `Access denied` page instead (SD-010, SD-018).",
+          "expectedResult": "The application answers with HTTP status 404 at the same address and shows the header of SD-003, the heading `Page not found` and the text `The page you asked for does not exist.` Examples: admin1 opening `/admin/requests/REQ-9999` when no request `REQ-9999` exists; customer1 opening `/no-such-page`; customer1 opening `/customer/requests/abc`.",
+          "negativeCases": [],
+          "priority": "low",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-006: Show a not-found page for unknown addresses",
+            "lineRange": {
+              "start": 160,
+              "end": 173
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-007": {
       "projectId": "service-desk",
       "requirementId": "SD-007",
-      "title": "Move requests only through the defined statuses",
-      "description": "A request always has exactly one of these five statuses: `Submitted`, `Rejected`, `Assigned`, `Accepted`, `Booked`. A new request has status `Submitted`. The only allowed changes are:\n\n- `Submitted` to `Rejected`, when an admin rejects the request (SD-014);\n- `Submitted` to `Assigned`, when an admin approves the request and assigns a worker (SD-013);\n- `Assigned` to `Accepted`, when the assigned worker accepts the job (SD-017);\n- `Accepted` to `Booked`, when an admin books the visit date and time (SD-015).\n\n`Rejected` and `Booked` are final. Requests cannot be edited, cancelled, deleted or reassigned to another worker.",
-      "expectedResult": "A newly submitted request shows the status `Submitted`. On the admin's request page, the `Approve` and `Reject` buttons are shown only while the status is `Submitted`, and the `Book` button is shown only while the status is `Accepted`. On the worker's job page, the `Accept job` button is shown only while the status is `Assigned`. Statuses are always shown with exactly these texts: `Submitted`, `Rejected`, `Assigned`, `Accepted`, `Booked`.",
-      "negativeCases": [
-        {
-          "condition": "Action form posted after the status no longer allows the action (for example the `Approve` form of REQ-0001 sent again from a second browser tab after REQ-0001 was approved)",
-          "expectedOutcome": "nothing changes, no notification or history event is created, and the same page is shown again with the message `This action is not available for this request.`"
-        }
-      ],
-      "priority": "critical",
+      "title": "A request always has exactly one of the statuses \"Submitted\", \"Rejected\",...",
+      "description": "A request always has exactly one of the statuses \"Submitted\", \"Rejected\", \"Assigned\", \"Accepted\" and \"Booked\", shown with exactly these texts; a new request has status \"Submitted\", and the only allowed changes are \"Submitted\" to \"Rejected\" (admin rejects, SD-014), \"Submitted\" to \"Assigned\" (admin approves and assigns a worker, SD-013), \"Assigned\" to \"Accepted\" (the assigned worker accepts, SD-017) and \"Accepted\" to \"Booked\" (admin books, SD-015); \"Rejected\" and \"Booked\" are final, and requests cannot be edited, cancelled, deleted or reassigned to another worker; on the admin request page the \"Approve\" and \"Reject\" buttons are shown only while the status is \"Submitted\" and the \"Book\" button only while it is \"Accepted\", and on the job page the \"Accept job\" button is shown only while the status is \"Assigned\"; an action form posted after the status no longer allows the action (for example the \"Approve\" form of a request sent again from a second browser tab after the request was approved) changes nothing, creates no notification or history event, and shows the same page again with the message \"This action is not available for this request.\"",
+      "expectedResult": "A request always has exactly one of the statuses \"Submitted\", \"Rejected\", \"Assigned\", \"Accepted\" and \"Booked\", shown with exactly these texts; a new request has status \"Submitted\", and the only allowed changes are \"Submitted\" to \"Rejected\" (admin rejects, SD-014), \"Submitted\" to \"Assigned\" (admin approves and assigns a worker, SD-013), \"Assigned\" to \"Accepted\" (the assigned worker accepts, SD-017) and \"Accepted\" to \"Booked\" (admin books, SD-015); \"Rejected\" and \"Booked\" are final, and requests cannot be edited, cancelled, deleted or reassigned to another worker; on the admin request page the \"Approve\" and \"Reject\" buttons are shown only while the status is \"Submitted\" and the \"Book\" button only while it is \"Accepted\", and on the job page the \"Accept job\" button is shown only while the status is \"Assigned\"; an action form posted after the status no longer allows the action (for example the \"Approve\" form of a request sent again from a second browser tab after the request was approved) changes nothing, creates no notification or history event, and shows the same page again with the message \"This action is not available for this request.\"",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-007: Move requests only through the defined statuses",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 174,
-          "end": 198
+          "start": 414,
+          "end": 414
         }
       },
+      "sectionId": "service-desk-requirements#appendix-A",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Move requests only through the defined statuses",
+          "description": "A request always has exactly one of these five statuses: `Submitted`, `Rejected`, `Assigned`, `Accepted`, `Booked`. A new request has status `Submitted`. The only allowed changes are:\n\n- `Submitted` to `Rejected`, when an admin rejects the request (SD-014);\n- `Submitted` to `Assigned`, when an admin approves the request and assigns a worker (SD-013);\n- `Assigned` to `Accepted`, when the assigned worker accepts the job (SD-017);\n- `Accepted` to `Booked`, when an admin books the visit date and time (SD-015).\n\n`Rejected` and `Booked` are final. Requests cannot be edited, cancelled, deleted or reassigned to another worker.",
+          "expectedResult": "A newly submitted request shows the status `Submitted`. On the admin's request page, the `Approve` and `Reject` buttons are shown only while the status is `Submitted`, and the `Book` button is shown only while the status is `Accepted`. On the worker's job page, the `Accept job` button is shown only while the status is `Assigned`. Statuses are always shown with exactly these texts: `Submitted`, `Rejected`, `Assigned`, `Accepted`, `Booked`.",
+          "negativeCases": [
+            {
+              "condition": "Action form posted after the status no longer allows the action (for example the `Approve` form of REQ-0001 sent again from a second browser tab after REQ-0001 was approved)",
+              "expectedOutcome": "nothing changes, no notification or history event is created, and the same page is shown again with the message `This action is not available for this request.`"
+            }
+          ],
+          "priority": "critical",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-007: Move requests only through the defined statuses",
+            "lineRange": {
+              "start": 174,
+              "end": 198
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-008": {
       "projectId": "service-desk",
       "requirementId": "SD-008",
-      "title": "List the customer's own requests",
-      "description": "The customer's home page lists the requests that the signed-in customer has submitted, with their current status, and links to the form for a new request. A customer sees only their own requests, never those of another customer.",
-      "expectedResult": "The page `/customer/requests` shows the heading `My requests` and a link `New request`, which opens `/customer/requests/new`. When the signed-in customer has requests, a table with the column headers `Number`, `Title` and `Status` shows one row for each of that customer's requests; the request number in each row is a link to `/customer/requests/<number>`. When the customer has no requests, the page shows the message `You have no requests.` Example: directly after the application starts, customer1 opens `/customer/requests` and sees `You have no requests.`",
-      "negativeCases": [
-        {
-          "condition": "A request submitted by another customer account",
-          "expectedOutcome": "it is never listed on this page."
-        }
-      ],
-      "priority": "high",
+      "title": "The page `/customer/requests` shows the heading \"My requests\" and a link \"New...",
+      "description": "The page `/customer/requests` shows the heading \"My requests\" and a link \"New request\" that opens `/customer/requests/new`, and lists every request of the signed-in customer, and no other, in a table with the column headers \"Number\", \"Title\" and \"Status\" (each request number a link to `/customer/requests/<number>`), or the empty-state message of this screen when the customer has no requests; a request submitted by another customer account (for example a request of customer1 while customer2 is signed in) is never listed on this page.",
+      "expectedResult": "The page `/customer/requests` shows the heading \"My requests\" and a link \"New request\" that opens `/customer/requests/new`, and lists every request of the signed-in customer, and no other, in a table with the column headers \"Number\", \"Title\" and \"Status\" (each request number a link to `/customer/requests/<number>`), or the empty-state message of this screen when the customer has no requests; a request submitted by another customer account (for example a request of customer1 while customer2 is signed in) is never listed on this page.",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-008: List the customer's own requests",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 199,
-          "end": 217
+          "start": 203,
+          "end": 203
         }
       },
-      "role": "customer",
+      "sectionId": "service-desk-requirements#S4",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "List the customer's own requests",
+          "description": "The customer's home page lists the requests that the signed-in customer has submitted, with their current status, and links to the form for a new request. A customer sees only their own requests, never those of another customer.",
+          "expectedResult": "The page `/customer/requests` shows the heading `My requests` and a link `New request`, which opens `/customer/requests/new`. When the signed-in customer has requests, a table with the column headers `Number`, `Title` and `Status` shows one row for each of that customer's requests; the request number in each row is a link to `/customer/requests/<number>`. When the customer has no requests, the page shows the message `You have no requests.` Example: directly after the application starts, customer1 opens `/customer/requests` and sees `You have no requests.`",
+          "negativeCases": [
+            {
+              "condition": "A request submitted by another customer account",
+              "expectedOutcome": "it is never listed on this page."
+            }
+          ],
+          "priority": "high",
+          "role": "customer",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-008: List the customer's own requests",
+            "lineRange": {
+              "start": 199,
+              "end": 217
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-009": {
       "projectId": "service-desk",
       "requirementId": "SD-009",
-      "title": "Submit a new service request",
-      "description": "A signed-in customer asks for a service visit by filling in the New request form: a title, a description and a preferred date in the format YYYY-MM-DD are all required. A valid submission creates a request with status `Submitted`, owned by the signed-in customer, and gives it the next request number. Request numbers are `REQ-` followed by a sequence number written with at least four digits, padded with leading zeros (`REQ-0001`, `REQ-0002`, ..., `REQ-9999`, then `REQ-10000`). The first request after the application starts is `REQ-0001`; each new request, from any customer, gets the next number. A submission that fails a check does not use up a number. Numbers are never reused.",
-      "expectedResult": "The page `/customer/requests/new` shows the heading `New request`, a text field labelled `Title`, a multi-line text field labelled `Description`, a text field labelled `Preferred date` and a button `Submit request`. When customer1, as the first request after the application starts, types `Fix kitchen tap` into `Title`, `The kitchen tap drips all day.` into `Description` and `2027-01-10` into `Preferred date` and clicks `Submit request`, the application goes to `/customer/requests` and shows the message `Request REQ-0001 has been submitted.`, and the table shows a row with `REQ-0001`, `Fix kitchen tap` and `Submitted`. The next valid submission shows `Request REQ-0002 has been submitted.` In general the message is `Request <number> has been submitted.` with the new request number.",
-      "negativeCases": [
-        {
-          "condition": "Empty title",
-          "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter a title.` is shown."
-        },
-        {
-          "condition": "Title made only of spaces",
-          "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter a title.` is shown."
-        },
-        {
-          "condition": "Empty description",
-          "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter a description.` is shown."
-        },
-        {
-          "condition": "Empty preferred date",
-          "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter the preferred date as YYYY-MM-DD.` is shown."
-        },
-        {
-          "condition": "Preferred date `15/01/2027` in the wrong format",
-          "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter the preferred date as YYYY-MM-DD.` is shown."
-        },
-        {
-          "condition": "Preferred date `2027-02-30`, which is not a real calendar date",
-          "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter the preferred date as YYYY-MM-DD.` is shown."
-        },
-        {
-          "condition": "All three fields empty",
-          "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the messages `Enter a title.`, `Enter a description.` and `Enter the preferred date as YYYY-MM-DD.` are all shown."
-        }
-      ],
-      "priority": "critical",
+      "title": "Typing a title, a description and a valid preferred date (for example \"Fix...",
+      "description": "Typing a title, a description and a valid preferred date (for example \"Fix kitchen tap\", \"The kitchen tap drips all day.\" and \"2027-01-10\") and clicking \"Submit request\" creates a request with status \"Submitted\" owned by the signed-in customer, goes to `/customer/requests`, shows \"Request <number> has been submitted.\" with the new request number, and the table shows a row with that number, \"Fix kitchen tap\" and \"Submitted\"; the next valid submission gets a different, higher number; a submission with an empty title or a title made only of spaces shows \"Enter a title.\", one with an empty description shows \"Enter a description.\", and one with an empty preferred date, a date in the wrong format (\"15/01/2027\") or a date that is not a real calendar date (\"2027-02-30\") shows \"Enter the preferred date as YYYY-MM-DD.\"; with all three fields empty all three messages are shown; in each of these cases no request is created and the page stays at `/customer/requests/new`.",
+      "expectedResult": "Typing a title, a description and a valid preferred date (for example \"Fix kitchen tap\", \"The kitchen tap drips all day.\" and \"2027-01-10\") and clicking \"Submit request\" creates a request with status \"Submitted\" owned by the signed-in customer, goes to `/customer/requests`, shows \"Request <number> has been submitted.\" with the new request number, and the table shows a row with that number, \"Fix kitchen tap\" and \"Submitted\"; the next valid submission gets a different, higher number; a submission with an empty title or a title made only of spaces shows \"Enter a title.\", one with an empty description shows \"Enter a description.\", and one with an empty preferred date, a date in the wrong format (\"15/01/2027\") or a date that is not a real calendar date (\"2027-02-30\") shows \"Enter the preferred date as YYYY-MM-DD.\"; with all three fields empty all three messages are shown; in each of these cases no request is created and the page stays at `/customer/requests/new`.",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-009: Submit a new service request",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 218,
-          "end": 242
+          "start": 228,
+          "end": 228
         }
       },
-      "role": "customer",
+      "sectionId": "service-desk-requirements#S5",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Submit a new service request",
+          "description": "A signed-in customer asks for a service visit by filling in the New request form: a title, a description and a preferred date in the format YYYY-MM-DD are all required. A valid submission creates a request with status `Submitted`, owned by the signed-in customer, and gives it the next request number. Request numbers are `REQ-` followed by a sequence number written with at least four digits, padded with leading zeros (`REQ-0001`, `REQ-0002`, ..., `REQ-9999`, then `REQ-10000`). The first request after the application starts is `REQ-0001`; each new request, from any customer, gets the next number. A submission that fails a check does not use up a number. Numbers are never reused.",
+          "expectedResult": "The page `/customer/requests/new` shows the heading `New request`, a text field labelled `Title`, a multi-line text field labelled `Description`, a text field labelled `Preferred date` and a button `Submit request`. When customer1, as the first request after the application starts, types `Fix kitchen tap` into `Title`, `The kitchen tap drips all day.` into `Description` and `2027-01-10` into `Preferred date` and clicks `Submit request`, the application goes to `/customer/requests` and shows the message `Request REQ-0001 has been submitted.`, and the table shows a row with `REQ-0001`, `Fix kitchen tap` and `Submitted`. The next valid submission shows `Request REQ-0002 has been submitted.` In general the message is `Request <number> has been submitted.` with the new request number.",
+          "negativeCases": [
+            {
+              "condition": "Empty title",
+              "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter a title.` is shown."
+            },
+            {
+              "condition": "Title made only of spaces",
+              "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter a title.` is shown."
+            },
+            {
+              "condition": "Empty description",
+              "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter a description.` is shown."
+            },
+            {
+              "condition": "Empty preferred date",
+              "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter the preferred date as YYYY-MM-DD.` is shown."
+            },
+            {
+              "condition": "Preferred date `15/01/2027` in the wrong format",
+              "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter the preferred date as YYYY-MM-DD.` is shown."
+            },
+            {
+              "condition": "Preferred date `2027-02-30`, which is not a real calendar date",
+              "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the message `Enter the preferred date as YYYY-MM-DD.` is shown."
+            },
+            {
+              "condition": "All three fields empty",
+              "expectedOutcome": "no request is created, the page stays at `/customer/requests/new` and the messages `Enter a title.`, `Enter a description.` and `Enter the preferred date as YYYY-MM-DD.` are all shown."
+            }
+          ],
+          "priority": "critical",
+          "role": "customer",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-009: Submit a new service request",
+            "lineRange": {
+              "start": 218,
+              "end": 242
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-010": {
       "projectId": "service-desk",
       "requirementId": "SD-010",
-      "title": "Show request details to the customer",
-      "description": "A signed-in customer opens one of their own requests from `My requests` to see its details and current status. Once the request is booked, the page also shows the booked date and time. The customer's request page has no action buttons.",
-      "expectedResult": "When customer1 clicks the link `REQ-0001` on `/customer/requests`, the application opens `/customer/requests/REQ-0001`, which shows the heading `Request REQ-0001` and the lines `Title: Fix kitchen tap`, `Description: The kitchen tap drips all day.`, `Preferred date: 2027-01-10` and `Status: Submitted`. When the request has status `Booked`, the page also shows the lines `Booked date: <date>` and `Booked time: <time>` with the booked values, for example `Booked date: 2027-01-15` and `Booked time: 10:00`. In general the heading is `Request <number>` and the lines are `Title: <title>`, `Description: <description>`, `Preferred date: <date>` and `Status: <status>`.",
-      "negativeCases": [
-        {
-          "condition": "Customer opens the page of a request number that belongs to another customer or does not exist, for example `/customer/requests/REQ-9999`",
-          "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
-        }
-      ],
-      "priority": "high",
+      "title": "Clicking a request number on `/customer/requests` opens...",
+      "description": "Clicking a request number on `/customer/requests` opens `/customer/requests/<number>` with the heading \"Request <number>\" and the lines \"Title: <title>\", \"Description: <description>\", \"Preferred date: <date>\" and \"Status: <status>\" for that request (for example \"Title: Fix kitchen tap\", \"Description: The kitchen tap drips all day.\", \"Preferred date: 2027-01-10\" and \"Status: Submitted\"), plus \"Booked date: <date>\" and \"Booked time: <time>\" once it is booked (for example \"Booked date: 2027-01-15\" and \"Booked time: 10:00\"), and no action buttons; a customer who opens the page of a request number that belongs to another customer (for example customer2 opening the address of a request submitted by customer1) or that does not exist (for example `/customer/requests/REQ-9999`) gets HTTP status 403 with the heading \"Access denied\" and the text \"You do not have permission to open this page.\"",
+      "expectedResult": "Clicking a request number on `/customer/requests` opens `/customer/requests/<number>` with the heading \"Request <number>\" and the lines \"Title: <title>\", \"Description: <description>\", \"Preferred date: <date>\" and \"Status: <status>\" for that request (for example \"Title: Fix kitchen tap\", \"Description: The kitchen tap drips all day.\", \"Preferred date: 2027-01-10\" and \"Status: Submitted\"), plus \"Booked date: <date>\" and \"Booked time: <time>\" once it is booked (for example \"Booked date: 2027-01-15\" and \"Booked time: 10:00\"), and no action buttons; a customer who opens the page of a request number that belongs to another customer (for example customer2 opening the address of a request submitted by customer1) or that does not exist (for example `/customer/requests/REQ-9999`) gets HTTP status 403 with the heading \"Access denied\" and the text \"You do not have permission to open this page.\"",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-010: Show request details to the customer",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 243,
-          "end": 261
+          "start": 244,
+          "end": 244
         }
       },
-      "role": "customer",
+      "sectionId": "service-desk-requirements#S6",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Show request details to the customer",
+          "description": "A signed-in customer opens one of their own requests from `My requests` to see its details and current status. Once the request is booked, the page also shows the booked date and time. The customer's request page has no action buttons.",
+          "expectedResult": "When customer1 clicks the link `REQ-0001` on `/customer/requests`, the application opens `/customer/requests/REQ-0001`, which shows the heading `Request REQ-0001` and the lines `Title: Fix kitchen tap`, `Description: The kitchen tap drips all day.`, `Preferred date: 2027-01-10` and `Status: Submitted`. When the request has status `Booked`, the page also shows the lines `Booked date: <date>` and `Booked time: <time>` with the booked values, for example `Booked date: 2027-01-15` and `Booked time: 10:00`. In general the heading is `Request <number>` and the lines are `Title: <title>`, `Description: <description>`, `Preferred date: <date>` and `Status: <status>`.",
+          "negativeCases": [
+            {
+              "condition": "Customer opens the page of a request number that belongs to another customer or does not exist, for example `/customer/requests/REQ-9999`",
+              "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
+            }
+          ],
+          "priority": "high",
+          "role": "customer",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-010: Show request details to the customer",
+            "lineRange": {
+              "start": 243,
+              "end": 261
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-011": {
       "projectId": "service-desk",
       "requirementId": "SD-011",
-      "title": "List all requests for the admin",
-      "description": "The admin's home page lists every request of every customer, in every status, so that the admin can open and handle them.",
-      "expectedResult": "The page `/admin/requests` shows the heading `All requests`. When requests exist, a table with the column headers `Number`, `Title`, `Customer` and `Status` shows one row for each request; the request number in each row is a link to `/admin/requests/<number>`. When no requests exist, the page shows the message `There are no requests.` Example: after customer1 submits `Fix kitchen tap` as REQ-0001, admin1 sees a row with `REQ-0001`, `Fix kitchen tap`, `customer1` and `Submitted`.",
+      "title": "The page `/admin/requests` shows the heading \"All requests\" and lists every...",
+      "description": "The page `/admin/requests` shows the heading \"All requests\" and lists every request of every customer, in every status, in a table with the column headers \"Number\", \"Title\", \"Customer\" and \"Status\" (each request number a link to `/admin/requests/<number>`), or the empty-state message of this screen when no request exists; for example after customer1 submits \"Fix kitchen tap\", admin1 sees a row with its request number, \"Fix kitchen tap\", \"customer1\" and \"Submitted\".",
+      "expectedResult": "The page `/admin/requests` shows the heading \"All requests\" and lists every request of every customer, in every status, in a table with the column headers \"Number\", \"Title\", \"Customer\" and \"Status\" (each request number a link to `/admin/requests/<number>`), or the empty-state message of this screen when no request exists; for example after customer1 submits \"Fix kitchen tap\", admin1 sees a row with its request number, \"Fix kitchen tap\", \"customer1\" and \"Submitted\".",
       "negativeCases": [],
-      "priority": "high",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-011: List all requests for the admin",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 262,
-          "end": 276
+          "start": 259,
+          "end": 259
         }
       },
-      "role": "admin",
+      "sectionId": "service-desk-requirements#S7",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "List all requests for the admin",
+          "description": "The admin's home page lists every request of every customer, in every status, so that the admin can open and handle them.",
+          "expectedResult": "The page `/admin/requests` shows the heading `All requests`. When requests exist, a table with the column headers `Number`, `Title`, `Customer` and `Status` shows one row for each request; the request number in each row is a link to `/admin/requests/<number>`. When no requests exist, the page shows the message `There are no requests.` Example: after customer1 submits `Fix kitchen tap` as REQ-0001, admin1 sees a row with `REQ-0001`, `Fix kitchen tap`, `customer1` and `Submitted`.",
+          "negativeCases": [],
+          "priority": "high",
+          "role": "admin",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-011: List all requests for the admin",
+            "lineRange": {
+              "start": 262,
+              "end": 276
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-012": {
       "projectId": "service-desk",
       "requirementId": "SD-012",
-      "title": "Show request details to the admin",
-      "description": "The admin opens a request to see its details and to take the action that its current status allows: approve or reject a `Submitted` request, or book an `Accepted` request.",
-      "expectedResult": "When admin1 clicks the link `REQ-0001` on `/admin/requests`, the application opens `/admin/requests/REQ-0001`, which shows the heading `Request REQ-0001` and the lines `Title: Fix kitchen tap`, `Description: The kitchen tap drips all day.`, `Preferred date: 2027-01-10`, `Customer: customer1` and `Status: Submitted`. While the status is `Assigned`, `Accepted` or `Booked`, the page also shows the line `Assigned worker: <worker>`, for example `Assigned worker: worker1`. While the status is `Booked`, the page also shows the lines `Booked date: <date>` and `Booked time: <time>`, for example `Booked date: 2027-01-15` and `Booked time: 10:00`. In general the heading is `Request <number>` and the lines are `Title: <title>`, `Description: <description>`, `Preferred date: <date>`, `Customer: <customer>` and `Status: <status>`. While the status is `Submitted`, the page shows the approve form of SD-013 and the reject form of SD-014; while the status is `Accepted`, it shows the booking form of SD-015; while the status is `Assigned`, `Rejected` or `Booked`, it shows no form.",
-      "negativeCases": [
-        {
-          "condition": "Admin opens a request number that does not exist, for example `/admin/requests/REQ-9999`",
-          "expectedOutcome": "the application answers with HTTP status 404 and shows the heading `Page not found` and the text `The page you asked for does not exist.`"
-        }
-      ],
-      "priority": "high",
+      "title": "Clicking a request number on `/admin/requests` opens `/admin/requests/<number>`...",
+      "description": "Clicking a request number on `/admin/requests` opens `/admin/requests/<number>` with the heading \"Request <number>\" and the lines \"Title: <title>\", \"Description: <description>\", \"Preferred date: <date>\", \"Customer: <customer>\" and \"Status: <status>\" (for example \"Title: Fix kitchen tap\", \"Description: The kitchen tap drips all day.\", \"Preferred date: 2027-01-10\", \"Customer: customer1\" and \"Status: Submitted\"), plus \"Assigned worker: <worker>\" while the status is \"Assigned\", \"Accepted\" or \"Booked\", plus \"Booked date: <date>\" and \"Booked time: <time>\" while it is \"Booked\"; the page shows the approve and reject forms only while the status is \"Submitted\", the booking form only while it is \"Accepted\", and no form while it is \"Assigned\", \"Rejected\" or \"Booked\"; opening a request number that does not exist (for example `/admin/requests/REQ-9999`) gives HTTP status 404 with the heading \"Page not found\" and the text \"The page you asked for does not exist.\"",
+      "expectedResult": "Clicking a request number on `/admin/requests` opens `/admin/requests/<number>` with the heading \"Request <number>\" and the lines \"Title: <title>\", \"Description: <description>\", \"Preferred date: <date>\", \"Customer: <customer>\" and \"Status: <status>\" (for example \"Title: Fix kitchen tap\", \"Description: The kitchen tap drips all day.\", \"Preferred date: 2027-01-10\", \"Customer: customer1\" and \"Status: Submitted\"), plus \"Assigned worker: <worker>\" while the status is \"Assigned\", \"Accepted\" or \"Booked\", plus \"Booked date: <date>\" and \"Booked time: <time>\" while it is \"Booked\"; the page shows the approve and reject forms only while the status is \"Submitted\", the booking form only while it is \"Accepted\", and no form while it is \"Assigned\", \"Rejected\" or \"Booked\"; opening a request number that does not exist (for example `/admin/requests/REQ-9999`) gives HTTP status 404 with the heading \"Page not found\" and the text \"The page you asked for does not exist.\"",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-012: Show request details to the admin",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 277,
-          "end": 295
+          "start": 293,
+          "end": 293
         }
       },
-      "role": "admin",
+      "sectionId": "service-desk-requirements#S8",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Show request details to the admin",
+          "description": "The admin opens a request to see its details and to take the action that its current status allows: approve or reject a `Submitted` request, or book an `Accepted` request.",
+          "expectedResult": "When admin1 clicks the link `REQ-0001` on `/admin/requests`, the application opens `/admin/requests/REQ-0001`, which shows the heading `Request REQ-0001` and the lines `Title: Fix kitchen tap`, `Description: The kitchen tap drips all day.`, `Preferred date: 2027-01-10`, `Customer: customer1` and `Status: Submitted`. While the status is `Assigned`, `Accepted` or `Booked`, the page also shows the line `Assigned worker: <worker>`, for example `Assigned worker: worker1`. While the status is `Booked`, the page also shows the lines `Booked date: <date>` and `Booked time: <time>`, for example `Booked date: 2027-01-15` and `Booked time: 10:00`. In general the heading is `Request <number>` and the lines are `Title: <title>`, `Description: <description>`, `Preferred date: <date>`, `Customer: <customer>` and `Status: <status>`. While the status is `Submitted`, the page shows the approve form of SD-013 and the reject form of SD-014; while the status is `Accepted`, it shows the booking form of SD-015; while the status is `Assigned`, `Rejected` or `Booked`, it shows no form.",
+          "negativeCases": [
+            {
+              "condition": "Admin opens a request number that does not exist, for example `/admin/requests/REQ-9999`",
+              "expectedOutcome": "the application answers with HTTP status 404 and shows the heading `Page not found` and the text `The page you asked for does not exist.`"
+            }
+          ],
+          "priority": "high",
+          "role": "admin",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-012: Show request details to the admin",
+            "lineRange": {
+              "start": 277,
+              "end": 295
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-013": {
       "projectId": "service-desk",
       "requirementId": "SD-013",
-      "title": "Approve a request and assign a worker",
-      "description": "For a request with status `Submitted`, the admin approves the request and must choose the worker who will do the job. The drop-down lists every account with role worker, in alphabetical order of username: worker1 and worker2. Approving sets the status to `Assigned` and records the chosen worker as the assigned worker.",
-      "expectedResult": "On `/admin/requests/REQ-0001` with status `Submitted`, the page shows a drop-down labelled `Worker` with the options `Choose a worker`, `worker1` and `worker2`, with `Choose a worker` selected at first, and a button `Approve`. When admin1 selects `worker1` and clicks `Approve`, the application goes to `/admin/requests/REQ-0001` and shows the message `Request REQ-0001 has been approved and assigned to worker1.` and the lines `Status: Assigned` and `Assigned worker: worker1`; the `Approve` and `Reject` buttons are no longer shown. In general the message is `Request <number> has been approved and assigned to <worker>.` The approval creates the notifications of SD-022 and the history event of SD-020.",
-      "negativeCases": [
-        {
-          "condition": "`Approve` clicked while `Choose a worker` is selected",
-          "expectedOutcome": "nothing changes, no notification is created, the page stays at `/admin/requests/REQ-0001`, the message `Choose a worker to assign.` is shown and the line `Status: Submitted` is still shown."
-        }
-      ],
-      "priority": "critical",
+      "title": "On the page of a \"Submitted\" request, the drop-down \"Worker\" offers \"Choose a...",
+      "description": "On the page of a \"Submitted\" request, the drop-down \"Worker\" offers \"Choose a worker\", \"worker1\" and \"worker2\" with \"Choose a worker\" selected at first, next to a button \"Approve\"; selecting \"worker1\" and clicking \"Approve\" stays on `/admin/requests/<number>` and shows \"Request <number> has been approved and assigned to worker1.\" with the lines \"Status: Assigned\" and \"Assigned worker: worker1\", and the \"Approve\" and \"Reject\" buttons are no longer shown; clicking \"Approve\" while \"Choose a worker\" is selected changes nothing, creates no notification, keeps the page at `/admin/requests/<number>`, shows \"Choose a worker to assign.\" and still shows \"Status: Submitted\".",
+      "expectedResult": "On the page of a \"Submitted\" request, the drop-down \"Worker\" offers \"Choose a worker\", \"worker1\" and \"worker2\" with \"Choose a worker\" selected at first, next to a button \"Approve\"; selecting \"worker1\" and clicking \"Approve\" stays on `/admin/requests/<number>` and shows \"Request <number> has been approved and assigned to worker1.\" with the lines \"Status: Assigned\" and \"Assigned worker: worker1\", and the \"Approve\" and \"Reject\" buttons are no longer shown; clicking \"Approve\" while \"Choose a worker\" is selected changes nothing, creates no notification, keeps the page at `/admin/requests/<number>`, shows \"Choose a worker to assign.\" and still shows \"Status: Submitted\".",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-013: Approve a request and assign a worker",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 296,
-          "end": 314
+          "start": 294,
+          "end": 294
         }
       },
-      "role": "admin",
+      "sectionId": "service-desk-requirements#S8",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Approve a request and assign a worker",
+          "description": "For a request with status `Submitted`, the admin approves the request and must choose the worker who will do the job. The drop-down lists every account with role worker, in alphabetical order of username: worker1 and worker2. Approving sets the status to `Assigned` and records the chosen worker as the assigned worker.",
+          "expectedResult": "On `/admin/requests/REQ-0001` with status `Submitted`, the page shows a drop-down labelled `Worker` with the options `Choose a worker`, `worker1` and `worker2`, with `Choose a worker` selected at first, and a button `Approve`. When admin1 selects `worker1` and clicks `Approve`, the application goes to `/admin/requests/REQ-0001` and shows the message `Request REQ-0001 has been approved and assigned to worker1.` and the lines `Status: Assigned` and `Assigned worker: worker1`; the `Approve` and `Reject` buttons are no longer shown. In general the message is `Request <number> has been approved and assigned to <worker>.` The approval creates the notifications of SD-022 and the history event of SD-020.",
+          "negativeCases": [
+            {
+              "condition": "`Approve` clicked while `Choose a worker` is selected",
+              "expectedOutcome": "nothing changes, no notification is created, the page stays at `/admin/requests/REQ-0001`, the message `Choose a worker to assign.` is shown and the line `Status: Submitted` is still shown."
+            }
+          ],
+          "priority": "critical",
+          "role": "admin",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-013: Approve a request and assign a worker",
+            "lineRange": {
+              "start": 296,
+              "end": 314
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-014": {
       "projectId": "service-desk",
       "requirementId": "SD-014",
-      "title": "Reject a request with a reason",
-      "description": "For a request with status `Submitted`, the admin rejects the request and must give a reason. Rejecting sets the status to `Rejected`, which is final. The reason is sent to the customer in the notification of SD-023 and recorded in the history of SD-020.",
-      "expectedResult": "On `/admin/requests/REQ-0001` with status `Submitted`, the page shows a multi-line text field labelled `Reason` and a button `Reject`. When admin1 types `We do not cover your area.` into `Reason` and clicks `Reject`, the application goes to `/admin/requests/REQ-0001` and shows the message `Request REQ-0001 has been rejected.` and the line `Status: Rejected`; the `Approve` and `Reject` buttons are no longer shown. In general the message is `Request <number> has been rejected.`",
-      "negativeCases": [
-        {
-          "condition": "Empty reason",
-          "expectedOutcome": "nothing changes, no notification is created, the page stays at `/admin/requests/REQ-0001`, the message `Enter a reason for rejecting the request.` is shown and the line `Status: Submitted` is still shown."
-        },
-        {
-          "condition": "Reason made only of spaces",
-          "expectedOutcome": "nothing changes, no notification is created, the page stays at `/admin/requests/REQ-0001`, the message `Enter a reason for rejecting the request.` is shown and the line `Status: Submitted` is still shown."
-        }
-      ],
-      "priority": "critical",
+      "title": "On the page of a \"Submitted\" request, a multi-line field \"Reason\" and a button...",
+      "description": "On the page of a \"Submitted\" request, a multi-line field \"Reason\" and a button \"Reject\" are shown; typing \"We do not cover your area.\" into \"Reason\" and clicking \"Reject\" stays on `/admin/requests/<number>` and shows \"Request <number> has been rejected.\" with the line \"Status: Rejected\", and the \"Approve\" and \"Reject\" buttons are no longer shown; clicking \"Reject\" with the reason empty or made only of spaces changes nothing, creates no notification, keeps the page at `/admin/requests/<number>`, shows \"Enter a reason for rejecting the request.\" and still shows \"Status: Submitted\".",
+      "expectedResult": "On the page of a \"Submitted\" request, a multi-line field \"Reason\" and a button \"Reject\" are shown; typing \"We do not cover your area.\" into \"Reason\" and clicking \"Reject\" stays on `/admin/requests/<number>` and shows \"Request <number> has been rejected.\" with the line \"Status: Rejected\", and the \"Approve\" and \"Reject\" buttons are no longer shown; clicking \"Reject\" with the reason empty or made only of spaces changes nothing, creates no notification, keeps the page at `/admin/requests/<number>`, shows \"Enter a reason for rejecting the request.\" and still shows \"Status: Submitted\".",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-014: Reject a request with a reason",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 315,
-          "end": 334
+          "start": 295,
+          "end": 295
         }
       },
-      "role": "admin",
+      "sectionId": "service-desk-requirements#S8",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Reject a request with a reason",
+          "description": "For a request with status `Submitted`, the admin rejects the request and must give a reason. Rejecting sets the status to `Rejected`, which is final. The reason is sent to the customer in the notification of SD-023 and recorded in the history of SD-020.",
+          "expectedResult": "On `/admin/requests/REQ-0001` with status `Submitted`, the page shows a multi-line text field labelled `Reason` and a button `Reject`. When admin1 types `We do not cover your area.` into `Reason` and clicks `Reject`, the application goes to `/admin/requests/REQ-0001` and shows the message `Request REQ-0001 has been rejected.` and the line `Status: Rejected`; the `Approve` and `Reject` buttons are no longer shown. In general the message is `Request <number> has been rejected.`",
+          "negativeCases": [
+            {
+              "condition": "Empty reason",
+              "expectedOutcome": "nothing changes, no notification is created, the page stays at `/admin/requests/REQ-0001`, the message `Enter a reason for rejecting the request.` is shown and the line `Status: Submitted` is still shown."
+            },
+            {
+              "condition": "Reason made only of spaces",
+              "expectedOutcome": "nothing changes, no notification is created, the page stays at `/admin/requests/REQ-0001`, the message `Enter a reason for rejecting the request.` is shown and the line `Status: Submitted` is still shown."
+            }
+          ],
+          "priority": "critical",
+          "role": "admin",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-014: Reject a request with a reason",
+            "lineRange": {
+              "start": 315,
+              "end": 334
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-015": {
       "projectId": "service-desk",
       "requirementId": "SD-015",
-      "title": "Book the visit date and time",
-      "description": "After the assigned worker has accepted the job (status `Accepted`), the admin books the visit by entering a date in the format YYYY-MM-DD and a time in the format HH:MM; both are required. Booking sets the status to `Booked`, which is final, and stores the booked date and time.",
-      "expectedResult": "On `/admin/requests/REQ-0001` with status `Accepted`, the page shows a text field labelled `Booking date`, a text field labelled `Booking time` and a button `Book`. When admin1 types `2027-01-15` into `Booking date` and `10:00` into `Booking time` and clicks `Book`, the application goes to `/admin/requests/REQ-0001` and shows the message `Request REQ-0001 has been booked for 2027-01-15 at 10:00.` and the lines `Status: Booked`, `Booked date: 2027-01-15` and `Booked time: 10:00`; the `Book` button is no longer shown. In general the message is `Request <number> has been booked for <date> at <time>.` The booking creates the notification of SD-025 and the history event of SD-020.",
-      "negativeCases": [
-        {
-          "condition": "Empty booking date",
-          "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking date as YYYY-MM-DD.` is shown and the line `Status: Accepted` is still shown."
-        },
-        {
-          "condition": "Booking date `15/01/2027` in the wrong format",
-          "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking date as YYYY-MM-DD.` is shown and the line `Status: Accepted` is still shown."
-        },
-        {
-          "condition": "Booking date `2027-02-30`, which is not a real calendar date",
-          "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking date as YYYY-MM-DD.` is shown and the line `Status: Accepted` is still shown."
-        },
-        {
-          "condition": "Empty booking time",
-          "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking time as HH:MM.` is shown and the line `Status: Accepted` is still shown."
-        },
-        {
-          "condition": "Booking time `10.00` in the wrong format",
-          "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking time as HH:MM.` is shown and the line `Status: Accepted` is still shown."
-        },
-        {
-          "condition": "Booking time `25:00` with an hour above 23",
-          "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking time as HH:MM.` is shown and the line `Status: Accepted` is still shown."
-        },
-        {
-          "condition": "Both fields empty",
-          "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the messages `Enter the booking date as YYYY-MM-DD.` and `Enter the booking time as HH:MM.` are both shown and the line `Status: Accepted` is still shown."
-        }
-      ],
-      "priority": "critical",
+      "title": "On the page of an \"Accepted\" request, the fields \"Booking date\" and \"Booking...",
+      "description": "On the page of an \"Accepted\" request, the fields \"Booking date\" and \"Booking time\" and a button \"Book\" are shown; typing \"2027-01-15\" and \"10:00\" and clicking \"Book\" stays on `/admin/requests/<number>` and shows \"Request <number> has been booked for 2027-01-15 at 10:00.\" with the lines \"Status: Booked\", \"Booked date: 2027-01-15\" and \"Booked time: 10:00\", and the \"Book\" button is no longer shown; a booking date that is empty, \"15/01/2027\" or \"2027-02-30\" shows \"Enter the booking date as YYYY-MM-DD.\", a booking time that is empty, \"10.00\" or \"25:00\" shows \"Enter the booking time as HH:MM.\", and with both fields empty both messages are shown; in each of these cases nothing is booked, the page stays at `/admin/requests/<number>` and still shows \"Status: Accepted\".",
+      "expectedResult": "On the page of an \"Accepted\" request, the fields \"Booking date\" and \"Booking time\" and a button \"Book\" are shown; typing \"2027-01-15\" and \"10:00\" and clicking \"Book\" stays on `/admin/requests/<number>` and shows \"Request <number> has been booked for 2027-01-15 at 10:00.\" with the lines \"Status: Booked\", \"Booked date: 2027-01-15\" and \"Booked time: 10:00\", and the \"Book\" button is no longer shown; a booking date that is empty, \"15/01/2027\" or \"2027-02-30\" shows \"Enter the booking date as YYYY-MM-DD.\", a booking time that is empty, \"10.00\" or \"25:00\" shows \"Enter the booking time as HH:MM.\", and with both fields empty both messages are shown; in each of these cases nothing is booked, the page stays at `/admin/requests/<number>` and still shows \"Status: Accepted\".",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-015: Book the visit date and time",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 335,
-          "end": 359
+          "start": 296,
+          "end": 296
         }
       },
-      "role": "admin",
+      "sectionId": "service-desk-requirements#S8",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Book the visit date and time",
+          "description": "After the assigned worker has accepted the job (status `Accepted`), the admin books the visit by entering a date in the format YYYY-MM-DD and a time in the format HH:MM; both are required. Booking sets the status to `Booked`, which is final, and stores the booked date and time.",
+          "expectedResult": "On `/admin/requests/REQ-0001` with status `Accepted`, the page shows a text field labelled `Booking date`, a text field labelled `Booking time` and a button `Book`. When admin1 types `2027-01-15` into `Booking date` and `10:00` into `Booking time` and clicks `Book`, the application goes to `/admin/requests/REQ-0001` and shows the message `Request REQ-0001 has been booked for 2027-01-15 at 10:00.` and the lines `Status: Booked`, `Booked date: 2027-01-15` and `Booked time: 10:00`; the `Book` button is no longer shown. In general the message is `Request <number> has been booked for <date> at <time>.` The booking creates the notification of SD-025 and the history event of SD-020.",
+          "negativeCases": [
+            {
+              "condition": "Empty booking date",
+              "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking date as YYYY-MM-DD.` is shown and the line `Status: Accepted` is still shown."
+            },
+            {
+              "condition": "Booking date `15/01/2027` in the wrong format",
+              "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking date as YYYY-MM-DD.` is shown and the line `Status: Accepted` is still shown."
+            },
+            {
+              "condition": "Booking date `2027-02-30`, which is not a real calendar date",
+              "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking date as YYYY-MM-DD.` is shown and the line `Status: Accepted` is still shown."
+            },
+            {
+              "condition": "Empty booking time",
+              "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking time as HH:MM.` is shown and the line `Status: Accepted` is still shown."
+            },
+            {
+              "condition": "Booking time `10.00` in the wrong format",
+              "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking time as HH:MM.` is shown and the line `Status: Accepted` is still shown."
+            },
+            {
+              "condition": "Booking time `25:00` with an hour above 23",
+              "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the message `Enter the booking time as HH:MM.` is shown and the line `Status: Accepted` is still shown."
+            },
+            {
+              "condition": "Both fields empty",
+              "expectedOutcome": "nothing is booked, the page stays at `/admin/requests/REQ-0001`, the messages `Enter the booking date as YYYY-MM-DD.` and `Enter the booking time as HH:MM.` are both shown and the line `Status: Accepted` is still shown."
+            }
+          ],
+          "priority": "critical",
+          "role": "admin",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-015: Book the visit date and time",
+            "lineRange": {
+              "start": 335,
+              "end": 359
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-016": {
       "projectId": "service-desk",
       "requirementId": "SD-016",
-      "title": "List the worker's assigned jobs",
-      "description": "The worker's home page lists the jobs assigned to the signed-in worker: every request whose assigned worker is that worker, in status `Assigned`, `Accepted` or `Booked`. It lists nothing else (see SD-018).",
-      "expectedResult": "The page `/worker/jobs` shows the heading `My jobs`. When the signed-in worker has jobs, a table with the column headers `Number`, `Title` and `Status` shows one row for each of that worker's jobs; the request number in each row is a link to `/worker/jobs/<number>`. When the worker has no jobs, the page shows the message `You have no jobs.` Example: after admin1 assigns REQ-0001 (`Fix kitchen tap`) to worker1, worker1 sees a row with `REQ-0001`, `Fix kitchen tap` and `Assigned`.",
+      "title": "The page `/worker/jobs` shows the heading \"My jobs\" and lists every request...",
+      "description": "The page `/worker/jobs` shows the heading \"My jobs\" and lists every request assigned to the signed-in worker in status \"Assigned\", \"Accepted\" or \"Booked\", and nothing else, in a table with the column headers \"Number\", \"Title\" and \"Status\" (each request number a link to `/worker/jobs/<number>`), or the empty-state message of this screen when the worker has no jobs; for example after admin1 assigns \"Fix kitchen tap\" to worker1, worker1 sees a row with its request number, \"Fix kitchen tap\" and \"Assigned\".",
+      "expectedResult": "The page `/worker/jobs` shows the heading \"My jobs\" and lists every request assigned to the signed-in worker in status \"Assigned\", \"Accepted\" or \"Booked\", and nothing else, in a table with the column headers \"Number\", \"Title\" and \"Status\" (each request number a link to `/worker/jobs/<number>`), or the empty-state message of this screen when the worker has no jobs; for example after admin1 assigns \"Fix kitchen tap\" to worker1, worker1 sees a row with its request number, \"Fix kitchen tap\" and \"Assigned\".",
       "negativeCases": [],
-      "priority": "high",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-016: List the worker's assigned jobs",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 360,
-          "end": 374
+          "start": 314,
+          "end": 314
         }
       },
-      "role": "worker",
+      "sectionId": "service-desk-requirements#S9",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "List the worker's assigned jobs",
+          "description": "The worker's home page lists the jobs assigned to the signed-in worker: every request whose assigned worker is that worker, in status `Assigned`, `Accepted` or `Booked`. It lists nothing else (see SD-018).",
+          "expectedResult": "The page `/worker/jobs` shows the heading `My jobs`. When the signed-in worker has jobs, a table with the column headers `Number`, `Title` and `Status` shows one row for each of that worker's jobs; the request number in each row is a link to `/worker/jobs/<number>`. When the worker has no jobs, the page shows the message `You have no jobs.` Example: after admin1 assigns REQ-0001 (`Fix kitchen tap`) to worker1, worker1 sees a row with `REQ-0001`, `Fix kitchen tap` and `Assigned`.",
+          "negativeCases": [],
+          "priority": "high",
+          "role": "worker",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-016: List the worker's assigned jobs",
+            "lineRange": {
+              "start": 360,
+              "end": 374
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-017": {
       "projectId": "service-desk",
       "requirementId": "SD-017",
-      "title": "Accept an assigned job",
-      "description": "The assigned worker opens a job with status `Assigned` and accepts it. Accepting sets the status to `Accepted`. The worker's job page shows the job's details and, once the job is booked, the booked date and time.",
-      "expectedResult": "When worker1 clicks the link `REQ-0001` on `/worker/jobs`, the application opens `/worker/jobs/REQ-0001`, which shows the heading `Job REQ-0001`, the lines `Title: Fix kitchen tap`, `Description: The kitchen tap drips all day.`, `Preferred date: 2027-01-10` and `Status: Assigned`, and a button `Accept job`. When worker1 clicks `Accept job`, the application goes to `/worker/jobs/REQ-0001` and shows the message `You have accepted job REQ-0001.` and the line `Status: Accepted`; the `Accept job` button is no longer shown. While the status is `Booked`, the page also shows the lines `Booked date: <date>` and `Booked time: <time>`, for example `Booked date: 2027-01-15` and `Booked time: 10:00`. In general the heading is `Job <number>` and the message is `You have accepted job <number>.` Accepting creates the notification of SD-024 and the history event of SD-020.",
+      "title": "Clicking a request number on `/worker/jobs` opens `/worker/jobs/<number>` with...",
+      "description": "Clicking a request number on `/worker/jobs` opens `/worker/jobs/<number>` with the heading \"Job <number>\", the lines \"Title: <title>\", \"Description: <description>\", \"Preferred date: <date>\" and \"Status: Assigned\" (for example \"Title: Fix kitchen tap\", \"Description: The kitchen tap drips all day.\" and \"Preferred date: 2027-01-10\") and a button \"Accept job\"; clicking \"Accept job\" stays on `/worker/jobs/<number>` and shows \"You have accepted job <number>.\" with the line \"Status: Accepted\", and the \"Accept job\" button is no longer shown; while the status is \"Booked\" the page also shows \"Booked date: <date>\" and \"Booked time: <time>\" (for example \"Booked date: 2027-01-15\" and \"Booked time: 10:00\").",
+      "expectedResult": "Clicking a request number on `/worker/jobs` opens `/worker/jobs/<number>` with the heading \"Job <number>\", the lines \"Title: <title>\", \"Description: <description>\", \"Preferred date: <date>\" and \"Status: Assigned\" (for example \"Title: Fix kitchen tap\", \"Description: The kitchen tap drips all day.\" and \"Preferred date: 2027-01-10\") and a button \"Accept job\"; clicking \"Accept job\" stays on `/worker/jobs/<number>` and shows \"You have accepted job <number>.\" with the line \"Status: Accepted\", and the \"Accept job\" button is no longer shown; while the status is \"Booked\" the page also shows \"Booked date: <date>\" and \"Booked time: <time>\" (for example \"Booked date: 2027-01-15\" and \"Booked time: 10:00\").",
       "negativeCases": [],
-      "priority": "critical",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-017: Accept an assigned job",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 375,
-          "end": 389
+          "start": 331,
+          "end": 331
         }
       },
-      "role": "worker",
+      "sectionId": "service-desk-requirements#S10",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Accept an assigned job",
+          "description": "The assigned worker opens a job with status `Assigned` and accepts it. Accepting sets the status to `Accepted`. The worker's job page shows the job's details and, once the job is booked, the booked date and time.",
+          "expectedResult": "When worker1 clicks the link `REQ-0001` on `/worker/jobs`, the application opens `/worker/jobs/REQ-0001`, which shows the heading `Job REQ-0001`, the lines `Title: Fix kitchen tap`, `Description: The kitchen tap drips all day.`, `Preferred date: 2027-01-10` and `Status: Assigned`, and a button `Accept job`. When worker1 clicks `Accept job`, the application goes to `/worker/jobs/REQ-0001` and shows the message `You have accepted job REQ-0001.` and the line `Status: Accepted`; the `Accept job` button is no longer shown. While the status is `Booked`, the page also shows the lines `Booked date: <date>` and `Booked time: <time>`, for example `Booked date: 2027-01-15` and `Booked time: 10:00`. In general the heading is `Job <number>` and the message is `You have accepted job <number>.` Accepting creates the notification of SD-024 and the history event of SD-020.",
+          "negativeCases": [],
+          "priority": "critical",
+          "role": "worker",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-017: Accept an assigned job",
+            "lineRange": {
+              "start": 375,
+              "end": 389
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-018": {
       "projectId": "service-desk",
       "requirementId": "SD-018",
-      "title": "Keep other requests hidden from a worker",
-      "description": "A worker sees only the requests assigned to them. A worker never sees a request that is not assigned (status `Submitted`), a request that was rejected (status `Rejected`), or a request assigned to the other worker: such requests are not listed in `My jobs`, cannot be opened by typing the job's address, cannot be accepted, and create no notification for that worker.",
-      "expectedResult": "When admin1 has assigned REQ-0001 to worker2 and worker1 has no jobs, worker1's page `/worker/jobs` shows the message `You have no jobs.`, and when worker1 opens `/worker/jobs/REQ-0001`, the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`",
-      "negativeCases": [
-        {
-          "condition": "Worker opens the job page of a request with status `Submitted`",
-          "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
-        },
-        {
-          "condition": "Worker opens the job page of a request with status `Rejected`",
-          "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
-        },
-        {
-          "condition": "Worker opens the job page of a request assigned to the other worker",
-          "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
-        },
-        {
-          "condition": "Worker opens the job page of a request number that does not exist, for example `/worker/jobs/REQ-9999`",
-          "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
-        },
-        {
-          "condition": "Worker posts the accept form for a job assigned to the other worker",
-          "expectedOutcome": "nothing changes, no notification is created, and the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
-        }
-      ],
-      "priority": "critical",
+      "title": "When admin1 has assigned a request to worker2, worker1's `/worker/jobs` does not...",
+      "description": "When admin1 has assigned a request to worker2, worker1's `/worker/jobs` does not list that request, and worker1 opening `/worker/jobs/<number>` for it gets HTTP status 403 with the heading \"Access denied\" and the text \"You do not have permission to open this page.\"; a worker who opens the job page of a request with status \"Submitted\", of a request with status \"Rejected\", of a request assigned to the other worker, or of a request number that does not exist (for example `/worker/jobs/REQ-9999`) gets the same HTTP status 403 \"Access denied\" page; a worker who posts the accept form for a job assigned to the other worker changes nothing, creates no notification and gets HTTP status 403 with the heading \"Access denied\" and the text \"You do not have permission to open this page.\"",
+      "expectedResult": "When admin1 has assigned a request to worker2, worker1's `/worker/jobs` does not list that request, and worker1 opening `/worker/jobs/<number>` for it gets HTTP status 403 with the heading \"Access denied\" and the text \"You do not have permission to open this page.\"; a worker who opens the job page of a request with status \"Submitted\", of a request with status \"Rejected\", of a request assigned to the other worker, or of a request number that does not exist (for example `/worker/jobs/REQ-9999`) gets the same HTTP status 403 \"Access denied\" page; a worker who posts the accept form for a job assigned to the other worker changes nothing, creates no notification and gets HTTP status 403 with the heading \"Access denied\" and the text \"You do not have permission to open this page.\"",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-018: Keep other requests hidden from a worker",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 390,
-          "end": 412
+          "start": 332,
+          "end": 332
         }
       },
-      "role": "worker",
+      "sectionId": "service-desk-requirements#S10",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Keep other requests hidden from a worker",
+          "description": "A worker sees only the requests assigned to them. A worker never sees a request that is not assigned (status `Submitted`), a request that was rejected (status `Rejected`), or a request assigned to the other worker: such requests are not listed in `My jobs`, cannot be opened by typing the job's address, cannot be accepted, and create no notification for that worker.",
+          "expectedResult": "When admin1 has assigned REQ-0001 to worker2 and worker1 has no jobs, worker1's page `/worker/jobs` shows the message `You have no jobs.`, and when worker1 opens `/worker/jobs/REQ-0001`, the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`",
+          "negativeCases": [
+            {
+              "condition": "Worker opens the job page of a request with status `Submitted`",
+              "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
+            },
+            {
+              "condition": "Worker opens the job page of a request with status `Rejected`",
+              "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
+            },
+            {
+              "condition": "Worker opens the job page of a request assigned to the other worker",
+              "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
+            },
+            {
+              "condition": "Worker opens the job page of a request number that does not exist, for example `/worker/jobs/REQ-9999`",
+              "expectedOutcome": "the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
+            },
+            {
+              "condition": "Worker posts the accept form for a job assigned to the other worker",
+              "expectedOutcome": "nothing changes, no notification is created, and the application answers with HTTP status 403 and shows the heading `Access denied` and the text `You do not have permission to open this page.`"
+            }
+          ],
+          "priority": "critical",
+          "role": "worker",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-018: Keep other requests hidden from a worker",
+            "lineRange": {
+              "start": 390,
+              "end": 412
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-019": {
       "projectId": "service-desk",
       "requirementId": "SD-019",
-      "title": "List all requests for the auditor",
-      "description": "The auditor's home page is a read-only list of every request of every customer, in every status. The auditor cannot change anything: auditor pages have no forms and no buttons other than `Sign out` in the header.",
-      "expectedResult": "The page `/auditor/requests` shows the heading `Request audit`. When requests exist, a table with the column headers `Number`, `Title`, `Customer` and `Status` shows one row for each request; the request number in each row is a link to `/auditor/requests/<number>`. When no requests exist, the page shows the message `There are no requests.` Example: after customer1 submits `Fix kitchen tap` as REQ-0001, auditor1 sees a row with `REQ-0001`, `Fix kitchen tap`, `customer1` and `Submitted`. The page shows no `Approve`, `Reject`, `Book` or `Accept job` button.",
+      "title": "The page `/auditor/requests` shows the heading \"Request audit\" and lists every...",
+      "description": "The page `/auditor/requests` shows the heading \"Request audit\" and lists every request of every customer, in every status, in a table with the column headers \"Number\", \"Title\", \"Customer\" and \"Status\" (each request number a link to `/auditor/requests/<number>`), or the empty-state message of this screen when no request exists, and shows no \"Approve\", \"Reject\", \"Book\" or \"Accept job\" button and no form; for example after customer1 submits \"Fix kitchen tap\", auditor1 sees a row with its request number, \"Fix kitchen tap\", \"customer1\" and \"Submitted\".",
+      "expectedResult": "The page `/auditor/requests` shows the heading \"Request audit\" and lists every request of every customer, in every status, in a table with the column headers \"Number\", \"Title\", \"Customer\" and \"Status\" (each request number a link to `/auditor/requests/<number>`), or the empty-state message of this screen when no request exists, and shows no \"Approve\", \"Reject\", \"Book\" or \"Accept job\" button and no form; for example after customer1 submits \"Fix kitchen tap\", auditor1 sees a row with its request number, \"Fix kitchen tap\", \"customer1\" and \"Submitted\".",
       "negativeCases": [],
-      "priority": "high",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-019: List all requests for the auditor",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 413,
-          "end": 427
+          "start": 350,
+          "end": 350
         }
       },
-      "role": "auditor",
+      "sectionId": "service-desk-requirements#S11",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "List all requests for the auditor",
+          "description": "The auditor's home page is a read-only list of every request of every customer, in every status. The auditor cannot change anything: auditor pages have no forms and no buttons other than `Sign out` in the header.",
+          "expectedResult": "The page `/auditor/requests` shows the heading `Request audit`. When requests exist, a table with the column headers `Number`, `Title`, `Customer` and `Status` shows one row for each request; the request number in each row is a link to `/auditor/requests/<number>`. When no requests exist, the page shows the message `There are no requests.` Example: after customer1 submits `Fix kitchen tap` as REQ-0001, auditor1 sees a row with `REQ-0001`, `Fix kitchen tap`, `customer1` and `Submitted`. The page shows no `Approve`, `Reject`, `Book` or `Accept job` button.",
+          "negativeCases": [],
+          "priority": "high",
+          "role": "auditor",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-019: List all requests for the auditor",
+            "lineRange": {
+              "start": 413,
+              "end": 427
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-020": {
       "projectId": "service-desk",
       "requirementId": "SD-020",
-      "title": "Show the request history to the auditor",
-      "description": "For each request, the auditor sees its details and the history of events: who did what, in the order it happened. Exactly one event is recorded for each successful action: submitting, approving with assignment, rejecting with reason, accepting and booking. Failed attempts (a form shown again with an error message, the message of SD-007, an `Access denied` page) record no event. The page is read-only.",
-      "expectedResult": "When auditor1 clicks the link `REQ-0001` on `/auditor/requests`, the application opens `/auditor/requests/REQ-0001`, which shows the heading `Audit of REQ-0001`, the same detail lines as the admin's request page of SD-012 (for example `Customer: customer1` and `Status: Submitted`), then the heading `History` followed by a numbered list of the request's events, oldest first. The event texts are:\n\n- after submitting: `<customer> submitted the request.`, for example `customer1 submitted the request.`\n- after approving: `<admin> approved the request and assigned it to <worker>.`, for example `admin1 approved the request and assigned it to worker1.`\n- after rejecting: `<admin> rejected the request. Reason: <reason>`, for example `admin1 rejected the request. Reason: We do not cover your area.`\n- after accepting: `<worker> accepted the job.`, for example `worker1 accepted the job.`\n- after booking: `<admin> booked the visit for <date> at <time>.`, for example `admin1 booked the visit for 2027-01-15 at 10:00.`\n\nExample: for a booked request REQ-0001, the history lists, in this order, `customer1 submitted the request.`, `admin1 approved the request and assigned it to worker1.`, `worker1 accepted the job.` and `admin1 booked the visit for 2027-01-15 at 10:00.` In general the heading is `Audit of <number>`. The page shows no `Approve`, `Reject`, `Book` or `Accept job` button.",
-      "negativeCases": [
-        {
-          "condition": "Auditor opens a request number that does not exist, for example `/auditor/requests/REQ-9999`",
-          "expectedOutcome": "the application answers with HTTP status 404 and shows the heading `Page not found` and the text `The page you asked for does not exist.`"
-        }
-      ],
-      "priority": "high",
+      "title": "Clicking a request number on `/auditor/requests` opens...",
+      "description": "Clicking a request number on `/auditor/requests` opens `/auditor/requests/<number>` with the heading \"Audit of <number>\", the same detail lines as the admin request page, then the heading \"History\" and a numbered list with exactly one event per successful action, oldest first, using the event texts of this screen (for a booked request of customer1 assigned to worker1: \"customer1 submitted the request.\", \"admin1 approved the request and assigned it to worker1.\", \"worker1 accepted the job.\" and \"admin1 booked the visit for 2027-01-15 at 10:00.\", in this order), and no \"Approve\", \"Reject\", \"Book\" or \"Accept job\" button; failed attempts add no event; opening a request number that does not exist (for example `/auditor/requests/REQ-9999`) gives HTTP status 404 with the heading \"Page not found\" and the text \"The page you asked for does not exist.\"",
+      "expectedResult": "Clicking a request number on `/auditor/requests` opens `/auditor/requests/<number>` with the heading \"Audit of <number>\", the same detail lines as the admin request page, then the heading \"History\" and a numbered list with exactly one event per successful action, oldest first, using the event texts of this screen (for a booked request of customer1 assigned to worker1: \"customer1 submitted the request.\", \"admin1 approved the request and assigned it to worker1.\", \"worker1 accepted the job.\" and \"admin1 booked the visit for 2027-01-15 at 10:00.\", in this order), and no \"Approve\", \"Reject\", \"Book\" or \"Accept job\" button; failed attempts add no event; opening a request number that does not exist (for example `/auditor/requests/REQ-9999`) gives HTTP status 404 with the heading \"Page not found\" and the text \"The page you asked for does not exist.\"",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-020: Show the request history to the auditor",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 428,
-          "end": 454
+          "start": 375,
+          "end": 375
         }
       },
-      "role": "auditor",
+      "sectionId": "service-desk-requirements#S12",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Show the request history to the auditor",
+          "description": "For each request, the auditor sees its details and the history of events: who did what, in the order it happened. Exactly one event is recorded for each successful action: submitting, approving with assignment, rejecting with reason, accepting and booking. Failed attempts (a form shown again with an error message, the message of SD-007, an `Access denied` page) record no event. The page is read-only.",
+          "expectedResult": "When auditor1 clicks the link `REQ-0001` on `/auditor/requests`, the application opens `/auditor/requests/REQ-0001`, which shows the heading `Audit of REQ-0001`, the same detail lines as the admin's request page of SD-012 (for example `Customer: customer1` and `Status: Submitted`), then the heading `History` followed by a numbered list of the request's events, oldest first. The event texts are:\n\n- after submitting: `<customer> submitted the request.`, for example `customer1 submitted the request.`\n- after approving: `<admin> approved the request and assigned it to <worker>.`, for example `admin1 approved the request and assigned it to worker1.`\n- after rejecting: `<admin> rejected the request. Reason: <reason>`, for example `admin1 rejected the request. Reason: We do not cover your area.`\n- after accepting: `<worker> accepted the job.`, for example `worker1 accepted the job.`\n- after booking: `<admin> booked the visit for <date> at <time>.`, for example `admin1 booked the visit for 2027-01-15 at 10:00.`\n\nExample: for a booked request REQ-0001, the history lists, in this order, `customer1 submitted the request.`, `admin1 approved the request and assigned it to worker1.`, `worker1 accepted the job.` and `admin1 booked the visit for 2027-01-15 at 10:00.` In general the heading is `Audit of <number>`. The page shows no `Approve`, `Reject`, `Book` or `Accept job` button.",
+          "negativeCases": [
+            {
+              "condition": "Auditor opens a request number that does not exist, for example `/auditor/requests/REQ-9999`",
+              "expectedOutcome": "the application answers with HTTP status 404 and shows the heading `Page not found` and the text `The page you asked for does not exist.`"
+            }
+          ],
+          "priority": "high",
+          "role": "auditor",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-020: Show the request history to the auditor",
+            "lineRange": {
+              "start": 428,
+              "end": 454
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-021": {
       "projectId": "service-desk",
       "requirementId": "SD-021",
-      "title": "Show notifications and the unread count",
-      "description": "Every account has its own in-app notifications. Notifications are created only by the four actions of SD-022 to SD-025; no other action creates a notification (for example submitting a request, signing in, or any failed attempt). auditor1 never receives a notification. A notification is unread until its owner opens the Notifications page.",
-      "expectedResult": "The page `/notifications` shows the heading `Notifications` and a list of the signed-in user's notifications, newest first; each list item shows exactly the notification's text. When the user has no notifications, the page shows the message `You have no notifications.` Opening `/notifications` marks all of the signed-in user's notifications as read before the page is shown, so the header on that page shows `Notifications (0)`; the count rises again only when a new notification arrives. Example: worker1 with one unread notification sees the link `Notifications (1)` on `/worker/jobs`; after worker1 opens `/notifications`, the header shows `Notifications (0)`.",
-      "negativeCases": [
-        {
-          "condition": "Notifications that belong to another account",
-          "expectedOutcome": "they are never listed on this page and never counted in the header."
-        }
-      ],
-      "priority": "high",
+      "title": "The page `/notifications` shows the heading \"Notifications\" and lists the...",
+      "description": "The page `/notifications` shows the heading \"Notifications\" and lists the signed-in user's notifications, and no other account's, newest first, each item exactly the notification's text, or the empty-state message of this screen when the user has none; opening the page marks all of the user's notifications as read before it is shown, so the header on this page shows \"Notifications (0)\", and the count rises again only when a new notification arrives; notifications are created only by the four actions of SD-022 to SD-025 (never by submitting a request, signing in or a failed attempt), auditor1 never receives one, and another account's notifications are never listed here or counted in the header.",
+      "expectedResult": "The page `/notifications` shows the heading \"Notifications\" and lists the signed-in user's notifications, and no other account's, newest first, each item exactly the notification's text, or the empty-state message of this screen when the user has none; opening the page marks all of the user's notifications as read before it is shown, so the header on this page shows \"Notifications (0)\", and the count rises again only when a new notification arrives; notifications are created only by the four actions of SD-022 to SD-025 (never by submitting a request, signing in or a failed attempt), auditor1 never receives one, and another account's notifications are never listed here or counted in the header.",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-021: Show notifications and the unread count",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 455,
-          "end": 472
+          "start": 404,
+          "end": 404
         }
       },
+      "sectionId": "service-desk-requirements#S13",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Show notifications and the unread count",
+          "description": "Every account has its own in-app notifications. Notifications are created only by the four actions of SD-022 to SD-025; no other action creates a notification (for example submitting a request, signing in, or any failed attempt). auditor1 never receives a notification. A notification is unread until its owner opens the Notifications page.",
+          "expectedResult": "The page `/notifications` shows the heading `Notifications` and a list of the signed-in user's notifications, newest first; each list item shows exactly the notification's text. When the user has no notifications, the page shows the message `You have no notifications.` Opening `/notifications` marks all of the signed-in user's notifications as read before the page is shown, so the header on that page shows `Notifications (0)`; the count rises again only when a new notification arrives. Example: worker1 with one unread notification sees the link `Notifications (1)` on `/worker/jobs`; after worker1 opens `/notifications`, the header shows `Notifications (0)`.",
+          "negativeCases": [
+            {
+              "condition": "Notifications that belong to another account",
+              "expectedOutcome": "they are never listed on this page and never counted in the header."
+            }
+          ],
+          "priority": "high",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-021: Show notifications and the unread count",
+            "lineRange": {
+              "start": 455,
+              "end": 472
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-022": {
       "projectId": "service-desk",
       "requirementId": "SD-022",
-      "title": "Notify the customer and the assigned worker of an approval",
-      "description": "When an admin approves a request and assigns a worker (SD-013), exactly two notifications are created: one for the customer who owns the request and one for the assigned worker. Nobody else receives a notification for this action: not the other worker, not the admin, not the auditor.",
-      "expectedResult": "When admin1 approves REQ-0001 of customer1 and assigns worker1:\n\n- customer1 receives `Your request REQ-0001 has been approved.` In general: `Your request <number> has been approved.`\n- worker1 receives `New job REQ-0001 has been assigned to you.` In general: `New job <number> has been assigned to you.`\n\nThe unread count of customer1 and of worker1 each rises by one; for example worker1, who had no notifications, then sees `Notifications (1)`. worker2, who had no notifications, still sees `Notifications (0)`, and worker2's page `/notifications` shows `You have no notifications.`",
-      "negativeCases": [
-        {
-          "condition": "Approval attempt with `Choose a worker` selected",
-          "expectedOutcome": "no notification is created for anyone."
-        }
-      ],
-      "priority": "high",
+      "title": "When admin1 approves a request of customer1 and assigns worker1, exactly two...",
+      "description": "When admin1 approves a request of customer1 and assigns worker1, exactly two notifications are created: customer1 receives \"Your request <number> has been approved.\" and worker1 receives \"New job <number> has been assigned to you.\" (for example \"New job REQ-0042 has been assigned to you.\"), and the number in \"Notifications (<count>)\" of customer1 and of worker1 each rises by one; nobody else receives a notification for this action (not the other worker, not the other customer, not the admin, not the auditor), so worker2's count does not change and worker2's notifications page does not list \"New job <number> has been assigned to you.\" for that request; an approval attempt with \"Choose a worker\" selected creates no notification for anyone.",
+      "expectedResult": "When admin1 approves a request of customer1 and assigns worker1, exactly two notifications are created: customer1 receives \"Your request <number> has been approved.\" and worker1 receives \"New job <number> has been assigned to you.\" (for example \"New job REQ-0042 has been assigned to you.\"), and the number in \"Notifications (<count>)\" of customer1 and of worker1 each rises by one; nobody else receives a notification for this action (not the other worker, not the other customer, not the admin, not the auditor), so worker2's count does not change and worker2's notifications page does not list \"New job <number> has been assigned to you.\" for that request; an approval attempt with \"Choose a worker\" selected creates no notification for anyone.",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-022: Notify the customer and the assigned worker of an approval",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 473,
-          "end": 495
+          "start": 405,
+          "end": 405
         }
       },
+      "sectionId": "service-desk-requirements#S13",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Notify the customer and the assigned worker of an approval",
+          "description": "When an admin approves a request and assigns a worker (SD-013), exactly two notifications are created: one for the customer who owns the request and one for the assigned worker. Nobody else receives a notification for this action: not the other worker, not the admin, not the auditor.",
+          "expectedResult": "When admin1 approves REQ-0001 of customer1 and assigns worker1:\n\n- customer1 receives `Your request REQ-0001 has been approved.` In general: `Your request <number> has been approved.`\n- worker1 receives `New job REQ-0001 has been assigned to you.` In general: `New job <number> has been assigned to you.`\n\nThe unread count of customer1 and of worker1 each rises by one; for example worker1, who had no notifications, then sees `Notifications (1)`. worker2, who had no notifications, still sees `Notifications (0)`, and worker2's page `/notifications` shows `You have no notifications.`",
+          "negativeCases": [
+            {
+              "condition": "Approval attempt with `Choose a worker` selected",
+              "expectedOutcome": "no notification is created for anyone."
+            }
+          ],
+          "priority": "high",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-022: Notify the customer and the assigned worker of an approval",
+            "lineRange": {
+              "start": 473,
+              "end": 495
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-023": {
       "projectId": "service-desk",
       "requirementId": "SD-023",
-      "title": "Notify the customer of a rejection",
-      "description": "When an admin rejects a request (SD-014), exactly one notification is created, for the customer who owns the request. It includes the request number and the reason exactly as the admin typed it (after leading and trailing spaces are removed). Nobody else receives a notification for this action: no worker, not the admin, not the auditor.",
-      "expectedResult": "When admin1 rejects REQ-0001 of customer1 with the reason `We do not cover your area.`, customer1 receives `Your request REQ-0001 has been rejected. Reason: We do not cover your area.` In general: `Your request <number> has been rejected. Reason: <reason>` customer1's unread count rises by one, for example from `Notifications (0)` to `Notifications (1)`. worker1 and worker2, who had no notifications, still see `Notifications (0)`.",
-      "negativeCases": [
-        {
-          "condition": "Rejection attempt with an empty reason",
-          "expectedOutcome": "no notification is created for anyone."
-        }
-      ],
-      "priority": "high",
+      "title": "When admin1 rejects a request of customer1 with the reason \"We do not cover your...",
+      "description": "When admin1 rejects a request of customer1 with the reason \"We do not cover your area.\", exactly one notification is created: customer1 receives \"Your request <number> has been rejected. Reason: We do not cover your area.\" (the reason exactly as typed, after leading and trailing spaces are removed), and customer1's count in \"Notifications (<count>)\" rises by one; nobody else receives a notification for this action (no worker, not the other customer, not the admin, not the auditor), so the counts of worker1 and worker2 do not change; a rejection attempt with an empty reason creates no notification for anyone.",
+      "expectedResult": "When admin1 rejects a request of customer1 with the reason \"We do not cover your area.\", exactly one notification is created: customer1 receives \"Your request <number> has been rejected. Reason: We do not cover your area.\" (the reason exactly as typed, after leading and trailing spaces are removed), and customer1's count in \"Notifications (<count>)\" rises by one; nobody else receives a notification for this action (no worker, not the other customer, not the admin, not the auditor), so the counts of worker1 and worker2 do not change; a rejection attempt with an empty reason creates no notification for anyone.",
+      "negativeCases": [],
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-023: Notify the customer of a rejection",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 496,
-          "end": 514
+          "start": 406,
+          "end": 406
         }
       },
-      "role": "customer",
+      "sectionId": "service-desk-requirements#S13",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Notify the customer of a rejection",
+          "description": "When an admin rejects a request (SD-014), exactly one notification is created, for the customer who owns the request. It includes the request number and the reason exactly as the admin typed it (after leading and trailing spaces are removed). Nobody else receives a notification for this action: no worker, not the admin, not the auditor.",
+          "expectedResult": "When admin1 rejects REQ-0001 of customer1 with the reason `We do not cover your area.`, customer1 receives `Your request REQ-0001 has been rejected. Reason: We do not cover your area.` In general: `Your request <number> has been rejected. Reason: <reason>` customer1's unread count rises by one, for example from `Notifications (0)` to `Notifications (1)`. worker1 and worker2, who had no notifications, still see `Notifications (0)`.",
+          "negativeCases": [
+            {
+              "condition": "Rejection attempt with an empty reason",
+              "expectedOutcome": "no notification is created for anyone."
+            }
+          ],
+          "priority": "high",
+          "role": "customer",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-023: Notify the customer of a rejection",
+            "lineRange": {
+              "start": 496,
+              "end": 514
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-024": {
       "projectId": "service-desk",
       "requirementId": "SD-024",
-      "title": "Notify the admin when a worker accepts a job",
-      "description": "When the assigned worker accepts a job (SD-017), exactly one notification is created, for the admin who approved the request. It includes the request number and the worker's username. Nobody else receives a notification for this action: not the customer, not the other worker, not the auditor.",
-      "expectedResult": "When worker1 accepts REQ-0001, which admin1 approved, admin1 receives `Job REQ-0001 has been accepted by worker1.` In general: `Job <number> has been accepted by <worker>.` admin1's unread count rises by one, for example from `Notifications (0)` to `Notifications (1)`.",
+      "title": "When worker1 accepts a job that admin1 approved, exactly one notification is...",
+      "description": "When worker1 accepts a job that admin1 approved, exactly one notification is created: admin1 receives \"Job <number> has been accepted by worker1.\" (in general \"Job <number> has been accepted by <worker>.\"), and admin1's count in \"Notifications (<count>)\" rises by one; nobody else receives a notification for this action (not the customer, not the other worker, not the auditor).",
+      "expectedResult": "When worker1 accepts a job that admin1 approved, exactly one notification is created: admin1 receives \"Job <number> has been accepted by worker1.\" (in general \"Job <number> has been accepted by <worker>.\"), and admin1's count in \"Notifications (<count>)\" rises by one; nobody else receives a notification for this action (not the customer, not the other worker, not the auditor).",
       "negativeCases": [],
-      "priority": "high",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-024: Notify the admin when a worker accepts a job",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 515,
-          "end": 529
+          "start": 407,
+          "end": 407
         }
       },
-      "role": "admin",
+      "sectionId": "service-desk-requirements#S13",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Notify the admin when a worker accepts a job",
+          "description": "When the assigned worker accepts a job (SD-017), exactly one notification is created, for the admin who approved the request. It includes the request number and the worker's username. Nobody else receives a notification for this action: not the customer, not the other worker, not the auditor.",
+          "expectedResult": "When worker1 accepts REQ-0001, which admin1 approved, admin1 receives `Job REQ-0001 has been accepted by worker1.` In general: `Job <number> has been accepted by <worker>.` admin1's unread count rises by one, for example from `Notifications (0)` to `Notifications (1)`.",
+          "negativeCases": [],
+          "priority": "high",
+          "role": "admin",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-024: Notify the admin when a worker accepts a job",
+            "lineRange": {
+              "start": 515,
+              "end": 529
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     },
     "SD-025": {
       "projectId": "service-desk",
       "requirementId": "SD-025",
-      "title": "Notify the customer of a booking",
-      "description": "When an admin books the visit (SD-015), exactly one notification is created, for the customer who owns the request. It includes the request number, the booked date and the booked time. Nobody else receives a notification for this action: not the assigned worker, not the other worker, not the admin, not the auditor.",
-      "expectedResult": "When admin1 books REQ-0001 of customer1 for `2027-01-15` at `10:00`, customer1 receives `Your request REQ-0001 has been booked for 2027-01-15 at 10:00.` In general: `Your request <number> has been booked for <date> at <time>.` On customer1's page `/notifications`, this notification is listed above the earlier notification `Your request REQ-0001 has been approved.`",
+      "title": "When admin1 books a request of customer1 for \"2027-01-15\" at \"10:00\", exactly...",
+      "description": "When admin1 books a request of customer1 for \"2027-01-15\" at \"10:00\", exactly one notification is created: customer1 receives \"Your request <number> has been booked for 2027-01-15 at 10:00.\" (in general \"Your request <number> has been booked for <date> at <time>.\"), and on customer1's page `/notifications` it is listed above the earlier notification \"Your request <number> has been approved.\" of the same request; nobody else receives a notification for this action (not the assigned worker, not the other worker, not the other customer, not the admin, not the auditor).",
+      "expectedResult": "When admin1 books a request of customer1 for \"2027-01-15\" at \"10:00\", exactly one notification is created: customer1 receives \"Your request <number> has been booked for 2027-01-15 at 10:00.\" (in general \"Your request <number> has been booked for <date> at <time>.\"), and on customer1's page `/notifications` it is listed above the earlier notification \"Your request <number> has been approved.\" of the same request; nobody else receives a notification for this action (not the assigned worker, not the other worker, not the other customer, not the admin, not the auditor).",
       "negativeCases": [],
-      "priority": "high",
+      "priority": "medium",
       "status": "active",
       "sourceReference": {
         "documentId": "service-desk-requirements",
-        "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
-        "section": "SD-025: Notify the customer of a booking",
+        "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27",
         "lineRange": {
-          "start": 530,
-          "end": 543
+          "start": 408,
+          "end": 408
         }
       },
-      "role": "customer",
+      "sectionId": "service-desk-requirements#S13",
       "createdAt": "2026-12-20T14:31:22.184Z",
-      "updatedAt": "2026-12-20T14:31:22.184Z"
+      "updatedAt": "2026-12-24T07:52:17.192Z",
+      "history": [
+        {
+          "title": "Notify the customer of a booking",
+          "description": "When an admin books the visit (SD-015), exactly one notification is created, for the customer who owns the request. It includes the request number, the booked date and the booked time. Nobody else receives a notification for this action: not the assigned worker, not the other worker, not the admin, not the auditor.",
+          "expectedResult": "When admin1 books REQ-0001 of customer1 for `2027-01-15` at `10:00`, customer1 receives `Your request REQ-0001 has been booked for 2027-01-15 at 10:00.` In general: `Your request <number> has been booked for <date> at <time>.` On customer1's page `/notifications`, this notification is listed above the earlier notification `Your request REQ-0001 has been approved.`",
+          "negativeCases": [],
+          "priority": "high",
+          "role": "customer",
+          "status": "active",
+          "sourceReference": {
+            "documentId": "service-desk-requirements",
+            "contentHash": "8cd79af595049fc6bc5dc6dea4a3cf8bbbffe280255e6f616cdfe06523efc955",
+            "section": "SD-025: Notify the customer of a booking",
+            "lineRange": {
+              "start": 530,
+              "end": 543
+            }
+          },
+          "supersededAt": "2026-12-24T07:52:17.192Z",
+          "reason": "Content changed on import"
+        }
+      ]
     }
   }
 }

@@ -1,0 +1,74 @@
+{
+  "projectId": "service-desk",
+  "name": "Service Desk",
+  "baseUrl": "http://localhost:4320",
+  "environment": "local",
+  "allowedDomains": ["localhost"],
+  "testDirectory": "tests/approved",
+  "artifactDirectory": "artifacts",
+  "documents": [
+    { "documentId": "service-desk-requirements", "sourcePath": "docs/requirements.md", "format": "markdown" }
+  ],
+  "roles": [
+    { "roleId": "customer", "name": "Customer" },
+    { "roleId": "admin", "name": "Admin" },
+    { "roleId": "worker", "name": "Worker" },
+    { "roleId": "auditor", "name": "Auditor" }
+  ],
+  "actors": [
+    {
+      "actorId": "customer1",
+      "name": "Customer 1",
+      "roleId": "customer",
+      "credentials": {
+        "username": "SERVICE_DESK_CUSTOMER_USERNAME",
+        "password": "SERVICE_DESK_CUSTOMER_PASSWORD"
+      }
+    },
+    {
+      "actorId": "customer2",
+      "name": "Customer 2",
+      "roleId": "customer",
+      "credentials": {
+        "username": "SERVICE_DESK_CUSTOMER2_USERNAME",
+        "password": "SERVICE_DESK_CUSTOMER2_PASSWORD"
+      }
+    },
+    {
+      "actorId": "admin1",
+      "name": "Admin 1",
+      "roleId": "admin",
+      "credentials": {
+        "username": "SERVICE_DESK_ADMIN_USERNAME",
+        "password": "SERVICE_DESK_ADMIN_PASSWORD"
+      }
+    },
+    {
+      "actorId": "worker1",
+      "name": "Worker 1",
+      "roleId": "worker",
+      "credentials": {
+        "username": "SERVICE_DESK_WORKER1_USERNAME",
+        "password": "SERVICE_DESK_WORKER1_PASSWORD"
+      }
+    },
+    {
+      "actorId": "worker2",
+      "name": "Worker 2",
+      "roleId": "worker",
+      "credentials": {
+        "username": "SERVICE_DESK_WORKER2_USERNAME",
+        "password": "SERVICE_DESK_WORKER2_PASSWORD"
+      }
+    },
+    {
+      "actorId": "auditor1",
+      "name": "Auditor 1",
+      "roleId": "auditor",
+      "credentials": {
+        "username": "SERVICE_DESK_AUDITOR_USERNAME",
+        "password": "SERVICE_DESK_AUDITOR_PASSWORD"
+      }
+    }
+  ]
+}

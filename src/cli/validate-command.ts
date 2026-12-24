@@ -9,7 +9,7 @@
 
 import { resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
-import { loadRequirementRegistry } from '../requirements/index.js';
+import { loadRequirementRegistry, loadSections } from '../requirements/index.js';
 import { credentialForms } from '../provider-secrets/credential-forms.js';
 import { runPlaywrightTests, checkTargetReachable } from '../test-execution/index.js';
 import { reconcileRunResult } from '../reporting/index.js';
@@ -47,9 +47,11 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
   let planPath: string;
   let set: ScenarioSet;
   let requirements;
+  let sections;
   try {
     ({ path: planPath, set } = loadPlan(config, options.planId));
     requirements = loadRequirementRegistry(getProjectStoragePaths(config.projectWorkspace).requirementsRegistryPath).requirements;
+    sections = loadSections(config.projectWorkspace);
   } catch (err) {
     return refuse('cannot read the plan or the requirement registry', (err as Error).message);
   }
@@ -59,7 +61,7 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
   if (final.length > 0) return refuse(`already decided (approved, rejected and retired scenarios are final): ${final.map((s) => `${s.scenarioId} (${s.status})`).join(', ')}`);
 
   const credentials = roleCredentialEnv(config.actors, options.rootDir ?? PLATFORM_ROOT);
-  const ctx = { config, requirements, credentialValues: new Map<string, string>() };
+  const ctx = { config, requirements, sections, credentialValues: new Map<string, string>() };
   const now = new Date().toISOString();
   const results = new Map<string, ScenarioValidation>();
   const runnable = new Map<string, { file: string; sha256: string }>();

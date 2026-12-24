@@ -8,7 +8,7 @@
 
 import { join, resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
-import { loadRequirementRegistry } from '../requirements/index.js';
+import { loadRequirementRegistry, loadSections } from '../requirements/index.js';
 import { getEnvSecret, parseEnvFile } from '../provider-secrets/index.js';
 import { generateCandidates } from '../planning/generator.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
@@ -36,8 +36,10 @@ export function executeGenerateCommand(options: GenerateCommandOptions): number 
     return refuse(err instanceof ConfigValidationError ? 'invalid project configuration' : 'cannot load project configuration', (err as Error).message);
   }
   let requirements;
+  let sections;
   try {
     requirements = loadRequirementRegistry(getProjectStoragePaths(config.projectWorkspace).requirementsRegistryPath).requirements;
+    sections = loadSections(config.projectWorkspace);
   } catch (err) {
     return refuse('cannot read the requirement registry', (err as Error).message);
   }
@@ -51,7 +53,7 @@ export function executeGenerateCommand(options: GenerateCommandOptions): number 
 
   let result;
   try {
-    result = generateCandidates(options.planId, { config, requirements, credentialValues }, options.replace);
+    result = generateCandidates(options.planId, { config, requirements, sections, credentialValues }, options.replace);
   } catch (err) {
     return refuse('cannot generate candidates', (err as Error).message);
   }

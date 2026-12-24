@@ -3,7 +3,8 @@
  *
  * A thin CLI over the Phase 2 document and requirement services:
  *   import: ingestDocument -> importRequirements (which parses the snapshot and is all-or-nothing);
- *           if the import fails, documents.json is restored (S6)
+ *           if the import fails, documents.json is restored (S6). Of a screen-requirements document, the
+ *           criteria without a problem are imported, and the problems are listed (P10)
  *   list:   reads the requirement registry
  * No parsing, classification or storage logic lives here.
  */
@@ -92,7 +93,11 @@ function importDocument(
   for (const u of plan.updatedRequirements) line('changed', u.incoming.requirementId);
   for (const s of plan.sourceUpdated) line('source updated', s.requirementId);
   for (const r of plan.unchangedRequirements) line('unchanged', r.requirementId);
-  for (const m of plan.missingIds) line('missing from document', m.requirementId);
+  // An ID in a problem line is still in the document, so its registry record is kept, not missing.
+  const problemIds = new Set(plan.warnings.map((w) => w.requirementId));
+  for (const { requirementId: id } of plan.missingIds) {
+    line(result.screens && problemIds.has(id) ? `not imported (see its problem); the registry keeps version ${(stored[id].history?.length ?? 0) + 1}` : 'missing from document', id);
+  }
   // A Role: that no actor can have is reported, not refused (D2d, DEC-051 item 1).
   const imported = [...plan.newRequirements, ...plan.updatedRequirements.map((u) => u.incoming), ...plan.sourceUpdated, ...plan.unchangedRequirements];
   for (const { requirementId } of imported) {
@@ -100,6 +105,12 @@ function importDocument(
     if (role && status !== 'retired' && !roleIds.includes(role)) {
       console.log(`    Warning: ${requirementId} has Role: ${role}, which is not a configured role (configured: ${roleIds.join(', ') || 'none'})`);
     }
+  }
+  if (result.screens) {
+    const { counts, sections } = result.screens;
+    console.log(`    Criteria: ${counts.itemsFound} items found = ${counts.imported} imported + ${counts.criterionProblems} criterion problems; ${counts.idsFound} IDs found`);
+    console.log(`    Sections: ${sections.total} in the document; ${sections.added} added, ${sections.changed} changed, ${sections.retired} retired`);
+    console.log(`    Problems: ${plan.warnings.length}${plan.warnings.length > 0 ? ' (listed above)' : ''}`);
   }
   console.log('');
   return EXIT_SUCCESS;

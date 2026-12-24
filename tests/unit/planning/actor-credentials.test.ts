@@ -49,10 +49,10 @@ let configPath: string;
 let logs: string;
 
 function useProject(project: string): void {
-  const source = join(process.cwd(), 'project-data', project);
+  const source = project === 'service-desk' ? join(process.cwd(), 'tests', 'fixtures', 'service-desk-v1') : join(process.cwd(), 'project-data', project);
   for (const dir of ['requirements', 'tests/approved', 'specs/candidates', 'releases', 'docs']) mkdirSync(join(workspace, dir), { recursive: true });
   copyFileSync(join(source, 'project.config.json'), configPath);
-  copyFileSync(join(source, 'requirements', 'registry.json'), join(workspace, 'requirements', 'registry.json'));
+  copyFileSync(join(source, ...(project === 'service-desk' ? [] : ['requirements']), 'registry.json'), join(workspace, 'requirements', 'registry.json'));
 }
 function writeAiConfig(): void {
   mkdirSync(join(root, 'config'));

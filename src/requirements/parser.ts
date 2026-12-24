@@ -215,7 +215,7 @@ interface FencedCodeBlocksResult {
  * @param content - Raw document content
  * @returns Normalized content
  */
-function normalizeInputContent(content: string): string {
+export function normalizeInputContent(content: string): string {
   let normalized = content;
 
   // Strip UTF-8 BOM (U+FEFF) if present at start

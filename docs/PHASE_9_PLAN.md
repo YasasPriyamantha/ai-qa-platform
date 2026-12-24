@@ -1,6 +1,6 @@
 # Phase 9 Plan: Client features (multi-actor journeys and the client's document format)
 
-**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents enter with P10 and P11), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24).
+**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents entered the repository with P10), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24), P10 (2026-12-24).
 **Follows:** `docs/PHASE_8_PLAN.md` (Phase 8 done, 2026-12-19) and the Phase 9 proposal agreed with the user on 2026-12-20.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Client data:** the client's documents and project never enter this repository, CI, a coding-agent prompt or test evidence (DEC-044). This plan describes their format only in general terms.
@@ -20,7 +20,7 @@ The demo milestone (Demo task 1) showed this by hand: three hand-written multi-a
 The release gate stays a fixed, repeatable test. AI agents explore and plan; they never decide a release (the multi-role assessment of 2026-12-11).
 
 **Phase 9 is done when:**
-1. **Import:** an automated test imports synthetic documents written in the client's format. A local run imports the client's real documents with every criterion accounted for: the criteria imported plus the problems reported equal the criterion IDs found in the text. Only the counts are recorded; no content is committed. Each journey's actors are checked against the project's actors, and criterion IDs stay the same when criteria are edited or reordered.
+1. **Import:** an automated test imports synthetic documents written in the client's format. A local run imports the client's real documents with every criterion accounted for: the criteria imported plus the criterion problems reported equal the criterion items found (in criteria lists, and ID'd list items outside them). Only the counts are recorded; no content is committed. Each journey's actors are checked against the project's actors, and criterion IDs stay the same when criteria are edited or reordered.
 2. **Any number of roles and actors:** a project can configure any number of roles and actors. Each actor has one role and its own account, so two actors can share a role (worker1 and worker2 share "worker"). A test with more than three roles proves it.
 3. **Multi-actor journeys from the AI:** a journey with at least three separately signed-in actors, where the work passes between them and comes back to an actor who already acted (keeping that actor's browser), is planned by the AI from the journey document and the actors' agents' exploration, then generated, validated 3 of 3 times and approved. Its rejection path is approved too. Each actor has its own browser context; a value one actor sees is saved and used to find the same record later; each run marks the data it creates with a unique marker.
 4. **What each actor sees:** notifications and status are checked separately, in each actor's own screens, with at least one access-denied check per role.
@@ -276,6 +276,7 @@ Each of these gets full criteria and a prompt when we reach it.
   - A journeys document kind: journeys with actors, preconditions, numbered steps (actor, action, expected result, cited IDs) and alternative paths.
   - Actor names are checked against actors and aliases, and cited IDs against the registry; problems are reported.
   - Journey versions in release records are optional, and `release create` lists changed journeys (a cut candidate). Tested on P3's documents.
+  - Release comparison of screen sections (DEC-051 item 4, moved from P10). It is not covered by the cut of journey versions (cut list item 3), so P19 must account for it.
 - **P12 Local import of the client's documents (you).**
   - I give you a ready-made private config to fill in. In a private project folder outside the repository (allowed since T11), import both documents.
   - Record the counts only: criteria imported, problems reported, IDs found, journeys. Exit criterion 1.
@@ -324,7 +325,7 @@ Each of these gets full criteria and a prompt when we reach it.
 | D23 | No hidden, disabled, field value or count checks | P6 |
 | D14b | Exploration limits per command | P14 |
 | D13a | Requirement documents must use English headings | P0: accepted (the client's documents are in English) |
-| D13b | Unicode, locale and time zone | P0: the comparison of typographic characters decided (P10 if it needs code); another language and time zones go to Phase 10 |
+| D13b | Unicode, locale and time zone | P0: the comparison of typographic characters decided; done in P6 (generated checks) and P10 (import and quotes). Another language and time zones go to Phase 10 |
 | D10 | Pop-ups and "Are you sure?" dialogs | P0: assumed not needed (the client's documents describe confirmations on the page itself); checked in P18 if it runs |
 | D11, D22 | File upload; hover and similar | P0: Phase 10 |
 | D1b, D18b, D20 | HTTP Basic sign-in; HTTPS on another port; app under a sub-path | P0: accepted (the client's documents need none of them) |

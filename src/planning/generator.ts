@@ -24,10 +24,10 @@ import { PLATFORM_ROOT } from '../platform-root.js';
 import { validateBaseUrl } from '../projects/loader.js';
 import { PROJECT_DIRECTORIES, type ResolvedPhase2Config } from '../projects/index.js';
 import { signInPagesOf } from '../projects/sign-in-pages.js';
-import type { RequirementWithHistory } from '../requirements/index.js';
+import type { RequirementWithHistory, SectionRecords } from '../requirements/index.js';
 import { candidateFileOf, loadPlan, savePlan } from './plan-store.js';
 import type { ScenarioSet, TestScenario } from './scenario.js';
-import { actorReasons, normalise, PLACEHOLDER, requirementTexts, roleReasons, templatePattern, textPattern, valueParts, type RequirementLookup } from './scenario-rules.js';
+import { actorReasons, normalise, PLACEHOLDER, requirementTextCheck, roleReasons, templatePattern, textPattern, valueParts, type RequirementLookup } from './scenario-rules.js';
 
 /** Maximum candidate files written per run. */
 const MAX_FILES = 20;
@@ -218,6 +218,8 @@ export interface GenerateContext {
   readonly config: ResolvedPhase2Config;
   /** Registry requirements by ID; literal values must appear in their text. */
   readonly requirements: Readonly<Record<string, RequirementWithHistory>>;
+  /** Screen sections by ID (loadSections), whose text also counts for the criteria linked to them. */
+  readonly sections?: SectionRecords;
   /** Secret credential values from the root .env, without public ones (DEC-051); never allowed in a candidate file. */
   readonly credentialValues: ReadonlyMap<string, string>;
 }
@@ -229,11 +231,11 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
   const quotes = s.expectedResults.map((e) => normalise(e.quote));
   const covered = new Set<number>();
   const lookup: RequirementLookup = (id) => ctx.requirements[id];
-  const requirementText = requirementTexts(s.requirementIds, lookup);
+  const inRequirementText = requirementTextCheck(s.requirementIds, lookup, ctx.sections);
   let usesCredential = false;
   // The rules of a scenario with actors, its text and quote checks included, are all in actorReasons().
   const multiActor = s.actors != null;
-  const ruleReasons = [...(multiActor ? roleReasons(s, lookup, actors) : []), ...actorReasons(s, lookup, actors)];
+  const ruleReasons = [...(multiActor ? roleReasons(s, lookup, actors) : []), ...actorReasons(s, lookup, actors, ctx.sections)];
   if (ruleReasons.length > 0) return { reasons: ruleReasons };
 
   /** A typed value of a scenario with actors: its literal parts, saved values and run marker, joined when the test runs. */
@@ -261,7 +263,7 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     }
     if (multiActor) return joined(value);
     if (value.includes('{{credential:')) reasons.push(`step ${n}: credential placeholder mixed with other text`);
-    else if (!requirementText.some((t) => t.includes(normalise(value)))) reasons.push(`step ${n}: value "${value}" is not in the text of ${s.requirementIds.join(', ')}`);
+    else if (!inRequirementText(value)) reasons.push(`step ${n}: value "${value}" is not in the text of ${s.requirementIds.join(', ')}`);
     return str(value);
   };
   /** An assertion must come from an expected-result quote (§1, carry-over c). */

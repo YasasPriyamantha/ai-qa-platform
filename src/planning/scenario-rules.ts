@@ -8,7 +8,9 @@
  */
 
 import type { ActorProfile } from '../projects/index.js';
-import type { RequirementWithHistory } from '../requirements/index.js';
+import type { RequirementWithHistory, SectionRecords } from '../requirements/index.js';
+import { foldTypography } from '../requirements/screen-parser.js';
+import { documentSectionId } from '../requirements/sections.js';
 import type { PlannedScenario, TestScenario } from './scenario.js';
 
 /** Whitespace collapsed and Markdown inline-code backticks removed (§1, carry-over a). */
@@ -43,11 +45,21 @@ export function templatePattern(template: string): { name: string; pattern: stri
 
 export type RequirementLookup = (id: string) => RequirementWithHistory | undefined;
 
-/** The normalised texts that typed values and save templates must come from. */
-export const requirementTexts = (ids: readonly string[], lookup: RequirementLookup) => ids.flatMap((id) => {
-  const r = lookup(id);
-  return r ? [r.title, r.description, r.expectedResult ?? '', ...r.negativeCases.map((n) => `${n.condition}: ${n.expectedOutcome}`)].map(normalise) : [];
-});
+/** Text of a requirement as it is compared: a criterion of a screen-requirements document has its typographic characters folded (DEC-051 item 4). */
+export const comparable = (r: RequirementWithHistory, text: string) => (r.sectionId ? foldTypography(normalise(text)) : normalise(text));
+
+/** The screen or appendix text and the document-level text of a criterion; none for another requirement or without stored sections. */
+export const sectionsOf = (r: RequirementWithHistory, sections: SectionRecords = {}) => (r.sectionId
+  ? [...new Set([r.sectionId, documentSectionId(r.sourceReference.documentId)])].flatMap((id) => (sections[id] ? [sections[id]] : [])) : []);
+
+/** Whether a text is in the requirement text that typed values and save templates must come from. */
+export function requirementTextCheck(ids: readonly string[], lookup: RequirementLookup, sections?: SectionRecords): (text: string) => boolean {
+  const sources = ids.flatMap((id) => {
+    const r = lookup(id);
+    return r ? [{ r, texts: [r.title, r.description, r.expectedResult ?? '', ...r.negativeCases.map((n) => `${n.condition}: ${n.expectedOutcome}`), ...sectionsOf(r, sections).map((s) => s.text)].map((t) => comparable(r, t)) }] : [];
+  });
+  return (text) => sources.some(({ r, texts }) => texts.some((t) => t.includes(comparable(r, text))));
+}
 
 /**
  * A role's sign-in is required only to check the expected result; a negative case may use its own test data (S5, D3).
@@ -101,7 +113,7 @@ function shapeReasons({ action, target, value, assertion, within, items, wait }:
 }
 
 /** Why the scenario breaks the actor, marker, save, text, row, address or check rules; empty when it does not. */
-export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>): string[] {
+export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>, sections?: SectionRecords): string[] {
   const reasons: string[] = [];
   const { actors } = s;
   if (!actors) {
@@ -124,8 +136,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
   for (const id of new Set(actors)) if (!configured.some((a) => a.actorId === id)) reasons.push(`actor ${id} is not a configured actor`);
 
   const source = `the text of ${s.requirementIds.join(', ')}`;
-  const texts = requirementTexts(s.requirementIds, lookup);
-  const inTexts = (text: string) => texts.some((t) => t.includes(normalise(text)));
+  const inTexts = requirementTextCheck(s.requirementIds, lookup, sections);
   const quotes = s.expectedResults.map((e) => normalise(e.quote));
   const covered = new Set<number>();
   const acted = new Set<string>();
@@ -133,7 +144,12 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
   /** `<actor> <name>` of each saved value that an actor has seen on its own screen (DEC-051 item 10). */
   const seen = new Set<string>();
   const savedNames = (text: string) => valueParts(text).flatMap((p) => (p.kind === 'saved' ? [p.text] : []));
-  const deniedOutcomes = s.requirementIds.flatMap((id) => (lookup(id)?.negativeCases ?? []).map((n) => normalise(n.expectedOutcome)));
+  /** Whether a text is a denied outcome: from a negative case, or from a criterion's sentence, which holds its negative clauses. */
+  const isDeniedOutcome = (text: string) => s.requirementIds.some((id) => {
+    const r = lookup(id);
+    const outcomes = r ? [...r.negativeCases.map((n) => n.expectedOutcome), ...(r.sectionId ? [r.expectedResult ?? ''] : [])] : [];
+    return r !== undefined && outcomes.some((o) => comparable(r, o).includes(comparable(r, text)));
+  });
 
   s.steps.forEach((step, i) => {
     const { actor, action, target, value, assertion, within, items } = step;
@@ -224,7 +240,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       // Only a check that access is denied may open the address of a record the actor has not seen.
       const next = s.steps[i + 1];
       const nextText = normalise(next?.value ?? '');
-      const denied = action === 'goto' && next?.actor === actor && next?.action === 'expect' && next.assertion === 'text' && nextText !== '' && deniedOutcomes.some((o) => o.includes(nextText));
+      const denied = action === 'goto' && next?.actor === actor && next?.action === 'expect' && next.assertion === 'text' && nextText !== '' && isDeniedOutcome(nextText);
       for (const name of denied ? [] : names) if (!seen.has(`${actor} ${name}`)) refuse(`{{saved:${name}}} is used in an address before actor ${actor} has seen it`);
       if (action === 'expect') trace(value);
       return;

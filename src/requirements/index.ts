@@ -57,6 +57,10 @@ export type {
   ParseResult,
 } from './parser.js';
 
+// Screen sections of screen-requirements documents (DEC-051 item 4)
+export { loadSections } from './sections.js';
+export type { SectionRecord, SectionRecords } from './sections.js';
+
 // Registry exports - Public API
 // Use importRequirements() for bulk document imports
 // Use applyRequirementChange() for single-record changes (Task 2.8 proposal acceptance)

@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
-import { loadRequirementRegistry } from '../requirements/index.js';
+import { loadRequirementRegistry, loadSections } from '../requirements/index.js';
 import type { ScenarioSet, TestScenario } from '../planning/scenario.js';
 import { renderScenario, stepTitle, type GenerateContext } from '../planning/generator.js';
 import { approvedFileOf, candidateFileOf, listPlans, savePlans } from '../planning/plan-store.js';
@@ -98,8 +98,10 @@ export function executeApproveCommand(options: DecisionCommandOptions): number {
   if (typeof loaded === 'string') return refuse(loaded);
   const { config, plans, found } = loaded;
   let requirements;
+  let sections;
   try {
     requirements = loadRequirementRegistry(getProjectStoragePaths(config.projectWorkspace).requirementsRegistryPath).requirements;
+    sections = loadSections(config.projectWorkspace);
   } catch (err) {
     return refuse('Approval refused: cannot read the requirement registry', (err as Error).message);
   }
@@ -115,7 +117,7 @@ export function executeApproveCommand(options: DecisionCommandOptions): number {
   }
 
   // The context `validate` renders with; credential values do not change the rendered code.
-  const ctx: GenerateContext = { config, requirements, credentialValues: new Map<string, string>() };
+  const ctx: GenerateContext = { config, requirements, sections, credentialValues: new Map<string, string>() };
   const now = new Date().toISOString();
   const updates = new Map<string, TestScenario>();
   const written = new Map<string, string>();

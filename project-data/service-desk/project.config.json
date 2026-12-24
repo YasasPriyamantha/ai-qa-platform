@@ -7,7 +7,7 @@
   "testDirectory": "tests/approved",
   "artifactDirectory": "artifacts",
   "documents": [
-    { "documentId": "service-desk-requirements", "sourcePath": "docs/requirements.md", "format": "markdown" }
+    { "documentId": "service-desk-requirements", "sourcePath": "docs/screen-requirements.md", "format": "markdown", "kind": "screen-requirements" }
   ],
   "roles": [
     { "roleId": "customer", "name": "Customer" },

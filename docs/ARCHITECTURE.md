@@ -487,6 +487,7 @@ ai-qa-platform/
 │       ├── documents/documents.json
 │       ├── documents/sources/
 │       ├── requirements/registry.json
+│       ├── requirements/sections.json  # screen texts, only with a screen-requirements document
 │       ├── requirements/proposals/
 │       ├── observations/<exploration-id>/
 │       ├── specs/candidates/<plan-id>.json

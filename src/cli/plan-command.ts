@@ -10,7 +10,7 @@
 
 import { resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
-import { isActionable, loadRequirementRegistry, type RequirementWithHistory } from '../requirements/index.js';
+import { isActionable, loadRequirementRegistry, loadSections, type RequirementWithHistory, type SectionRecords } from '../requirements/index.js';
 import { getEnvSecret } from '../provider-secrets/index.js';
 import type { ProviderAdapter } from '../model-providers/index.js';
 import { loadObservation, planScenarios, type LoadedObservation } from '../planning/planner.js';
@@ -42,8 +42,10 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
   }
 
   let stored: Record<string, RequirementWithHistory>;
+  let sections: SectionRecords;
   try {
     stored = loadRequirementRegistry(getProjectStoragePaths(config.projectWorkspace).requirementsRegistryPath).requirements;
+    sections = loadSections(config.projectWorkspace);
   } catch (err) {
     return refuse('cannot read the requirement registry', (err as Error).message);
   }
@@ -89,6 +91,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
       projectWorkspace: config.projectWorkspace,
       resolvedTestDirectory: config.resolvedTestDirectory,
       requirements,
+      sections,
       excluded,
       observations,
       credentialPlaceholders,

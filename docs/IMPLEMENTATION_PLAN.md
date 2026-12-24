@@ -1199,6 +1199,33 @@ Unit tests went from 2,061 to 2,086: 4 deleted, 29 added.
 - Authored documents, a rare case: a new document version was added but its import did not complete. A failed `requirements import` restores `documents.json`, so this needs a failed restore, a killed process, or `requirements propose` run on an authored document. Requirements whose text is unchanged now count as present, instead of all being missing. The last requirement of a document that ends with a line break still counts as missing, because its recorded line range ends one line after the text.
 - Authored documents, another rare case: a block that is still word for word in the document but is no longer parsed, for example because it is now inside a fenced code block, counts as present. A changed heading level changes the text of the heading line, so that requirement stays missing.
 
+**Phase 9 task P10 (2026-12-24):** import of the client's screen-requirements format. A document entry of a project config may have `"kind": "screen-requirements"`. `requirements import` then reads screens, appendices and acceptance criteria with author-assigned IDs (`docs/client-format/FORMAT.md` §1 and §2), stores each criterion as a requirement and each section's text once in `requirements/sections.json`, and reports what it cannot import with its line. The text of a criterion's own section and the document-level text count as requirement text for quotes and typed values in `plan`, `generate`, `validate` and `approve`. Service Desk uses its client-format document, with SD-001 to SD-025 and its release history kept: 25 criterion items found = 25 imported + 0 criterion problems, 25 IDs found, and 15 sections (13 screens, 1 appendix, 1 document-level). Release v2 lists all 25 as changed (version 1 to 2), pending the user's review. P3's documents entered the repository in `docs/client-format/`.
+
+Existing tests changed in P10 (for exit criterion 7): `multi-actor.test.ts` and `multi-actor-rows.test.ts` (both the unit and the pipeline files) and `actor-credentials.test.ts` read the old Service Desk registry and config from the frozen copies in `tests/fixtures/service-desk-v1/`. Only the source paths changed.
+
+Unit tests went from 2,086 to 2,131.
+
+**Choices this task made that DEC-051 doesn't settle (for P19):**
+- A partial import exits 0: criteria with a problem are listed, the others are imported.
+- An ID defined twice: none of its definitions is imported, and the registry keeps an earlier record.
+- An item with an ID but no sentence is a criterion problem. A screen number used twice is a document problem, and the texts are kept as one section.
+- Priority is medium, because the format has none.
+- Criteria have no role, so the role check doesn't apply to them.
+- The title is the first 80 characters of the sentence, cut at a word boundary.
+- Each cited criterion needs at least one quote from its own sentence. Whether a journey quote counts is for P15.
+- The criterion sentence counts as a denied outcome, for opening an address the actor has not seen.
+- The document-level text counts for every criterion of the document.
+- Appendices are sections of their own, not document-level text.
+- Text is stored as written and compared with its typographic characters folded. An ellipsis is not folded. `---` separators and comments are not part of a section's text.
+- The section ID uses the author's screen number (`<documentId>#S<n>`), so renumbering a screen gives a new section.
+- DEC-051's Amends list should add "DEC-043 §1: optional section versions" when P11 adds them.
+
+**Known limitations (P10):**
+- Typography in checks: P6's typographic widening applies to actor scenarios only. A single-actor check of text written with curly quotes stays exact. This is for P15 or P16 to decide.
+- A criterion written with curly quotes and quoted with straight ones is accepted, but `plan` still lists it as not covered, because that comparison did not change.
+- The release comparison of sections moved to P11.
+- P4 added customer2 to the old Service Desk document without importing it again, so the v1 snapshot in `documents/sources/` has five accounts. The removed file's last text is only in Git (commit `282b719`).
+
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
 - **Phase 10 — Handover:** a plain-language QA report; packaging for a company's own pipeline; the client features Service Desk can't prove (file upload and download, printing, another language, tablet sizes, hover, map pins, sums of several numbers, a person invited during a journey, two sessions of one account, and a result that says the prepared data a journey needs is missing); a reset command; and the Anthropic adapter (DEC-045 item 4).
@@ -1220,7 +1247,7 @@ Unit tests went from 2,061 to 2,086: 4 deleted, 29 added.
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P10, Import: screen requirements. The user gives the coding agent P3's client-format Service Desk documents and the format description (they enter the repository in P10 and P11).
+1. Phase 9 (`docs/PHASE_9_PLAN.md`): P11, Import: user journeys. The journey documents are in `docs/client-format/`. Before P11, the user confirms the Service Desk v2 release review.
 
 ## References
 

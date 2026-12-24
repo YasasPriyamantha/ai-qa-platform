@@ -42,6 +42,9 @@ export async function executeProposeCommand(options: ProposeCommandOptions): Pro
   }
   const declared = (config.documents ?? []).find((d) => d.documentId === options.documentId);
   if (!declared) return refuse(`document '${options.documentId}' is not declared in the project's documents list`);
+  if (declared.kind === 'screen-requirements') {
+    return refuse(`document '${options.documentId}' is a screen-requirements document`, 'Its criterion IDs are assigned by its author. Import it with: requirements import');
+  }
 
   let existingIds: Set<string>;
   try {

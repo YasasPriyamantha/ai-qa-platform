@@ -1,4 +1,4 @@
-// Service Desk demo application, built from project-data/service-desk/docs/requirements.md (SD-001 to SD-025)
+// Service Desk demo application, built from project-data/service-desk/docs/screen-requirements.md (SD-001 to SD-025)
 // and journeys.md. One file, Node.js 22, no dependencies. Plain server-rendered HTML, forms POST back, no scripts.
 //
 // Run:     npm run demo:service-desk    (node demo-apps/service-desk/server.mjs; http://localhost:4320; PORT overrides)

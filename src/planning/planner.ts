@@ -26,10 +26,10 @@ import {
 } from '../model-providers/index.js';
 import type { SecretResolutionContext } from '../provider-secrets/index.js';
 import type { ActorProfile } from '../projects/index.js';
-import type { RequirementWithHistory } from '../requirements/index.js';
+import type { RequirementWithHistory, SectionRecords } from '../requirements/index.js';
 import { explorationDirectory, OBSERVATION_RECORD_SCHEMA_VERSION, type ObservationRecord } from '../exploration/record.js';
 import { listPlans, planPath, savePlan, type PlanFolders } from './plan-store.js';
-import { actorReasons, normalise, roleReasons } from './scenario-rules.js';
+import { actorReasons, comparable, normalise, roleReasons, sectionsOf } from './scenario-rules.js';
 import {
   SCENARIO_PLAN_SCHEMA,
   SCENARIO_SET_SCHEMA_VERSION,
@@ -125,11 +125,23 @@ const INSTRUCTIONS = [
 /** What the planner may know of each actor: the credentials' keys and the values that are not secret, never a secret value or a variable name. */
 type PlannerActors = ReadonlyArray<Pick<ActorProfile, 'actorId' | 'roleId' | 'aliases' | 'credentials'> & { readonly publicValues?: Readonly<Record<string, string>> }>;
 
-function planMessage(requirements: readonly RequirementWithHistory[], observations: readonly LoadedObservation[], placeholders: readonly string[], actors: PlannerActors | undefined): string {
+function planMessage(requirements: readonly RequirementWithHistory[], observations: readonly LoadedObservation[], placeholders: readonly string[], actors: PlannerActors | undefined, sections: SectionRecords | undefined): string {
   const lines = ['Requirements:'];
   for (const r of requirements) {
-    lines.push(`- ${r.requirementId}: ${r.title} (priority ${r.priority}${r.role ? `, role ${r.role}` : ''})`, `  Description: ${r.description}`, `  Expected result: ${r.expectedResult}`);
+    lines.push(`- ${r.requirementId}: ${r.title} (priority ${r.priority}${r.role ? `, role ${r.role}` : ''})`);
+    // A criterion's description is its sentence again, so it is shown once.
+    if (!r.sectionId || r.description !== r.expectedResult) lines.push(`  Description: ${r.description}`);
+    lines.push(`  Expected result: ${r.expectedResult}`);
     for (const n of r.negativeCases) lines.push(`  Negative case: ${n.condition}: ${n.expectedOutcome}`);
+  }
+  // Each section once: the screens in the order of their criteria, then the document-level text.
+  const shown = [...new Set(requirements.flatMap((r) => sectionsOf(r, sections)))].filter((s) => s.text !== '');
+  if (shown.length > 0) {
+    lines.push('', 'Screen and document text: for quotes and typed values only; not a case to cover; each cited criterion still needs a quote from its own criterion sentence.');
+    for (const s of [...shown.filter((x) => x.kind !== 'document'), ...shown.filter((x) => x.kind === 'document')]) {
+      const linked = requirements.filter((r) => r.sectionId === s.sectionId).map((r) => r.requirementId);
+      lines.push('', `Text of ${s.kind} "${s.heading}"${linked.length > 0 ? ` (${linked.join(', ')})` : ''}:`, s.text);
+    }
   }
   lines.push('', `Credential placeholders: ${placeholders.join(', ') || 'none'}`);
   if (actors?.length) lines.push('', 'Actors:');
@@ -169,19 +181,25 @@ function checkScenario(
   s: PlannedScenario,
   planned: ReadonlyMap<string, RequirementWithHistory>,
   observations: readonly LoadedObservation[],
-  actors: PlannerActors | undefined
+  actors: PlannerActors | undefined,
+  sections: SectionRecords | undefined
 ): { reasons: string[] } | { scenario: Omit<TestScenario, 'scenarioId'> } {
   const reasons: string[] = [];
   if (s.requirementIds.length === 0) reasons.push('no requirement ID');
   for (const id of s.requirementIds) if (!planned.has(id)) reasons.push(`requirement ${id} is unknown, inactive or not in this plan`);
   for (const e of s.expectedResults) {
     const r = planned.get(e.requirementId);
-    const quote = normalise(e.quote);
+    const quote = r ? comparable(r, e.quote) : '';
     if (!r || !s.requirementIds.includes(e.requirementId)) reasons.push(`expected result cites ${e.requirementId}, which is not a requirement of this scenario`);
-    else if (quote === '' || !casesOf(r).some((c) => c.text.includes(quote))) reasons.push(`expected result "${e.quote}" is not quoted from ${e.requirementId}`);
+    else if (quote === '' || ![...casesOf(r).map((c) => c.text), ...sectionsOf(r, sections).map((x) => x.text)].some((text) => comparable(r, text).includes(quote))) reasons.push(`expected result "${e.quote}" is not quoted from ${e.requirementId}`);
+  }
+  // Screen text is no case of its own, so each criterion also needs a quote from its sentence. Whether a journey quote counts is open (P15).
+  for (const id of s.requirementIds) {
+    const r = planned.get(id);
+    if (r?.sectionId && !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && comparable(r, r.expectedResult ?? '').includes(comparable(r, e.quote)))) reasons.push(`quote at least one part of ${id}'s criterion`);
   }
   const lookup = (id: string) => planned.get(id);
-  reasons.push(...roleReasons(s, lookup, actors), ...actorReasons(s, lookup, actors ?? []));
+  reasons.push(...roleReasons(s, lookup, actors), ...actorReasons(s, lookup, actors ?? [], sections));
   for (const role of new Set(s.steps.flatMap((st) => (st.target ? [st.target.role] : [])))) {
     if (!RELIABLE_ROLES.has(role)) reasons.push(`role ${role} has no reliable accessible name; use a text assertion`);
   }
@@ -231,6 +249,8 @@ export interface PlanOptions {
   readonly resolvedTestDirectory: string;
   /** Active, resolved requirements to plan. */
   readonly requirements: readonly RequirementWithHistory[];
+  /** Screen sections by ID (loadSections): shown to the model once, and requirement text for the criteria linked to them. */
+  readonly sections?: SectionRecords;
   readonly excluded: ScenarioSet['excluded'];
   readonly observations: readonly LoadedObservation[];
   readonly credentialPlaceholders: readonly string[];
@@ -254,7 +274,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     providerId: options.providerId,
     modelId: options.modelId,
     instructions: INSTRUCTIONS,
-    messages: [userMessage(planMessage(requirements, options.observations, options.credentialPlaceholders, options.actors))],
+    messages: [userMessage(planMessage(requirements, options.observations, options.credentialPlaceholders, options.actors, options.sections))],
     structuredOutput: { schema: ANSWER_SCHEMA },
     options: { maxTokens: maxOutputTokens },
   }, {
@@ -284,7 +304,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     } else {
       ({ conflicts, questions } = validation.data);
       for (const s of validation.data.scenarios) {
-        const checked = checkScenario(s, planned, options.observations, options.actors);
+        const checked = checkScenario(s, planned, options.observations, options.actors, options.sections);
         if ('reasons' in checked) rejected.push({ title: s.title, reasons: checked.reasons });
         else if (scenarios.length >= MAX_SCENARIOS) stopReason = 'scenario_limit';
         else scenarios.push({ scenarioId: `SCN-${String(firstNumber + scenarios.length).padStart(4, '0')}`, ...checked.scenario });

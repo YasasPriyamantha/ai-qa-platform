@@ -93,7 +93,9 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 
 **Requirements**
 
-- `npm run qa -- requirements import --config <project-config-path> --document <documentId>`
+- `npm run qa -- requirements import --config <project-config-path> --document <documentId>`: the document entry's `kind` in the project config says how it is read:
+  - `"requirements"` (the default): one section per requirement ([`docs/REQUIREMENTS_AUTHORING_CONVENTION.md`](docs/REQUIREMENTS_AUTHORING_CONVENTION.md)). Any error stops the import
+  - `"screen-requirements"` (markdown only): screens with acceptance criteria that have their own IDs ([`docs/client-format/FORMAT.md`](docs/client-format/FORMAT.md)). Criteria with a problem are listed with their line and the others are imported; screen texts go to `requirements/sections.json`
 - `npm run qa -- requirements list --config <project-config-path>`
 - `npm run qa -- requirements propose --config <project-config-path> --document <documentId>` (AI)
 - `npm run qa -- requirements review --config <project-config-path> --proposal <id> --reviewer <name> [--accept <IDs>] [--reject <IDs>]`

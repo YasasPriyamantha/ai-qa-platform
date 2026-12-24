@@ -53,6 +53,7 @@ export type {
   RoleProfile,
   ActorProfile,
   DocumentReference,
+  DocumentKind,
   ExplorationMode,
 } from './phase2-config.js';
 

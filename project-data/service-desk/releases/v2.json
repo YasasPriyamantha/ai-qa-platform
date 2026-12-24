@@ -1,0 +1,577 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "v2",
+  "projectId": "service-desk",
+  "createdAt": "2026-12-24T07:52:17.747Z",
+  "previousReleaseId": "v1",
+  "target": {
+    "baseUrl": "http://localhost:4320",
+    "environment": "local"
+  },
+  "documents": [
+    {
+      "documentId": "service-desk-requirements",
+      "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    }
+  ],
+  "requirements": [
+    {
+      "requirementId": "SD-001",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-002",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-003",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-004",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-005",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-006",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-007",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-008",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-009",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-010",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-011",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-012",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-013",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-014",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-015",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-016",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-017",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-018",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-019",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-020",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-021",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-022",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-023",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-024",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-025",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    }
+  ],
+  "comparison": [
+    {
+      "requirementId": "SD-001",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-002",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-003",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-004",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-005",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-006",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-007",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-008",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-009",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-010",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-011",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-012",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-013",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-014",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-015",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-016",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-017",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-018",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-019",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-020",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-021",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-022",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-023",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-024",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    },
+    {
+      "requirementId": "SD-025",
+      "classification": "changed",
+      "previousContentVersion": 1,
+      "currentContentVersion": 2,
+      "review": "reviewed"
+    }
+  ],
+  "affectedTests": [],
+  "needsTests": [
+    "SD-001",
+    "SD-002",
+    "SD-003",
+    "SD-004",
+    "SD-005",
+    "SD-006",
+    "SD-007",
+    "SD-008",
+    "SD-009",
+    "SD-010",
+    "SD-011",
+    "SD-012",
+    "SD-013",
+    "SD-014",
+    "SD-015",
+    "SD-016",
+    "SD-017",
+    "SD-018",
+    "SD-019",
+    "SD-020",
+    "SD-021",
+    "SD-022",
+    "SD-023",
+    "SD-024",
+    "SD-025"
+  ],
+  "reviews": [
+    {
+      "itemId": "SD-001",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-002",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-003",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-004",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-005",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-006",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-007",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-008",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-009",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-010",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-011",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-012",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-013",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-014",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-015",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-016",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-017",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-018",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-019",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-020",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-021",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-022",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-023",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-024",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    },
+    {
+      "itemId": "SD-025",
+      "action": "confirm",
+      "reviewer": "Yasas",
+      "decidedAt": "2026-12-24T08:10:50.719Z",
+      "reason": "Moved to the client's screen-requirements format (DEC-051 item 15); the meaning is unchanged, except that the account customer2, added in P4, is now included."
+    }
+  ],
+  "runs": []
+}

@@ -113,7 +113,13 @@ export interface DocumentReference {
 
   /** Document format identifier */
   format: 'markdown' | 'text';
+
+  /** How the content is read; absent means `requirements`, the authoring convention. `screen-requirements` needs markdown. */
+  kind?: DocumentKind;
 }
+
+/** Today's requirement sections, or the client's screens with acceptance criteria (docs/client-format/FORMAT.md, DEC-051 item 4). */
+export type DocumentKind = 'requirements' | 'screen-requirements';
 
 /** Exploration permissions (DEC-041 §6): interactive adds click, type, select and key tools. */
 export type ExplorationMode = 'read-only' | 'interactive';

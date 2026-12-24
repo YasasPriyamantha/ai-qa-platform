@@ -18,7 +18,7 @@ import type { ScenarioSet } from '../../../src/planning/scenario.js';
 import { getProjectStoragePaths, loadPhase2ProjectConfig } from '../../../src/projects/index.js';
 import { loadRequirementRegistry } from '../../../src/requirements/index.js';
 
-const SOURCE = join(process.cwd(), 'project-data', 'service-desk');
+const SOURCE = join(process.cwd(), 'tests', 'fixtures', 'service-desk-v1');
 /** The fixture's scenario, loosely typed: the refused cases break it on purpose. */
 type Step = Record<string, any> & { actor?: string | null; target: { role: string; name: string } | null };
 type Scenario = Record<string, any> & { steps: Step[] };
@@ -49,7 +49,7 @@ beforeEach(() => {
   configPath = join(workspace, 'project.config.json');
   for (const dir of ['requirements', 'tests/approved', 'specs/candidates']) mkdirSync(join(workspace, dir), { recursive: true });
   copyFileSync(join(SOURCE, 'project.config.json'), configPath);
-  copyFileSync(join(SOURCE, 'requirements', 'registry.json'), join(workspace, 'requirements', 'registry.json'));
+  copyFileSync(join(SOURCE, 'registry.json'), join(workspace, 'requirements', 'registry.json'));
   mkdirSync(join(root, 'config'));
   copyFileSync(join(process.cwd(), 'config', 'ai-providers.json'), join(root, 'config', 'ai-providers.json'));
   writeFileSync(join(root, 'config', 'ai-budget.json'), JSON.stringify({

@@ -221,6 +221,12 @@ export interface Requirement {
   sourceReference: SourceReference;
 
   /**
+   * The screen or appendix section a criterion of a screen-requirements document belongs to, in
+   * requirements/sections.json (DEC-051 item 4). Not content: moving a criterion raises no version.
+   */
+  sectionId?: string;
+
+  /**
    * Role this requirement applies to.
    * Optional - some requirements apply to all roles.
    */

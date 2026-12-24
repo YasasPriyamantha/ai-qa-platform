@@ -20,7 +20,7 @@ import { executeApproveCommand } from '../../../src/cli/approve-command.js';
 import { executeRunCommand } from '../../../src/cli/run-command.js';
 
 const REPO = process.cwd();
-const SOURCE = join(REPO, 'project-data', 'service-desk');
+const SOURCE = join(REPO, 'tests', 'fixtures', 'service-desk-v1');
 const PLAN_ID = 'plan-multi-actor-rows';
 const TEST_TIMEOUT = 240_000;
 
@@ -97,7 +97,7 @@ describe('rows, saved addresses and new checks on the Service Desk demo app (P6)
     writeFileSync(join(root, '.env'), [['CUSTOMER', 'customer1'], ['CUSTOMER2', 'customer2'], ['ADMIN', 'admin1'], ['WORKER1', 'worker1'], ['WORKER2', 'worker2'], ['AUDITOR', 'auditor1']]
       .flatMap(([name, account]) => [`SERVICE_DESK_${name}_USERNAME=${account}`, `SERVICE_DESK_${name}_PASSWORD=${passwordOf(account)}`]).join('\n'));
     writeFileSync(configPath, JSON.stringify({ ...JSON.parse(readFileSync(join(SOURCE, 'project.config.json'), 'utf-8')), baseUrl, signInPages: ['/login'] }));
-    copyFileSync(join(SOURCE, 'requirements', 'registry.json'), join(workspace, 'requirements', 'registry.json'));
+    copyFileSync(join(SOURCE, 'registry.json'), join(workspace, 'requirements', 'registry.json'));
 
     const plan = JSON.parse(readFileSync(join(REPO, 'tests', 'fixtures', 'service-desk-multi-actor-rows', 'plan.json'), 'utf-8'));
     const [first] = plan.scenarios;

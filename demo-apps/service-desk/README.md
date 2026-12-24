@@ -1,6 +1,6 @@
 # Service Desk demo app
 
-A small demo web application built from `project-data/service-desk/docs/requirements.md` (SD-001 to SD-025) and
+A small demo web application built from `project-data/service-desk/docs/screen-requirements.md` (SD-001 to SD-025) and
 `project-data/service-desk/docs/journeys.md`, by helpers independent of the platform's code.
 A customer asks for a service visit, an admin approves or rejects it, the assigned worker accepts the job, the admin
 books a date and time, and the customer sees the booking. An auditor can read everything but change nothing.

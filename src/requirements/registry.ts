@@ -34,6 +34,9 @@ import {
   type ParseDiagnostic,
   type ParseContext,
 } from './parser.js';
+import { foldTypography, parseScreenRequirements, type ScreenCounts, type ScreenDocument } from './screen-parser.js';
+import { loadSections, saveSections, updateSections, type SectionChanges } from './sections.js';
+import type { DocumentKind } from '../projects/index.js';
 import {
   validateRequirement,
   checkForDuplicateIds,
@@ -367,15 +370,19 @@ export function getRetiredRequirements(
  * NOT compared (operational metadata):
  * - createdAt, updatedAt, retiredAt
  * - sourceReference (source changes don't constitute content changes)
+ * - sectionId (a criterion moved to another screen is the same criterion)
+ *
+ * A criterion of a screen-requirements document is compared with its typographic characters folded (DEC-051 item 4).
  */
 export function hasContentChanged(
   existing: RequirementWithHistory,
   incoming: Requirement
 ): boolean {
   // Compare content fields
-  if (existing.title !== incoming.title) return true;
-  if (existing.description !== incoming.description) return true;
-  if (existing.expectedResult !== incoming.expectedResult) return true;
+  const compared = (text: string | undefined) => (incoming.sectionId && text !== undefined ? foldTypography(text) : text);
+  if (compared(existing.title) !== compared(incoming.title)) return true;
+  if (compared(existing.description) !== compared(incoming.description)) return true;
+  if (compared(existing.expectedResult) !== compared(incoming.expectedResult)) return true;
   if (existing.priority !== incoming.priority) return true;
   if (existing.role !== incoming.role) return true;
 
@@ -446,6 +453,8 @@ export interface SourceReferenceUpdate {
   requirementId: string;
   previousSourceReference: SourceReference;
   newSourceReference: SourceReference;
+  /** A criterion's section and its text as written now, which may differ in typographic characters only. */
+  criterion?: Pick<Requirement, 'sectionId' | 'title' | 'description' | 'expectedResult'>;
 }
 
 /**
@@ -531,6 +540,9 @@ export interface ImportResult {
     missing: number;
     warnings: number;
   };
+
+  /** What a screen-requirements document held, and what its import did to the stored sections. */
+  screens?: { counts: ScreenCounts; sections: SectionChanges };
 }
 
 /**
@@ -575,6 +587,7 @@ interface ImportInputs {
   storagePaths: ProjectStoragePaths;
   documentRegistry: DocumentRegistry;
   versionRecord: DocumentVersion;
+  kind: DocumentKind | undefined;
 }
 
 /** Load the project and its document registry, and find the declared document's requested version. */
@@ -589,7 +602,8 @@ function loadImportInputs(projectId: string, options: ImportOptions): ImportInpu
   }
   const { config, storagePaths } = project;
 
-  if (!config.documents?.some(d => d.documentId === documentId)) {
+  const declared = config.documents?.find(d => d.documentId === documentId);
+  if (!declared) {
     return importFailure(
       `Document '${documentId}' is not declared in project '${projectId}' config.documents. ` +
         `Cannot import requirements from an undeclared document.`,
@@ -629,7 +643,7 @@ function loadImportInputs(projectId: string, options: ImportOptions): ImportInpu
     );
   }
 
-  return { storagePaths, documentRegistry, versionRecord };
+  return { storagePaths, documentRegistry, versionRecord, kind: declared.kind };
 }
 
 /** Read a snapshot inside the documents folder and verify that its SHA-256 matches its recorded hash. */
@@ -665,8 +679,8 @@ function readVerifiedSnapshot({ snapshotPath, contentHash }: DocumentVersion, do
 }
 
 /** The parse step of the import: snapshot text in, parsed requirements and diagnostics out. */
-function parseSnapshot(content: string, context: ParseContext): ParseResult {
-  return parseRequirementContent(content, context);
+function parseSnapshot(content: string, context: ParseContext, kind: DocumentKind | undefined): ParseResult & { screens?: ScreenDocument } {
+  return kind === 'screen-requirements' ? parseScreenRequirements(content, context) : parseRequirementContent(content, context);
 }
 
 /** Refuse parse errors, duplicate IDs and invalid requirements; return the parsed requirements. */
@@ -778,7 +792,8 @@ function checkIdentityRules(
  * 10. Builds complete proposed registry update in memory
  * 11. Persists using atomic filesystem utility
  *
- * All-or-nothing: if any step fails, the registry remains unchanged.
+ * All-or-nothing: if any step fails, the registry remains unchanged. Only a screen-requirements document
+ * (DEC-051 item 4) is imported in part: a criterion with a problem is a warning, and the others are imported.
  *
  * The import reads the actual immutable snapshot rather than accepting caller-supplied
  * content. This ensures requirements are always parsed from verified, content-addressed
@@ -796,12 +811,12 @@ export function importRequirements(
 
   const inputs = loadImportInputs(projectId, options);
   if ('failure' in inputs) return inputs.failure;
-  const { storagePaths, documentRegistry, versionRecord } = inputs;
+  const { storagePaths, documentRegistry, versionRecord, kind } = inputs;
 
   const snapshot = readVerifiedSnapshot(versionRecord, storagePaths.documentsDir);
   if ('failure' in snapshot) return snapshot.failure;
 
-  const parseResult = parseSnapshot(snapshot.content, { projectId, documentId, contentHash });
+  const parseResult = parseSnapshot(snapshot.content, { projectId, documentId, contentHash }, kind);
   const checked = checkParsedRequirements(parseResult, documentRegistry);
   if ('failure' in checked) return checked.failure;
 
@@ -810,6 +825,18 @@ export function importRequirements(
   if (refused) return refused.failure;
 
   const plan = buildImportPlan(registry, checked.incoming, documentId, parseResult);
+  let screens: ImportResult['screens'];
+  if (parseResult.screens) {
+    // The sections are written before the registry. If the registry write then fails, the next import computes the
+    // same sections again and raises no version.
+    try {
+      const { sections, changes } = updateSections(loadSections(storagePaths.workspace), parseResult.screens.sections, documentId, contentHash);
+      saveSections(storagePaths.workspace, sections);
+      screens = { counts: parseResult.screens.counts, sections: changes };
+    } catch (err) {
+      return importFailure((err as Error).message, 'REGISTRY_WRITE_FAILED', err).failure;
+    }
+  }
   const saveError = applyImportPlan(storagePaths.requirementsRegistryPath, registry, plan);
   if (saveError) return { success: false, error: saveError };
 
@@ -825,6 +852,7 @@ export function importRequirements(
       missing: plan.missingIds.length,
       warnings: plan.warnings.length,
     },
+    ...(screens && { screens }),
   };
 }
 
@@ -905,13 +933,16 @@ function buildImportPlan(
     } else if (hasContentChanged(existing, incoming)) {
       // Content changed - this is a full update with history entry
       updatedRequirements.push({ existing, incoming });
-    } else if (hasSourceReferenceChanged(existing, incoming)) {
+    } else if (hasSourceReferenceChanged(existing, incoming) || existing.sectionId !== incoming.sectionId) {
       // Content unchanged but source reference changed
       // Update source reference without creating history entry
       sourceUpdated.push({
         requirementId: incoming.requirementId,
         previousSourceReference: { ...existing.sourceReference },
         newSourceReference: { ...incoming.sourceReference },
+        ...(incoming.sectionId && {
+          criterion: { sectionId: incoming.sectionId, title: incoming.title, description: incoming.description, expectedResult: incoming.expectedResult },
+        }),
       });
     } else {
       // Both content and source reference unchanged
@@ -1011,9 +1042,10 @@ function applyImportPlan(
     for (const srcUpdate of plan.sourceUpdated) {
       const existing = requirements[srcUpdate.requirementId];
       if (existing) {
-        // Update only the source reference - preserves history, no new history entry
+        // Update only the source reference (and a criterion's section and typography) - preserves history, no new history entry
         requirements[srcUpdate.requirementId] = {
           ...existing,
+          ...srcUpdate.criterion,
           sourceReference: { ...srcUpdate.newSourceReference },
           updatedAt: now,
         };
