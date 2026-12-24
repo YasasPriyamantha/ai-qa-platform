@@ -1,9 +1,9 @@
 /**
- * Scenario rules shared by the planner's checks and the generator (Phase 9 task P5, DEC-051 items 5 to 7).
+ * Scenario rules shared by the planner's checks and the generator (Phase 9 tasks P5 and P6, DEC-051 items 5 to 10 and 12).
  *
  * actorReasons() refuses a multi-actor scenario whose actors, markers, saved values, typed values or expected
- * texts break a rule, and a scenario without actors that uses any of them. It also holds the text helpers for
- * the markers `{{saved:<name>}}` and `{{run}}` and for save templates. A matching rule is only ever built here,
+ * texts, rows, addresses, checks or waits break a rule, and a scenario without actors that uses any of them. It
+ * also holds the text helpers for the markers `{{saved:<name>}}` and `{{run}}` and for save templates. A matching rule is only ever built here,
  * from requirement text; a pattern written by the AI is never used.
  */
 
@@ -67,7 +67,40 @@ export function roleReasons(s: PlannedScenario | TestScenario, lookup: Requireme
   return reasons;
 }
 
-/** Why the scenario breaks the actor, marker, save or text rules; empty when it does not. */
+type Step = (PlannedScenario | TestScenario)['steps'][number];
+
+/** The checks that need actors (DEC-051 item 8): whether each takes a target (absent: with or without) and a value. */
+const ACTOR_CHECKS: Readonly<Record<string, { readonly target?: boolean; readonly value: boolean }>> = {
+  hidden: { value: false },
+  disabled: { target: true, value: false },
+  value: { target: true, value: true },
+  count: { value: true },
+  order: { target: false, value: false },
+};
+
+/** What is wrong with the shape of a P6 check, `back`, `within`, `items` or `wait`. */
+function shapeReasons({ action, target, value, assertion, within, items, wait }: Step): string[] {
+  const reasons: string[] = [];
+  const isExpect = action === 'expect';
+  const check = ACTOR_CHECKS[assertion ?? ''];
+  if (action === 'back' && (target || value !== null || assertion !== null)) reasons.push('back takes no target, value or assertion');
+  if (check) {
+    const needs = (part: string, needed: boolean) => reasons.push(`the check ${assertion} ${needed ? 'needs' : 'takes no'} ${part}`);
+    if (!isExpect) reasons.push(`the check ${assertion} is allowed only on expect`);
+    if (check.target !== undefined && check.target !== (target !== null)) needs('target', check.target);
+    if (check.value !== (value !== null)) needs('value', check.value);
+    if (!target && !within) needs('within', true);
+  }
+  const hasScope = isExpect
+    ? (target ? assertion !== 'text' && assertion !== 'url' : ['text', 'hidden', 'count', 'order'].includes(assertion ?? ''))
+    : target !== null && ['fill', 'click', 'select', 'press'].includes(action);
+  if (within && !hasScope) reasons.push('within is allowed only on a step with a target and on text, hidden, count and order checks');
+  if (assertion === 'order' ? (items?.length ?? 0) < 2 : items != null) reasons.push(assertion === 'order' ? 'the check order needs two or more items' : 'items are allowed only for the check order');
+  if (wait && !isExpect) reasons.push('wait is allowed only on expect');
+  return reasons;
+}
+
+/** Why the scenario breaks the actor, marker, save, text, row, address or check rules; empty when it does not. */
 export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>): string[] {
   const reasons: string[] = [];
   const { actors } = s;
@@ -76,6 +109,11 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       const refuse = (what: string) => reasons.push(`step ${i + 1}: ${what}, but the scenario has no actors`);
       if (step.actor != null) refuse(`names actor ${step.actor}`);
       if (step.action === 'save') refuse('saves a value');
+      if (step.action === 'back') refuse('goes back');
+      if (ACTOR_CHECKS[step.assertion ?? '']) refuse(`uses the check ${step.assertion}`);
+      if (step.within) refuse('uses within');
+      if (step.items != null) refuse('uses items');
+      if (step.wait) refuse('waits');
       if ([step.value, step.target?.role, step.target?.name].some((t) => t && hasMarker(t))) refuse('uses a {{saved:<name>}} or {{run}} marker');
     });
     return reasons;
@@ -92,16 +130,36 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
   const covered = new Set<number>();
   const acted = new Set<string>();
   const saved = new Set<string>();
+  /** `<actor> <name>` of each saved value that an actor has seen on its own screen (DEC-051 item 10). */
+  const seen = new Set<string>();
+  const savedNames = (text: string) => valueParts(text).flatMap((p) => (p.kind === 'saved' ? [p.text] : []));
+  const deniedOutcomes = s.requirementIds.flatMap((id) => (lookup(id)?.negativeCases ?? []).map((n) => normalise(n.expectedOutcome)));
 
   s.steps.forEach((step, i) => {
-    const { actor, action, target, value, assertion } = step;
+    const { actor, action, target, value, assertion, within, items } = step;
     const refuse = (reason: string) => reasons.push(`step ${i + 1}: ${reason}`);
-    /** Covers every quote that holds all the parts of one alternative (§1); a text without any literal part holds nothing. */
-    const trace = (expected: string, alternatives: string[][]) => {
-      const wanted = alternatives.map((parts) => parts.map(normalise).filter((p) => p !== '')).filter((parts) => parts.length > 0);
-      const found = quotes.flatMap((q, n) => (wanted.some((parts) => parts.every((p) => q.includes(p))) ? [n] : []));
+    const cover = (expected: string, holds: (quote: string) => boolean) => {
+      const found = quotes.flatMap((q, n) => (holds(q) ? [n] : []));
       if (found.length === 0) refuse(`expected "${expected}" is not in an expected-result quote`);
       for (const n of found) covered.add(n);
+    };
+    /**
+     * Covers every quote that holds all the literal parts of `expected` (§1); a text without any holds nothing. A placeholder
+     * in the requirement text, such as <number>, stands for the saved value of that name (DEC-051 item 6).
+     */
+    const trace = (expected: string) => {
+      const inStyle = (open: string, close: string) => valueParts(expected).map((p) => (p.kind === 'text' ? p.text : p.kind === 'saved' ? `${open}${p.text}${close}` : '\0')).join('').split('\0');
+      const wanted = [inStyle('<', '>'), inStyle('{', '}')].map((parts) => parts.map(normalise).filter((p) => p !== '')).filter((parts) => parts.length > 0);
+      cover(expected, (q) => wanted.some((parts) => parts.every((p) => q.includes(p))));
+    };
+    const needSaved = (text: string) => {
+      for (const name of savedNames(text)) if (!saved.has(name)) refuse(`{{saved:${name}}} is used before a step saves ${name}`);
+    };
+    /** The literal parts of a typed value or a row's text are requirement text. */
+    const needSource = (text: string) => {
+      const parts = valueParts(text);
+      const literal = parts.every((p) => p.kind === 'text') ? [text] : parts.filter((p) => p.kind === 'text').map((p) => p.text);
+      for (const part of literal) if (!inTexts(part)) refuse(`value "${part}" is not in ${source}`);
     };
 
     if (actor == null) refuse('names no actor, but the scenario has actors');
@@ -111,7 +169,22 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       acted.add(actor);
     }
     if (target && hasMarker(target.role + target.name)) refuse('a target cannot hold a marker');
-    if (action === 'expect' && assertion === 'visible' && target) trace(target.name, [[target.name]]);
+    if (action === 'expect' && target && ['visible', 'hidden', 'disabled'].includes(assertion ?? '')) trace(target.name);
+
+    for (const reason of shapeReasons(step)) refuse(reason);
+    if (step.wait && !s.steps.slice(0, i).some((earlier) => earlier.actor !== actor)) refuse('wait needs an earlier step by another actor');
+    if (within && !(assertion === 'order' && within.containing === '')) {
+      if (valueParts(within.containing).every((p) => p.kind === 'text')) refuse(`the ${within.role} must contain a {{saved:<name>}} or {{run}} marker, and "${within.containing}" has none`);
+      needSource(within.containing);
+      needSaved(within.containing);
+    }
+    for (const item of assertion === 'order' ? items ?? [] : []) {
+      trace(item);
+      needSaved(item);
+    }
+    // A check that passes when nothing is there, such as hidden, 0 or "at most", does not show the value to the actor.
+    const showsScope = assertion !== 'hidden' && (assertion !== 'count' || /^[1-9]\d*$/.test(value ?? ''));
+    for (const name of [...(action === 'expect' && assertion === 'text' ? savedNames(value ?? '') : []), ...(within && showsScope ? savedNames(within.containing) : [])]) seen.add(`${actor} ${name}`);
 
     if (action === 'save') {
       const slots = templateSlots(value ?? '');
@@ -122,6 +195,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       if (!inTexts(value)) refuse(`the template "${value}" is not in ${source}`);
       if (saved.has(slots[0].name)) refuse(`the name ${slots[0].name} is already saved`);
       saved.add(slots[0].name);
+      seen.add(`${actor} ${slots[0].name}`);
       return;
     }
     if (value === null) return;
@@ -133,23 +207,36 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       return;
     }
     if (value.includes('{{credential:')) return void refuse(typed ? 'credential placeholder mixed with other text' : 'a credential placeholder is allowed only as a typed value');
-    if (!typed && !(action === 'expect' && assertion === 'text')) {
-      const address = action === 'goto' || assertion === 'url';
-      if (value.includes('{{')) refuse(address ? `${value}: addresses with saved values come in P6` : `${value}: a marker is allowed only in fill and select values and in expected text`);
-      else if (action === 'expect' && assertion === 'url') trace(value, [[value]]);
+    if (action === 'expect' && assertion === 'count') {
+      const [, atMost, number] = /^(at most )?(0|[1-9]\d*)$/.exec(value) ?? [];
+      if (number === undefined) return void refuse(`the count "${value}" must be a whole number or "at most <number>"`);
+      if (!atMost && target) refuse('an exact count is allowed only for the rows or list items of a within, without a target');
+      // 0 or 1 of the run's own rows needs no quote; any other number stands in one as a whole number, not inside a date or a record number.
+      if (atMost || Number(number) > 1) cover(value, (q) => new RegExp(`(?<!\\w|\\w[-:./,])${number}(?!\\w|[-:./,]\\w)`).test(q));
+      return;
+    }
+    if (action === 'goto' || (action === 'expect' && assertion === 'url')) {
+      const names = savedNames(value);
+      if (valueParts(value).some((p) => p.kind === 'run' || (p.kind === 'text' && p.text.includes('{{')))) refuse(`${value}: an address can hold only {{saved:<name>}} markers`);
+      else if (names.length > 0 && !/^\/[^/\\?#{\s]/.test(value)) refuse(`${value}: an address with a saved value must start with a literal path`);
+      else if (action === 'expect' && /[?#].*\{\{/.test(value)) refuse(`${value}: a url check compares the path only, so a saved value cannot stand after it`);
+      needSaved(value);
+      // Only a check that access is denied may open the address of a record the actor has not seen.
+      const next = s.steps[i + 1];
+      const nextText = normalise(next?.value ?? '');
+      const denied = action === 'goto' && next?.actor === actor && next?.action === 'expect' && next.assertion === 'text' && nextText !== '' && deniedOutcomes.some((o) => o.includes(nextText));
+      for (const name of denied ? [] : names) if (!seen.has(`${actor} ${name}`)) refuse(`{{saved:${name}}} is used in an address before actor ${actor} has seen it`);
+      if (action === 'expect') trace(value);
+      return;
+    }
+    if (!typed && !(action === 'expect' && (assertion === 'text' || assertion === 'value'))) {
+      if (value.includes('{{')) refuse(`${value}: a marker is allowed only in typed values, expected texts and field values, addresses and rows`);
       return;
     }
 
-    const parts = valueParts(value);
-    for (const { kind, text } of parts) if (kind === 'saved' && !saved.has(text)) refuse(`{{saved:${text}}} is used before a step saves ${text}`);
-    if (typed) {
-      const literal = parts.length === 0 || parts.every((p) => p.kind === 'text') ? [value] : parts.filter((p) => p.kind === 'text').map((p) => p.text);
-      for (const text of literal) if (!inTexts(text)) refuse(`value "${text}" is not in ${source}`);
-    } else {
-      // A placeholder in the requirement text, such as <number>, stands for the saved value of that name (DEC-051 item 6).
-      const inStyle = (open: string, close: string) => parts.map((p) => (p.kind === 'text' ? p.text : p.kind === 'saved' ? `${open}${p.text}${close}` : '\0')).join('').split('\0');
-      trace(value, [inStyle('<', '>'), inStyle('{', '}')]);
-    }
+    needSaved(value);
+    if (typed) needSource(value);
+    else trace(value);
   });
   quotes.forEach((q, i) => { if (!covered.has(i)) reasons.push(`expected result "${q}" has no expect step`); });
   return reasons;

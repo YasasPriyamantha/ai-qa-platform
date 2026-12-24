@@ -158,7 +158,7 @@ The planner generates structured candidate test scenarios. Each scenario should 
 - Role, preconditions, and test-data needs.
 - Steps or actions.
 - Expected results/assertions derived from requirement text.
-- For a scenario where several people act in turn: its actors, and the actor of each step. A `save` step reads a value from the screen with a template from the requirement text; `{{saved:<name>}}` and the run marker `{{run}}` use such values in typed values and expected text (DEC-051).
+- For a scenario where several people act in turn: its actors, and the actor of each step. A `save` step reads a value from the screen with a template from the requirement text; `{{saved:<name>}}` and the run marker `{{run}}` use such values in typed values and expected text (DEC-051). Such a scenario can also act on the row or list item that contains such a value, open a record by an address with a saved value the actor has seen, check hidden, disabled, field value, count and order, press Back, and wait for another actor's change.
 - Priority and risk.
 - Unresolved questions.
 - Status: `plan` creates `draft`; `validate` sets `validated`, `needs-revision` or `blocked`; `approve` sets `approved`, `reject` sets `rejected`; `release review --retire` sets `retired`.

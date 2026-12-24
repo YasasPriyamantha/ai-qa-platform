@@ -163,7 +163,11 @@ A config without `actors`, whose roles hold the `credentials`, still works: each
 A planned scenario can list its `actors`; each step then names its actor. The generated test gives every actor a guarded browser context of its own, opened when the actor first acts and kept until the test ends, and names each step after its actor (`admin1: click button "Sign in"`). Each actor starts with a `goto` and signs in through its own steps with its own placeholders.
 
 - **`save`** reads a value from the screen. Its template is copied from the requirement text and has one slot, `<name>` or `{name}`: `Request <number> has been submitted.` saves `number`.
-- **`{{saved:number}}`** is that value and **`{{run}}`** is a marker unique to each test run. Both work in typed values and expected text, for every actor; addresses follow in Phase 9 task P6.
+- **`{{saved:number}}`** is that value and **`{{run}}`** is a marker unique to each test run. Both work in typed values and expected text, for every actor.
+- **Rows:** a step with `within` acts on, or checks, only the row or list item that contains a saved value or the run marker.
+- **Addresses:** `/admin/requests/{{saved:number}}` opens a record, but only after the same actor has seen the value on its own screen, or to check that access is denied. Address checks compare the path only.
+- **More checks:** hidden, disabled, field value, count (exact only for rows that hold the run's own data, or "at most N") and order.
+- **`back`** presses the browser's Back button, and **`wait`** on a check opens the page again every second, for up to 10 seconds, until another actor's change shows.
 - **`runMarkerLabel`** (optional, in the project config) is the label the marker starts with: 1 to 30 letters, digits, spaces or hyphens, with no space at either end. Default `qa-run`.
 
 A scenario without actors works, and renders, exactly as before.

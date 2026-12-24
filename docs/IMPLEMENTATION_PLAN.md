@@ -1164,9 +1164,21 @@ Tasks:
 **Phase 9 task P5 (2026-12-24):** multi-actor scenarios, the core (DEC-051 items 1, 2, 6, 7 and 12). A scenario may list `actors`, and each step then names its actor; a new action `save` reads a value from the screen with a template from the requirement text (`Request <number> has been submitted.`), and `{{saved:<name>}}` and the run marker `{{run}}` are allowed in typed values and expected text. The generated test opens one browser context per actor when the actor first acts, with the DEC-049 guard on each, keeps it until the test ends, names every step after its actor and allows 30 seconds per actor, at least 60. The rules are in `src/planning/scenario-rules.ts` and are applied by the planner and by the generator. The planner's answer schema stays strict (the new fields are nullable), an answer without them still parses, and the planner is told each actor's public credential values. New optional config field `runMarkerLabel` (default `qa-run`). Scenarios without actors render byte-identically: `tests/fixtures/generator-golden/` holds the output for the 19 approved scenarios, made before the change. An integration test generates, validates (3 of 3, with three request numbers and markers), approves and runs a hand-written two-actor Service Desk plan, and shows that the guard fails a test whose second actor leaves the allowed hosts. Unit tests went from 1,923 to 1,985.
 
 **Known limitations (P5):**
-- Markers in addresses, and acting on the row that holds a value, follow in P6; exploration records that name an actor follow in P13.
-- A `save` pattern is anchored to the element's raw text, so a message with spaces or line breaks around it in the HTML source is not found, and the step fails with the saved name. Fix LATER, before a client app needs it.
+- Markers in addresses, and acting on the row that holds a value, follow in P6 (done); exploration records that name an actor follow in P13.
+- A `save` pattern is anchored to the element's raw text, so a message with spaces or line breaks around it in the HTML source is not found, and the step fails with the saved name. Fix LATER, before a client app needs it. (fixed in P6)
 - The planner does not refuse checks on fixed record numbers, counts or empty lists; its instructions forbid them, and the check in code follows in P15 (DEC-051 item 12).
+
+**Phase 9 task P6 (2026-12-24):** rows, addresses and new checks, for scenarios with actors only (DEC-051 items 4, 6 to 10 and 12; D3a, D2a/D3b, D5, D23, and the typographic part of D13b). A step may carry `within`: the row or list item that contains a saved value or the run marker. A `goto` and a url check may hold `{{saved:<name>}}` after a literal path, once the same actor has seen the value, or when the next step checks that access is denied; url checks compare the path only. New checks: hidden, disabled, field value, count and order. New action `back`. `wait` on a check opens the page again every second, for up to 10 seconds, after another actor's step. A `save` accepts spaces and line breaks around the message, and a curly quote or dash in an expected text matches the other forms of the same mark. The planner and the generator apply the same rules (`src/planning/scenario-rules.ts`), and `approve` shows the new checks to the reviewer. Three choices to know:
+- A hidden element's locator may have been observed by any actor, not only the step's own, because it is hidden for that actor by design. This departs from DEC-051 item 7.
+- A row is found with `filter({ has: page.getByText(…) })`, not `hasText`: Playwright joins the cells of a row without a space (`REQ-0001Fix kitchen tap`), so a whole-word `hasText` never matches a Service Desk row. The order check reads `innerText` for the same reason.
+- "At most N" is no sighting of a saved value, because it also passes when nothing is there.
+
+An integration test generates, validates (3 of 3), approves and runs a hand-written four-actor Service Desk plan in which the work comes back to customer1; a second scenario runs Back, field value, count, order and hidden. Unit tests went from 1,985 to 2,053.
+
+**Known limitations (P6):**
+- A hidden check passes on a page that has not opened yet, and a target hidden inside a row passes when the row is missing. The planner is told to check first that the right page is open; the reviewer checks it too.
+- `wait` does not reload a page whose address has a `#` part, because the browser stays on the page. Fix LATER, before a client app needs it.
+- Curly quotes and dashes in a scenario without actors render as before, and are not matched in their other forms.
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
@@ -1189,7 +1201,7 @@ Tasks:
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P6, rows, addresses and new checks.
+1. Phase 9 (`docs/PHASE_9_PLAN.md`): P7, Service Desk end to end, without AI.
 
 ## References
 

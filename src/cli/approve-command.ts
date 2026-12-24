@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { loadRequirementRegistry } from '../requirements/index.js';
 import type { ScenarioSet, TestScenario } from '../planning/scenario.js';
-import { renderScenario, type GenerateContext } from '../planning/generator.js';
+import { renderScenario, stepTitle, type GenerateContext } from '../planning/generator.js';
 import { approvedFileOf, candidateFileOf, listPlans, savePlans } from '../planning/plan-store.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
@@ -66,6 +66,7 @@ function loadPlans(options: DecisionCommandOptions, verb: string) {
 
 /** One line per expect step, as the reviewer should read it. */
 function describeCheck(step: TestScenario['steps'][number]): string {
+  if (step.within || step.wait || !['visible', 'text', 'url'].includes(step.assertion ?? '')) return stepTitle(step).replace(/^expect /, '');
   if (step.assertion === 'visible') return `${step.target?.role} "${step.target?.name}" is visible`;
   if (step.assertion === 'text') return `text "${step.value}" is shown`;
   return `page URL is ${step.value}`;

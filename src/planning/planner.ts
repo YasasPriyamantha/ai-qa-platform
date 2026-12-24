@@ -7,7 +7,7 @@
  * deterministically: known planned requirement IDs, expected-result quotes
  * found in the requirement text, step locators observed (summary claim or
  * snapshot evidence, else `needs-observation`) and coverage of each expected
- * result and negative case. The actor, marker and save rules of multi-actor
+ * result and negative case. The actor, marker, save, row, address and check rules of multi-actor
  * scenarios (DEC-051) are in scenario-rules.ts. Valid scenarios get platform-allocated IDs that
  * are never reused.
  */
@@ -112,8 +112,14 @@ const INSTRUCTIONS = [
   'When a scenario needs several people, set actors to the IDs of the listed actors who take part, set role to null, and set actor on every step to the one who does it. Otherwise set actors, and actor on every step, to null.',
   'Each actor in actors works in a browser of its own that stays open until the test ends. An actor\'s first step is a goto. Each actor signs in once, through its own steps: goto the sign-in page, fill its own credential placeholders, click. An actor types only its own placeholders, never those of another actor.',
   'In a scenario with actors, the action save (target null, assertion null) reads a value from the page for later steps. Its value is a template copied exactly from the text of the scenario\'s requirements that holds exactly one placeholder in the document\'s own style, <name> or {name}, for example "Order <number> is ready.". It saves the value under that name, once per scenario. Never write a regular expression. A save is not a check: every expected result still needs an expect step.',
-  'In a scenario with actors, {{saved:<name>}} stands for a value saved by an earlier step, and {{run}} for a text that is unique to each test run. Use them only in fill and select values and in the value of a "text" assertion, never in a goto, a "url" assertion, a target or together with a credential placeholder. The words around them must be copied from the requirement text; in expected text, {{saved:<name>}} stands where the quote has the placeholder of that name. Add {{run}} to the data a scenario creates, for example to a title, so that its own data can be found again.',
-  'A check must not depend on fresh data: never expect a fixed record number, a count or an empty list. Check saved values and data that carries {{run}} instead.',
+  'In a scenario with actors, {{saved:<name>}} stands for a value saved by an earlier step, and {{run}} for a text that is unique to each test run. Use them only in fill and select values, in the value of a "text" or "value" assertion, in items and in within, and {{saved:<name>}} also in the path of a goto or a "url" assertion; never {{run}} in an address, and neither of them in a target or together with a credential placeholder. The words around them must be copied from the requirement text; in expected text, {{saved:<name>}} stands where the quote has the placeholder of that name. Add {{run}} to the data a scenario creates, for example to a title, so that its own data can be found again.',
+  'A check must not depend on fresh data: never expect a fixed record number, an empty list, or an exact count of anything but rows or list items that hold a saved value or {{run}}. Check saved values and data that carries {{run}} instead.',
+  'The fields within, items and wait, the action back and the assertions "hidden", "disabled", "value", "count" and "order" are only for scenarios with actors; otherwise set within, items and wait to null.',
+  'To act on or check one row or list item, set within on the step: role "row" or "listitem", and containing: a {{saved:<name>}} or {{run}} marker, alone or with words copied from the requirement text, never words alone. The target, or the text of a "text" assertion, is then looked for only inside that row or list item. within is allowed on a step with a target and on "text", "hidden", "count" and "order" assertions.',
+  'An address may hold {{saved:<name>}} after a literal path, for example /orders/{{saved:number}}, only after the same actor has seen that value on its own screen: in a "text" assertion that holds it, in a within that contains it, or in its own save. The only exception is a check that access is denied: a goto whose next step, by the same actor, is a "text" assertion with text from a negative case outcome. A "url" assertion compares the path only.',
+  'Assertion "hidden": with a target, the element is not shown to this actor; without a target, no row or list item of the within contains the value. First check something that shows the right page is open, because an unopened page hides everything too. Assertion "disabled": the target is disabled. Assertion "value": the target field holds the value, which is copied from a quote like expected text.',
+  'Assertion "count": value is a whole number, only without a target and for the rows or list items of a within, or "at most <N>" for a target or a within. Except for 0 or 1 of the rows of a within, the number must stand in a quote. Assertion "order": items lists two or more texts copied from quotes, in the order in which the rows or list items show them, with within role "row" or "listitem" and containing ""; others may stand between them.',
+  'The action back (target, value and assertion null) presses the browser\'s Back button. Set wait to true on an expect step only when it checks a change that another actor made in an earlier step: the page is then opened again every second, for up to 10 seconds. Opening it again removes a message that is shown only once.',
 ].join('\n');
 
 /** What the planner may know of each actor: the credentials' keys and the values that are not secret, never a secret value or a variable name. */
@@ -182,28 +188,29 @@ function checkScenario(
   if (reasons.length > 0) return { reasons };
   // A record that names its actor counts only for that actor's steps; scenarios without actors use every record (DEC-051 item 7).
   const locatorsOf = new Map([null, ...(s.actors ?? [])].map((id) =>
+    // The null entry holds every record: also for a hidden element, which this actor cannot have seen (P6).
     [id, observedLocators(id === null ? observations : observations.filter(({ record }) => record.actor === undefined || record.actor === id))]));
   // Null actors are not stored, so a scenario without actors is stored as before P5.
   const { actors: scenarioActors, ...scenario } = s;
-  const steps = s.steps.map(({ actor, ...rest }) => {
-    const step = { ...(actor === null ? {} : { actor }), ...rest };
+  const steps = s.steps.map(({ actor, within, items, wait, ...rest }) => {
+    const step = { ...(actor === null ? {} : { actor }), ...rest, ...(within && { within }), ...(items && { items }), ...(wait && { wait }) };
     if (!step.target) return { ...step, locatorSource: null };
     const k = key(step.target.role, step.target.name);
-    const locators = locatorsOf.get(actor)!;
+    const locators = locatorsOf.get(step.assertion === 'hidden' ? null : actor)!;
     return { ...step, locatorSource: locators.summary.has(k) ? 'summary' as const : locators.evidence.has(k) ? 'evidence' as const : 'needs-observation' as const };
   });
   const requirementVersions = Object.fromEntries(s.requirementIds.map((id) => [id, (planned.get(id)!.history?.length ?? 0) + 1]));
   return { scenario: { ...scenario, ...(scenarioActors ? { actors: scenarioActors } : {}), steps, requirementVersions, status: 'draft' } };
 }
 
-/** An answer with each missing `actors` and step `actor` added as null, so an answer without the P5 fields still parses. */
+/** An answer with each missing `actors` and each missing step field of P5 and P6 added as null, so an older answer still parses. */
 function withActorKeys(answer: unknown): unknown {
-  const add = (item: unknown, field: string) => (typeof item === 'object' && item !== null && !Array.isArray(item) ? { [field]: null, ...item } : item);
+  const add = (item: unknown, ...fields: string[]) => (typeof item === 'object' && item !== null && !Array.isArray(item) ? { ...Object.fromEntries(fields.map((field) => [field, null])), ...item } : item);
   const list = (item: unknown, field: string, change: (entry: unknown) => unknown) => {
     const entries = (item as Record<string, unknown> | null)?.[field];
     return Array.isArray(entries) ? { ...(item as object), [field]: entries.map(change) } : item;
   };
-  return list(answer, 'scenarios', (s) => list(add(s, 'actors'), 'steps', (step) => add(step, 'actor')));
+  return list(answer, 'scenarios', (s) => list(add(s, 'actors'), 'steps', (step) => add(step, 'actor', 'within', 'items', 'wait')));
 }
 
 /** SCENARIO_PLAN_SCHEMA with withActorKeys before validation. The adapter validates the answer too, so the request carries this one. */

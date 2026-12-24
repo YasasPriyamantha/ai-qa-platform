@@ -237,6 +237,15 @@ Responsibilities:
 
 **Multi-actor scenarios (DEC-051):** a scenario may list `actors`, and each of its steps then names one. The rules for actors, `save` templates and the markers `{{saved:<name>}}` and `{{run}}` are in `src/planning/scenario-rules.ts`, and both the planner's checks and the generator apply them. The generated test opens one browser context per actor when the actor first acts, installs the DEC-049 guard on it and keeps it until the test ends; every step is a `test.step` named after its actor. The matching rule of a `save` is built from requirement text, never by the AI. An observation record that names an `actor` supplies locators only to that actor's steps; a record without one counts for every actor. Scenarios without actors render as before (`tests/fixtures/generator-golden/`).
 
+Such a scenario can also (Phase 9 task P6):
+
+- act on or check the one row or list item that contains a saved value or the run marker (`within`); the row is found by an element inside it that holds the value as a whole word;
+- open an address with a saved value, URL-encoded, once the same actor has seen that value, or to check that access is denied; address checks compare the path only;
+- check hidden, disabled, a field's value, a count and an order. A hidden element's locator may come from any actor's record;
+- press the Back button, and wait for another actor's change by loading the page again (a plain `goto`, never a reload) every second for up to 10 seconds, which adds 10 seconds to the test's time limit.
+
+A curly quote or dash in an expected text matches every form of the same mark.
+
 Testing categories are labels, not separate execution engines. MVP categories are functional, end-to-end, black-box, and regression. A scenario can have multiple labels. Categories belong to test scenarios, not to the underlying business requirement record.
 
 ### 3.8 Test validation and execution service

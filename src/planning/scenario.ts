@@ -16,12 +16,18 @@ const level = z.enum(['high', 'medium', 'low']);
 const step = z.object({
   /** The actor who does this step; set exactly when the scenario has `actors` (DEC-051). */
   actor: z.string().nullable(),
-  action: z.enum(['goto', 'fill', 'click', 'select', 'press', 'expect', 'save']),
+  action: z.enum(['goto', 'fill', 'click', 'select', 'press', 'expect', 'save', 'back']),
   target: z.object({ role: z.string(), name: z.string() }).strict().nullable(),
-  /** goto: path or URL; fill: text; select: option; press: key; expect text/url: the expected text or URL; save: the template. */
+  /** goto: path or URL; fill: text; select: option; press: key; expect text/url/value: the expected text, URL or field value; expect count: `<N>` or `at most <N>`; save: the template. */
   value: z.string().nullable(),
-  /** Only for `expect`. */
-  assertion: z.enum(['visible', 'text', 'url']).nullable(),
+  /** Only for `expect`; the ones after `url` only in a scenario with actors (DEC-051 item 8). */
+  assertion: z.enum(['visible', 'text', 'url', 'hidden', 'disabled', 'value', 'count', 'order']).nullable(),
+  /** With actors: the row or list item, by the saved value or run marker it contains, in which the step acts or checks. */
+  within: z.object({ role: z.enum(['row', 'listitem']), containing: z.string() }).strict().nullable(),
+  /** Only for `expect` order: the texts, in their expected order. */
+  items: z.array(z.string()).nullable(),
+  /** Only for `expect`: open the page again until the check passes (DEC-051 item 9). */
+  wait: z.boolean().nullable(),
 }).strict();
 
 const plannedScenario = z.object({
@@ -84,9 +90,15 @@ export const TEST_SCENARIO = plannedScenario.extend({
   scenarioId: z.string().regex(/^SCN-\d{4,}$/),
   /** Content version of each requirement when the scenario was planned (§4). */
   requirementVersions: z.record(z.string(), z.number().int().positive()),
-  /** Absent in a scenario without actors, as in plans made before Phase 9 task P5; so is each step's `actor`. */
+  /** Absent in a scenario without actors, as in plans made before Phase 9 task P5; so is each step's `actor`. A step's unused `within`, `items` and `wait` are absent too. */
   actors: z.array(z.string()).nullish(),
-  steps: z.array(step.extend({ actor: z.string().nullish(), locatorSource: z.enum(LOCATOR_SOURCES).nullable() }).strict()),
+  steps: z.array(step.extend({
+    actor: z.string().nullish(),
+    within: step.shape.within.optional(),
+    items: step.shape.items.optional(),
+    wait: step.shape.wait.optional(),
+    locatorSource: z.enum(LOCATOR_SOURCES).nullable(),
+  }).strict()),
   status: z.enum(SCENARIO_STATUSES),
   /** Workspace-relative candidate file, set by `generate` (Task Q4). */
   candidateFile: z.string().optional(),

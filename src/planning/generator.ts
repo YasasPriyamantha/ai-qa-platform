@@ -11,7 +11,8 @@
  * Only files that pass are written; `tests/approved/` is never written.
  * Every file gets the browser-boundary guard, and credentials are typed only on sign-in pages (T13, DEC-049).
  * A scenario with actors gets one guarded browser context per actor, kept until the test ends, and named
- * steps, saved values and a run marker (Phase 9 task P5, DEC-051); its rules are in scenario-rules.ts.
+ * steps, saved values and a run marker (Phase 9 task P5, DEC-051), and may act on rows, open addresses that hold
+ * a saved value, wait for another actor and use more checks (P6); its rules are in scenario-rules.ts.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -122,11 +123,12 @@ export function boundaryLines(config: Pick<ResolvedPhase2Config, 'allowedDomains
 
 /** Module-level helpers of a test with actors, each written only when the test uses it (noUnusedLocals). */
 const READ_VALUE_LINES = [
-  '/** Reads the value to save from the one element whose text matches the pattern. */',
+  '/** Reads the value to save from the one element whose text matches the pattern; spaces and line breaks around the text are allowed. */',
   'async function readValue(page: Page, name: string, pattern: RegExp): Promise<string> {',
-  '  const element = page.getByText(pattern);',
+  "  const loose = new RegExp(pattern.source.replace(/^\\^/, '^\\\\s*').replace(/\\$$/, '\\\\s*$'));",
+  '  const element = page.getByText(loose);',
   '  await expect(element, `the text that holds the value to save as "${name}"`).toBeVisible();',
-  '  const value = pattern.exec(await element.innerText())?.[1];',
+  '  const value = loose.exec(await element.innerText())?.[1];',
   '  if (!value) throw new Error(`No value to save as "${name}": the text on the page does not match ${pattern}`);',
   '  return value;',
   '}',
@@ -140,13 +142,17 @@ const ESCAPE_TEXT_LINES = [
   '',
 ];
 
+/** The forms of one typographic mark (DEC-051 item 4): each curly quote or dash of an expected text matches all of them. */
+const TYPOGRAPHIC: ReadonlyArray<[RegExp, string]> = [[/[‘’]/g, "[‘’']"], [/[“”]/g, '[“”"]'], [/[–—]/g, '[–—-]']];
+const typographicPattern = (text: string) => TYPOGRAPHIC.reduce((pattern, [mark, forms]) => pattern.replace(mark, forms), textPattern(text));
+
 /** Code with its single-quoted strings emptied (str() writes no line break), to look for code and not for text. */
 const withoutStrings = (code: string) => code.replace(/'(?:[^'\\]|\\.)*'/g, "''");
 
 /** The test() block of a scenario with actors, after the helpers it uses: `lines` holds one statement per step, which acts on `page`. */
 function actorTestLines(s: TestScenario, lines: readonly string[], runMarkerLabel: string): string[] {
   const used = withoutStrings(lines.join('\n'));
-  const seconds = Math.max(60, 30 * new Set(s.actors).size);
+  const seconds = Math.max(60, 30 * new Set(s.actors).size + 10 * s.steps.filter((step) => step.wait).length);
   return [
     ...(used.includes('readValue(') ? READ_VALUE_LINES : []),
     ...(used.includes('escapeText(') ? ESCAPE_TEXT_LINES : []),
@@ -192,12 +198,19 @@ function actorTestLines(s: TestScenario, lines: readonly string[], runMarkerLabe
   ];
 }
 
-/** What a step does, for its test.step title: never a typed value. */
-function stepTitle({ action, target, value, assertion }: TestScenario['steps'][number]): string {
-  const element = target ? `${target.role} "${target.name}"` : '';
+/** What a step does, for its test.step title and the reviewer: never a typed value. */
+export function stepTitle({ action, target, value, assertion, within, items, wait }: TestScenario['steps'][number]): string {
+  const scope = within ? `${within.role}${within.containing ? ` containing "${within.containing}"` : ''}` : '';
+  const inScope = scope && ` in ${scope}`;
+  const element = target ? `${target.role} "${target.name}"${inScope}` : '';
+  if (action === 'back') return 'go back';
   if (action === 'save') return `save ${templatePattern(value ?? '').name} from "${value}"`;
   if (action === 'goto') return `goto ${value}`;
-  if (action === 'expect') return element ? `expect ${element} ${assertion}` : `expect ${assertion} "${value}"`;
+  if (action === 'expect') {
+    const expected = assertion === 'order' ? (items ?? []).map((item) => ` "${item}"`).join(',') : assertion === 'value' || assertion === 'count' ? ` "${value}"` : '';
+    const check = assertion === 'text' || assertion === 'url' ? `${assertion} "${value}"${inScope}` : `${element || scope} ${assertion}${expected}`;
+    return `expect ${check}${wait ? ', opening the page again while waiting' : ''}`;
+  }
   return `${action} ${element || value}`;
 }
 
@@ -226,11 +239,16 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
   /** A typed value of a scenario with actors: its literal parts, saved values and run marker, joined when the test runs. */
   const joined = (value: string): string => valueParts(value).map((p) => (p.kind === 'text' ? str(p.text) : p.kind === 'run' ? 'RUN' : `savedValue(${str(p.text)})`)).join(' + ') || str('');
   /** An expected text with markers. At an edge, a saved value must be whole: REQ-0001 never matches REQ-00010. */
-  const markedPattern = (value: string): string => valueParts(value).map((p, i, all) => {
-    if (p.kind === 'text') return str(textPattern(p.text));
+  const markedPattern = (value: string, literalPattern = typographicPattern): string => valueParts(value).map((p, i, all) => {
+    if (p.kind === 'text') return str(literalPattern(p.text));
     const code = `escapeText(${joined(p.kind === 'run' ? '{{run}}' : `{{saved:${p.text}}}`)})`;
     return `${i === 0 ? "'(?<!\\\\w)' + " : ''}${code}${i === all.length - 1 ? " + '(?!\\\\w)'" : ''}`;
   }).join(' + ');
+
+  /** An address of a scenario with actors: each saved value is URL-encoded when the test runs. */
+  const addressExpr = (value: string): string => valueParts(value).map((p) => (p.kind === 'text' ? str(p.text) : `encodeURIComponent(${joined(`{{saved:${p.text}}}`)})`)).join(' + ') || str('');
+  /** The path of an address as the browser encodes it, without a trailing slash; the URL parser encodes the braces of a marker. */
+  const pathExpr = (address: string): string => addressExpr(new URL(address, baseUrl).pathname.replace(/\/+$/, '').replaceAll('%7B%7Bsaved:', '{{saved:').replaceAll('%7D%7D', '}}'));
 
   /** Fill and select values: one credential placeholder, or a literal found in the requirements' text. */
   const valueExpr = (n: number, value: string): string => {
@@ -256,14 +274,21 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
 
   const lines = s.steps.map((step, i) => {
     const n = i + 1;
-    const { action, target, value, assertion } = step;
+    const { action, target, value, assertion, within, items } = step;
     if (step.locatorSource === 'needs-observation') reasons.push(`step ${n}: locator ${target?.role} "${target?.name}" needs observation`);
-    const loc = target ? `page.getByRole(${str(target.role)}, { name: ${str(target.name)}, exact: true })` : '';
+    // The row is found by an element inside it (or itself), not by hasText: a row's own text joins its cells without a space.
+    const scope = `page${within ? `.getByRole(${str(within.role)})${within.containing ? `.filter({ has: page.getByText(new RegExp(${markedPattern(within.containing.trim(), textPattern)})) })` : ''}` : ''}`;
+    const loc = target ? `${scope}.getByRole(${str(target.role)}, { name: ${str(target.name)}, exact: true })` : '';
+    // A check that waits tries once per second, each time on the page opened again (DEC-051 item 9).
+    const timeout = step.wait ? '{ timeout: 1_000 }' : '';
+    const andTimeout = timeout && `, ${timeout}`;
+    const check = (code: string) => (step.wait ? `await expect(async () => { await page.goto(page.url()); ${code} }).toPass({ intervals: [1_000], timeout: 10_000 });` : code);
+    const textVisible = (pattern: string) => check(`await expect(${scope}.getByText(${pattern})).toBeVisible(${timeout});`);
     if (action === 'goto' && value !== null && !target) {
       // Resolved as Playwright resolves it, so `//host` and `/\host` are checked as the hosts they name (A2).
       const error = urlError(URL.canParse(value, baseUrl) ? new URL(value, baseUrl).href : value, allowedDomains);
       if (error) reasons.push(`step ${n}: goto ${value}: ${error}`);
-      return `await page.goto(${str(value)});`;
+      return `await page.goto(${multiActor ? addressExpr(value) : str(value)});`;
     }
     if ((action === 'fill' || action === 'select') && target && value !== null) {
       return `await ${loc}.${action === 'fill' ? 'fill' : 'selectOption'}(${valueExpr(n, value)});`;
@@ -272,26 +297,41 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     if (action === 'press' && value) return `await ${target ? loc : 'page.keyboard'}.press(${str(value)});`;
     if (action === 'expect' && assertion === 'visible' && target) {
       trace(n, [target.name]);
-      return `await expect(${loc}).toBeVisible();`;
+      return check(`await expect(${loc}).toBeVisible(${timeout});`);
     }
     if (action === 'expect' && assertion === 'text' && !target && value) {
       trace(n, [value]);
       const parts = multiActor ? valueParts(value.trim()) : [];
-      if (parts.length === 1 && parts[0].kind === 'saved') return `await expect(page.getByText(${joined(value.trim())}, { exact: true })).toBeVisible();`;
-      if (parts.some((p) => p.kind !== 'text')) return `await expect(page.getByText(new RegExp(${markedPattern(value.trim())}))).toBeVisible();`;
+      if (parts.length === 1 && parts[0].kind === 'saved') return textVisible(`${joined(value.trim())}, { exact: true }`);
+      if (parts.some((p) => p.kind !== 'text')) return textVisible(`new RegExp(${markedPattern(value.trim())})`);
+      const pattern = (multiActor ? typographicPattern : textPattern)(value.trim());
       // Under 4 characters the match is exact, so "1" does not match "10" (S5). Otherwise an escaped, case-sensitive
       // pattern that allows any whitespace between words: a message that shares its element with a close "×" or an icon
       // still matches, but "Saved" does not match "Not saved" (S5b, D1). Several matching elements fail in strict mode.
-      if (normalise(value).length < 4) return `await expect(page.getByText(${str(value)}, { exact: true })).toBeVisible();`;
-      return `await expect(page.getByText(new RegExp(${str(textPattern(value.trim()))}))).toBeVisible();`;
+      if (normalise(value).length < 4) return textVisible(pattern === textPattern(value.trim()) ? `${str(value)}, { exact: true }` : `new RegExp(${str(`^\\s*${pattern}\\s*$`)})`);
+      return textVisible(`new RegExp(${str(pattern)})`);
     }
     if (action === 'expect' && assertion === 'url' && !target && value) {
       const error = urlError(value.startsWith('/') ? new URL(value, baseUrl).href : value, allowedDomains);
       if (error) reasons.push(`step ${n}: url ${value}: ${error}`);
+      // With actors, the path only: a query, a fragment and a trailing slash do not count (DEC-051 item 6).
+      if (multiActor && !error) return check(`await expect(page).toHaveURL((url: URL) => url.pathname.replace(/\\/+$/, '') === ${pathExpr(value)}${andTimeout});`);
       const url = error ? value : new URL(value, baseUrl).href;
       trace(n, [value, url]);
       return `await expect(page).toHaveURL(${str(url)});`;
     }
+    if (action === 'expect' && assertion === 'hidden') return check(target ? `await expect(${loc}).toBeHidden(${timeout});` : `await expect(${scope}).toHaveCount(0${andTimeout});`);
+    if (action === 'expect' && assertion === 'disabled') return check(`await expect(${loc}).toBeDisabled(${timeout});`);
+    if (action === 'expect' && assertion === 'value' && value !== null) return check(`await expect(${loc}).toHaveValue(${joined(value)}${andTimeout});`);
+    if (action === 'expect' && assertion === 'count' && value) {
+      const limit = /^at most (\d+)$/.exec(value)?.[1];
+      return check(limit ? `await expect.poll(() => ${loc || scope}.count()${andTimeout}).toBeLessThanOrEqual(${limit});` : `await expect(${scope}).toHaveCount(${value}${andTimeout});`);
+    }
+    if (action === 'expect' && assertion === 'order' && items) {
+      // useInnerText keeps the cells of a row apart.
+      return check(`await expect(${scope}).toContainText([${items.map((item) => `new RegExp(${markedPattern(item.trim())})`).join(', ')}], { useInnerText: true${step.wait ? ', timeout: 1_000' : ''} });`);
+    }
+    if (action === 'back') return 'await page.goBack();';
     if (action === 'save' && value) {
       const { name, pattern } = templatePattern(value);
       return `saved.set(${str(name)}, await readValue(page, ${str(name)}, new RegExp(${str(pattern)})));`;
@@ -341,7 +381,7 @@ export function forbiddenCode(code: string): string[] {
 /** Forbidden code; MCP references and off-domain addresses in the unescaped plan strings; literal credentials in both (DEC-049). */
 function forbiddenPatterns(code: string, s: TestScenario, set: ScenarioSet, ctx: GenerateContext): string[] {
   const data = [s.scenarioId, s.title, set.planId, ...set.explorationIds, ...s.requirementIds,
-    ...s.steps.flatMap((step) => [step.value ?? '', step.target?.role ?? '', step.target?.name ?? '']),
+    ...s.steps.flatMap((step) => [step.value ?? '', step.target?.role ?? '', step.target?.name ?? '', step.within?.containing ?? '', ...(step.items ?? [])]),
     ...s.expectedResults.flatMap((e) => [e.requirementId, e.quote])];
   const reasons = forbiddenCode(code);
   if (data.some((d) => d.includes('ref='))) reasons.push('forbidden pattern: MCP reference (ref=)');
