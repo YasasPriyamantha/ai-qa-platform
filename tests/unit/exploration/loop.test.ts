@@ -423,7 +423,7 @@ describe('runExploration', () => {
     expect(files.length).toBe(3); // observations.json, evidence/ev-001.txt and evidence/ev-002.txt
     for (const file of files) expect(readFileSync(join(file.parentPath, file.name), 'utf-8')).not.toContain(SENTINEL);
     expect(JSON.parse(readFileSync(join(workspace, 'observations', 'exp-test', 'observations.json'), 'utf-8')))
-      .toMatchObject({ schemaVersion: 2, requirementIds: ['REQ-001'] });
+      .toMatchObject({ schemaVersion: 3, requirementIds: ['REQ-001'] });
   });
 
   it('requirement-guided with placeholders: the first message names the sign-in pages (Task T13, DEC-049)', async () => {

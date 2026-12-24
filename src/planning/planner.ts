@@ -52,15 +52,15 @@ export interface LoadedObservation {
 /**
  * Load `observations/<id>/observations.json` and its evidence files.
  *
- * @throws Error for a missing record or one with another schema version (no migration)
+ * @throws Error for a missing record or one with a schema version other than 2 or 3 (no migration)
  */
 export function loadObservation(projectWorkspace: string, explorationId: string): LoadedObservation {
   const dir = explorationDirectory(projectWorkspace, explorationId);
   const path = join(dir, 'observations.json');
   if (!/^[\w-]+$/.test(explorationId) || !existsSync(path)) throw new Error(`${explorationId}: no observation record at ${path}`);
   const record = JSON.parse(readFileSync(path, 'utf-8')) as ObservationRecord;
-  if (record.schemaVersion !== OBSERVATION_RECORD_SCHEMA_VERSION) {
-    throw new Error(`${explorationId}: observation record schemaVersion ${String(record.schemaVersion)} is not supported (expected ${OBSERVATION_RECORD_SCHEMA_VERSION}); re-run explore to create a new record.`);
+  if (record.schemaVersion !== 2 && record.schemaVersion !== OBSERVATION_RECORD_SCHEMA_VERSION) {
+    throw new Error(`${explorationId}: observation record schemaVersion ${String(record.schemaVersion)} is not supported (expected 2 or ${OBSERVATION_RECORD_SCHEMA_VERSION}); re-run explore to create a new record.`);
   }
   return { record, evidence: new Map(record.evidence.map((e) => [e.id, readFileSync(join(dir, e.file), 'utf-8')])) };
 }

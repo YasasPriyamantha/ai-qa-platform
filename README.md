@@ -103,7 +103,7 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 
 **Explore and plan** (AI)
 
-- `npm run qa -- explore --config <project-config-path> [--start <url>] [--requirement <ID>[,…]]`: saves `observations/<exploration-id>/`
+- `npm run qa -- explore --config <project-config-path> [--actor <actorId>] [--start <url>] [--requirement <ID>[,…]]`: saves `observations/<exploration-id>/`. `--actor` is required for projects with several actors.
 - `npm run qa -- plan --config <project-config-path> --requirements <IDs> --observations <exploration-IDs>`: saves `specs/candidates/<plan-id>.json`
 
 **Generate, validate, approve, reject** (no AI; see [Validating and approving tests](#validating-and-approving-tests))

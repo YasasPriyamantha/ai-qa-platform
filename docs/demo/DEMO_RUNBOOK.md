@@ -70,7 +70,7 @@ There is no project-creation command. Copy the shape of `project-data/the-intern
 
 1. **Import:** `npm.cmd run qa -- requirements import --config $C --document <documentId>`, then `requirements list --config $C`. Unresolved requirements are excluded from planning.
    - Free-form document instead: `requirements propose --config $C --document <documentId>`, then `requirements review --config $C --proposal <id> --reviewer <name> --accept <IDs>` (used live once in Phase 5, on SauceDemo, 2026-11-27, but never rehearsed on a client-style document).
-2. **Explore:** `npm.cmd run qa -- explore --config $C --requirement <IDs>`. Note the exploration ID (`exp-…`, the folder under `observations/`).
+2. **Explore:** `npm.cmd run qa -- explore --config $C --requirement <IDs>`; add `--actor <actorId>` when the project has more than one actor (SauceDemo, Service Desk). Note the exploration ID (`exp-…`, the folder under `observations/`).
 3. **Plan:** `npm.cmd run qa -- plan --config $C --requirements <IDs> --observations <exp-…>`. Read the rejected, not-covered and question lines. Note the plan ID.
 4. **Generate:** `npm.cmd run qa -- generate --config $C --plan <plan-id>` (no AI; writes `tests/candidates/`).
 5. **Validate:** `npm.cmd run qa -- validate --config $C --plan <plan-id>` (three executions; each scenario is `validated`, `needs-revision` or `blocked`).

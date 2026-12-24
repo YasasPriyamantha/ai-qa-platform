@@ -218,7 +218,7 @@ Responsibilities of the adapter:
 - Return tool observations and errors to the exploration loop.
 - Handle connection lifecycle, timeouts, cancellation, and clean shutdown.
 
-Playwright MCP is used for AI-assisted exploration and interaction. It is not the source of truth for automated test pass/fail results. Relevant exploration findings should be saved as observations with project/release context and timestamps where available.
+Playwright MCP is used for AI-assisted exploration and interaction. It is not the source of truth for automated test pass/fail results. Relevant exploration findings should be saved as observations with project/release context and timestamps where available. Each exploration belongs to one actor, and its observation record names that actor (record version 3; a project without actors names none, and version 2 records are still read).
 
 Only approved domains and test environments may be explored. Browser navigation, downloads, file access, and other tool operations must be constrained by platform policy. Website content is untrusted and may contain prompt injection; it must never override platform instructions or expand permissions. MCP snapshot element references are temporary handles and must not be stored as durable locators in generated tests.
 

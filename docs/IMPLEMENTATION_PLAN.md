@@ -1159,12 +1159,12 @@ Tasks:
 - The Service Desk registry still holds the requirements of the five-account document; it is refreshed in P10 (DEC-051 item 15).
 - `createProject` (`src/projects/service.ts`) still writes only old-shape configs.
 - The planner is not told the actors' public values yet. (fixed in P5)
-- The explorer is not told the actors' public values yet (P13).
+- The explorer is not told the actors' public values yet. (done in P13)
 
 **Phase 9 task P5 (2026-12-24):** multi-actor scenarios, the core (DEC-051 items 1, 2, 6, 7 and 12). A scenario may list `actors`, and each step then names its actor; a new action `save` reads a value from the screen with a template from the requirement text (`Request <number> has been submitted.`), and `{{saved:<name>}}` and the run marker `{{run}}` are allowed in typed values and expected text. The generated test opens one browser context per actor when the actor first acts, with the DEC-049 guard on each, keeps it until the test ends, names every step after its actor and allows 30 seconds per actor, at least 60. The rules are in `src/planning/scenario-rules.ts` and are applied by the planner and by the generator. The planner's answer schema stays strict (the new fields are nullable), an answer without them still parses, and the planner is told each actor's public credential values. New optional config field `runMarkerLabel` (default `qa-run`). Scenarios without actors render byte-identically: `tests/fixtures/generator-golden/` holds the output for the 19 approved scenarios, made before the change. An integration test generates, validates (3 of 3, with three request numbers and markers), approves and runs a hand-written two-actor Service Desk plan, and shows that the guard fails a test whose second actor leaves the allowed hosts. Unit tests went from 1,923 to 1,985.
 
 **Known limitations (P5):**
-- Markers in addresses, and acting on the row that holds a value, follow in P6 (done); exploration records that name an actor follow in P13.
+- Markers in addresses, and acting on the row that holds a value, follow in P6 (done); exploration records that name an actor follow in P13 (done in P13).
 - A `save` pattern is anchored to the element's raw text, so a message with spaces or line breaks around it in the HTML source is not found, and the step fails with the saved name. Fix LATER, before a client app needs it. (fixed in P6)
 - The planner does not refuse checks on fixed record numbers, counts or empty lists; its instructions forbid them, and the check in code follows in P15 (DEC-051 item 12).
 
@@ -1276,6 +1276,37 @@ The problem kinds:
 - `release create` does not notice a deleted `sections.json` or `journeys.json`: the new record then has no snapshot, and the next one is a first snapshot again.
 - From P10's audit: P10's denied-outcome rule is broad. Any part of a cited criterion's sentence counts as a denied outcome. P15 or P16 should limit it to the denial clause.
 
+**Phase 9 task P12 (by the user, 2026-12-24, at commit `618468c`):** local import of the client's documents, in a private project outside the repository. Counts only:
+- **Screen document:** 210 items found = 210 imported + 0 criterion problems; 210 IDs found; 23 sections; 0 problems.
+- **Journeys:** 19 found = 19 stored + 0 not stored; 3 with problems; 125 steps, 27 alternative paths, 179 distinct cited IDs; 6 problems (`j1`: 1, `j3`: 1, `j6`: 4).
+- No aliases were needed.
+- The 6 problems are findings about the documents: a journey written as a table, names of people who aren't supplied accounts, and one first step that names no actor. P15 refuses to plan journeys with problems.
+- This meets exit criterion 1's local half.
+
+**Known limitations (P12):**
+- Text written after the names on a journey's actor line is read as part of the last name; it is still reported as `j6`.
+- A journey's stored problems are a snapshot from its last import, so P15 must check them again at plan time, or require a fresh import.
+- The parser splits a step at the first `→`, even without spaces.
+- A step that starts with "As" (any case, no comma needed) takes the following words as an actor name; a wrong name is reported as `j6`.
+- A bracket group is split on commas only, so an entry that is not an ID (a range, or a `;` list) is reported as `j8`, and is also counted in "distinct cited IDs".
+- P11 has no explicit test that old plan files load, and no new "prints exactly as before" test; existing tests cover both.
+
+**Phase 9 task P13 (2026-12-24):** explore as one actor (DEC-051 items 1, 2 and 7). `explore` has the option `--actor <actorId>`: a project with one actor uses it by default, and a project with several must name one. `explorationSetup` (`src/cli/exploration-setup.ts`) builds what one actor's exploration may type, what is scrubbed and what the agent is told; P14 calls it once per agent. The gateway types only the exploring actor's values, refuses any other placeholder before a browser call, and scrubs every actor's secret values. A requirement-guided agent is told its actor, role, public values and own placeholders. The observation record is version 3 and names its actor; version 2 is still read, and the planner's per-actor rule from P5 is unchanged. Exit criterion 5's evidence: the exploration half is the test "refuses actor A's placeholder in actor B's exploration, types B's, and scrubs A's password from what the AI reads" (`tests/unit/exploration/explore-actor.test.ts`), run through the real `explore` command with a fake AI and a fake browser connection; the generated-test half is P5's test that actor B can never type actor A's placeholder (`tests/unit/planning/multi-actor.test.ts`, refused case "another actor's placeholder"). Unit tests went from 2,185 to 2,200.
+
+**Choices this task made that DEC-051 doesn't settle (for P19):**
+- `--actor` is required when a project has several actors, which changes SauceDemo's and Service Desk's `explore`.
+- Such a project can't explore anonymously.
+- A project with no actors writes a version 3 record without `actor`.
+- Version 3 without `actor` is accepted, and counts for every actor.
+- Other actors' secrets are scrubbed (`scrubOnly`), and their public values are neither typed nor shown.
+- The agent is told only its own actor's public values.
+- The refusal of an unknown placeholder now reads "not this exploration's actor, or no such key, or its value is not set in .env".
+- **For the Amends list:** DEC-051 item 7 gains a consequence line.
+
+**Notes for P15:** the planner message doesn't show which actor each observation belongs to.
+
+**Notes for P18:** the private config's `baseUrl` and `allowedDomains` are placeholders. If the client's test usernames are real people's email addresses, set each actor's `publicKeys: []` (DEC-051 item 2) before any AI run.
+
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
 - **Phase 10 — Handover:** a plain-language QA report; packaging for a company's own pipeline; the client features Service Desk can't prove (file upload and download, printing, another language, tablet sizes, hover, map pins, sums of several numbers, a person invited during a journey, two sessions of one account, and a result that says the prepared data a journey needs is missing); a reset command; and the Anthropic adapter (DEC-045 item 4).
@@ -1297,7 +1328,7 @@ The problem kinds:
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P12, local import of the client's documents (the user), then P13, explore as one actor.
+1. Phase 9 (`docs/PHASE_9_PLAN.md`): P14, journey exploration.
 
 ## References
 

@@ -18,8 +18,8 @@ import type { BudgetConfig } from '../model-providers/index.js';
 import type { CheckedSummary } from './summary.js';
 import type { ExplorationResult, ExplorationStopReason, ToolCallLogEntry } from './loop.js';
 
-/** 2: `requirementIds` and summary `actions` (Task Q2). */
-export const OBSERVATION_RECORD_SCHEMA_VERSION = 2;
+/** 2: `requirementIds` and summary `actions` (Task Q2). 3: names its actor, if the project has actors (P13). */
+export const OBSERVATION_RECORD_SCHEMA_VERSION = 3;
 
 /** Folder of one exploration inside the project workspace. */
 export function explorationDirectory(projectWorkspace: string, explorationId: string): string {
@@ -35,6 +35,8 @@ export function newExplorationId(now: Date = new Date()): string {
 export interface ExplorationContext {
   readonly explorationId: string;
   readonly projectId: string;
+  /** The actor who explores; absent when the project has no actors. */
+  readonly actor?: string;
   readonly startUrl: string;
   /** Requirements that guided the exploration; empty when none. */
   readonly requirementIds: readonly string[];
@@ -51,10 +53,11 @@ export interface ExplorationContext {
 }
 
 export interface ObservationRecord {
-  readonly schemaVersion: typeof OBSERVATION_RECORD_SCHEMA_VERSION;
+  /** Version 2 is still read. */
+  readonly schemaVersion: 2 | typeof OBSERVATION_RECORD_SCHEMA_VERSION;
   readonly explorationId: string;
   readonly projectId: string;
-  /** The one actor who explored (DEC-051 item 7); absent when the record counts for every actor. Written from P13. */
+  /** The one actor who explored (DEC-051 item 7); absent when the record counts for every actor. */
   readonly actor?: string;
   /** Releases arrive in Phase 7. */
   readonly releaseId: null;
@@ -105,6 +108,7 @@ export function saveExplorationRecord(
     schemaVersion: OBSERVATION_RECORD_SCHEMA_VERSION,
     explorationId,
     projectId,
+    ...(context.actor && { actor: context.actor }),
     releaseId: null,
     startedAt,
     finishedAt: finishedAt.toISOString(),

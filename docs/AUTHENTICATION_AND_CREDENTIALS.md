@@ -173,6 +173,8 @@ Loading a project configuration does not require the referenced credential envir
 
 `run` and `validate` read each actor credential from the root `.env` first, then from the environment (CI secrets). `explore` reads only `.env`.
 
+An exploration types only its own actor's placeholders (`explore --actor <actorId>`); other actors' secret values are still scrubbed from everything the AI reads (DEC-051 item 2).
+
 ### 3.4 Sign-in pages (DEC-049)
 
 Actor credentials, secret or public, are typed through their placeholder only on sign-in pages: the entries of the project's optional `signInPages`, or `baseUrl` when it is absent. This holds during exploration (the gateway refuses a credential placeholder anywhere else) and in newly generated tests (the `credential()` helper fails the test on any other page). Tests approved before T13 lack this check until they are planned, generated, validated and approved again (DEC-049 items 4 and 6).

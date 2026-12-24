@@ -45,6 +45,8 @@ export interface ParsedArgs {
     configPath: string;
     /** Start page instead of the project's baseUrl */
     startUrl?: string;
+    /** The actor who explores */
+    actorId?: string;
     /** Requirements whose pages the exploration should reach */
     requirementIds?: string[];
   };
@@ -106,7 +108,7 @@ export interface ParsedArgs {
  *   npm run qa -- run --config <project-config-path>
  *   npm run qa -- ai-check [--live]
  *   npm run qa -- mcp-check --config <project-config-path>
- *   npm run qa -- explore --config <project-config-path> [--start <url>] [--requirement <ID>[,…]]
+ *   npm run qa -- explore --config <project-config-path> [--actor <actorId>] [--start <url>] [--requirement <ID>[,…]]
  *   npm run qa -- requirements import --config <project-config-path> --document <documentId>
  *   npm run qa -- requirements list --config <project-config-path>
  *   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
@@ -165,7 +167,7 @@ export function parseArgs(args: string[]): ParsedArgs {
     return { command: 'mcp-check', mcpCheckOptions: parsed.runOptions, errors: parsed.errors };
   }
 
-  // explore command: --config as for run, plus optional --start <url> and --requirement <ID>[,…]
+  // explore command: --config as for run, plus optional --start <url>, --actor <actorId> and --requirement <ID>[,…]
   if (command === 'explore') {
     const rest = args.slice(1);
     const reqAt = rest.indexOf('--requirement');
@@ -187,11 +189,20 @@ export function parseArgs(args: string[]): ParsedArgs {
         return { command: 'explore', errors: ['--start requires a URL argument'] };
       }
     }
+    const actorAt = rest.indexOf('--actor');
+    let actorId: string | undefined;
+    if (actorAt !== -1) {
+      actorId = rest[actorAt + 1];
+      rest.splice(actorAt, 2);
+      if (!actorId || actorId.startsWith('-')) {
+        return { command: 'explore', errors: ['--actor requires an actor ID'] };
+      }
+    }
     const parsed = parseRunArgs(rest);
     if (!parsed.runOptions) return { command: 'explore', errors: parsed.errors };
     return {
       command: 'explore',
-      exploreOptions: { ...parsed.runOptions, ...(startUrl ? { startUrl } : {}), ...(requirementIds ? { requirementIds } : {}) },
+      exploreOptions: { ...parsed.runOptions, ...(startUrl ? { startUrl } : {}), ...(actorId ? { actorId } : {}), ...(requirementIds ? { requirementIds } : {}) },
       errors: [],
     };
   }
@@ -484,7 +495,7 @@ Usage:
   npm run qa -- run --config <project-config-path> [--release <id> [--ci-run-url <url>]]
   npm run qa -- ai-check [--live]
   npm run qa -- mcp-check --config <project-config-path>
-  npm run qa -- explore --config <project-config-path> [--start <url>] [--requirement <ID>[,…]]
+  npm run qa -- explore --config <project-config-path> [--actor <actorId>] [--start <url>] [--requirement <ID>[,…]]
   npm run qa -- requirements import --config <project-config-path> --document <documentId>
   npm run qa -- requirements list --config <project-config-path>
   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
@@ -548,6 +559,9 @@ explore Options:
   --start <url>         Start page (default: the project's baseUrl); must be
                         in allowedDomains. Requires AI_ENABLED=true, the API
                         key in .env and config/ai-budget.json.
+  --actor <actorId>     The actor who explores; only its credential
+                        placeholders can be typed. Required when the project
+                        has several actors.
   --requirement <IDs>   Comma-separated active requirement IDs; the model is
                         asked to reach the pages they describe.
 

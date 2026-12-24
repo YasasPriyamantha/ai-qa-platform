@@ -147,7 +147,7 @@ describe('explore (real Playwright MCP, local fixture site, fake model)', () => 
     expect(exitCode).toBe(0);
     expect(id).toMatch(/^exp-\d{8}T\d{6}Z-[0-9a-f]{6}$/);
     expect(record).toMatchObject({
-      schemaVersion: 2,
+      schemaVersion: 3,
       explorationId: id,
       projectId: 'fixture-site',
       releaseId: null,
@@ -254,7 +254,7 @@ describe('explore (real Playwright MCP, local fixture site, fake model)', () => 
     ], { startUrl: `${base}/login.html`, requirementIds: ['REQ-001'] });
 
     expect(exitCode).toBe(0);
-    expect(record).toMatchObject({ schemaVersion: 2, requirementIds: ['REQ-001'], stopReason: 'completed' });
+    expect(record).toMatchObject({ schemaVersion: 3, requirementIds: ['REQ-001'], stopReason: 'completed' });
     expect(record.toolCalls.map((c: { error: boolean }) => c.error)).toEqual([false, false, false, false, false, false]);
     expect(record.toolCalls[3].arguments.text).toBe('{{credential:member.password}}');
     expect(record.pagesVisited).toContain(`${base}/members.html`);

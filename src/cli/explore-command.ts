@@ -4,7 +4,8 @@
  * Runs one AI exploration (P3 loop, P2 gateway, P1 connection) of a project's
  * baseUrl or --start URL and saves the observation record. The project's
  * exploration.mode decides whether it is read-only or interactive, and
- * --requirement guides it to the pages those requirements describe (Q2). Refuses
+ * --requirement guides it to the pages those requirements describe (Q2). It belongs
+ * to one actor, --actor when the project has several (P13, DEC-051 item 2). Refuses
  * before starting MCP unless AI is enabled, the API key is present and a
  * valid budget exists. The MCP server's output directory is a temporary folder
  * outside the project, deleted when the exploration ends or is interrupted,
@@ -14,10 +15,9 @@
 import { join, resolve } from 'node:path';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { constants, tmpdir } from 'node:os';
-import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
+import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { validateBaseUrl } from '../projects/loader.js';
 import { signInPagesOf } from '../projects/sign-in-pages.js';
-import { getEnvSecret } from '../provider-secrets/index.js';
 import { loadRequirementRegistry, type Requirement } from '../requirements/index.js';
 import type { ProviderAdapter } from '../model-providers/index.js';
 import { buildPlaywrightMcpLaunch, McpConnection } from '../mcp/playwright-mcp.js';
@@ -25,6 +25,7 @@ import { ToolGateway } from '../mcp/tool-gateway.js';
 import { runExploration } from '../exploration/loop.js';
 import { newExplorationId, saveExplorationRecord, type ExplorationContext } from '../exploration/record.js';
 import { loadAiSetup } from './ai-setup.js';
+import { explorationSetup } from './exploration-setup.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
@@ -38,6 +39,8 @@ export interface ExploreOptions {
   readonly configPath: string;
   /** Start page instead of the project's baseUrl; must pass the domain rule. */
   readonly startUrl?: string;
+  /** The actor who explores; required when the project has several, else its only one. */
+  readonly actorId?: string;
   /** Directory holding .env and config/ (default: the platform folder). */
   readonly rootDir?: string;
   /** Requirement IDs whose pages the exploration should reach. */
@@ -60,6 +63,14 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
     const title = err instanceof ConfigValidationError ? 'Invalid project configuration' : 'Cannot load project configuration';
     displayError(title, (err as Error).message);
     return EXIT_FAILURE;
+  }
+  const actorIds = config.actors.map((a) => a.actorId);
+  const actorId = options.actorId ?? (actorIds.length === 1 ? actorIds[0] : undefined);
+  if (actorId === undefined && actorIds.length > 1) {
+    return refuse(`this project has several actors; choose one with --actor: ${actorIds.join(', ')}`);
+  }
+  if (actorId !== undefined && !actorIds.includes(actorId)) {
+    return refuse(actorIds.length === 0 ? 'this project has no actors' : `unknown actor ${actorId}; choose one with --actor: ${actorIds.join(', ')}`);
   }
   const requirementIds = options.requirementIds ?? [];
   let requirements: Requirement[] = [];
@@ -87,19 +98,8 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
   const { envFile } = secretContext;
 
   // Actor credential values from the parsed root .env (never process.env); the model only sees placeholders (DEC-041 §7).
-  // Public values are typed the same way but not scrubbed from what the model reads (DEC-051 item 2).
-  const credentials: Record<string, Record<string, string>> = {};
-  const publicCredentials: Record<string, Record<string, string>> = {};
-  const credentialPlaceholders: string[] = [];
-  const secret = secretVariables(config.actors);
-  for (const actor of config.actors) {
-    for (const [key, variable] of Object.entries(actor.credentials)) {
-      const value = envFile.success ? getEnvSecret(envFile.values, variable) : undefined;
-      if (value === undefined) continue;
-      ((secret.has(variable) ? credentials : publicCredentials)[actor.actorId] ??= {})[key] = value;
-      credentialPlaceholders.push(`{{credential:${actor.actorId}.${key}}}`);
-    }
-  }
+  // Only the exploring actor's values can be typed; every actor's secret values are scrubbed (DEC-051 item 2).
+  const setup = explorationSetup(config, actorId, envFile.success ? envFile.values : {});
   const mode = config.exploration?.mode ?? 'read-only';
   const signInPages = signInPagesOf(config);
 
@@ -107,6 +107,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
   const context: ExplorationContext = {
     explorationId: newExplorationId(),
     projectId: config.projectId,
+    ...(setup.actorId && { actor: setup.actorId }),
     startUrl,
     requirementIds,
     providerId: provider.providerId,
@@ -152,8 +153,9 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
         maxToolCalls: MAX_TOOL_CALLS,
         callTimeoutMs: CALL_TIMEOUT_MS,
         mode,
-        credentials,
-        publicCredentials,
+        credentials: setup.credentials,
+        publicCredentials: setup.publicCredentials,
+        scrubOnly: setup.scrubOnly,
         signInPages,
       });
     } catch (err) {
@@ -172,7 +174,8 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
       maxAiRequests: context.limits.maxAiRequests,
       maxDurationMs: MAX_DURATION_MS,
       requirements,
-      credentialPlaceholders,
+      credentialPlaceholders: setup.placeholders,
+      ...(setup.actorId && setup.roleId && { actor: { actorId: setup.actorId, roleId: setup.roleId, publicValues: setup.publicValues } }),
       signInPages,
     });
   } catch (err) {
@@ -194,6 +197,7 @@ export async function executeExploreCommand(options: ExploreOptions): Promise<nu
   const { record, recordPath } = saved;
   const limits = context.limits.budget;
   console.log('');
+  console.log(`  Actor:         ${record.actor ?? 'none'}`);
   console.log(`  Stop reason:   ${record.stopReason}${record.error ? ` (${record.error})` : ''}`);
   console.log(`  Pages visited: ${record.pagesVisited.length}`);
   for (const page of record.pagesVisited) console.log(`    - ${page}`);

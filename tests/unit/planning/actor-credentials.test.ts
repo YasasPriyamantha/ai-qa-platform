@@ -244,17 +244,22 @@ describe('explore and the gateway', () => {
     writeAiConfig();
     vi.spyOn(McpConnection, 'connect').mockResolvedValue({ close: async () => undefined } as never);
     const create = vi.spyOn(ToolGateway, 'create').mockRejectedValue(new Error('stopped by the test'));
-    const explore = () => executeExploreCommand({ configPath, rootDir: root, adapter: { execute: vi.fn() } as never });
+    const explore = () => executeExploreCommand({ configPath, rootDir: root, actorId: 'standard_user', adapter: { execute: vi.fn() } as never });
     const password = { password: 'secret_sauce' };
     expect(await explore()).toBe(1);
-    expect(create.mock.calls[0][1]).toMatchObject({
-      credentials: { standard_user: password, locked_out_user: password },
-      publicCredentials: { standard_user: { username: 'standard_user' }, locked_out_user: { username: 'locked_out_user' } },
+    const optionsOf = (n: number) => { const { credentials, publicCredentials, scrubOnly } = create.mock.calls[n][1]; return { credentials, publicCredentials, scrubOnly }; };
+    expect(optionsOf(0)).toEqual({
+      credentials: { standard_user: password },
+      publicCredentials: { standard_user: { username: 'standard_user' } },
+      scrubOnly: { locked_out_user: password },
     });
     toOldShape();
     expect(await explore()).toBe(1);
-    expect(create.mock.calls[1][1].credentials?.standard_user).toEqual({ username: 'standard_user', ...password });
-    expect(create.mock.calls[1][1].publicCredentials).toEqual({});
+    expect(optionsOf(1)).toEqual({
+      credentials: { standard_user: { username: 'standard_user', ...password } },
+      publicCredentials: {},
+      scrubOnly: { locked_out_user: { username: 'locked_out_user', ...password } },
+    });
   });
 });
 

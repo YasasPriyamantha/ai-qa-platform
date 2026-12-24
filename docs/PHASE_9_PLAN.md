@@ -1,6 +1,6 @@
 # Phase 9 Plan: Client features (multi-actor journeys and the client's document format)
 
-**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents entered the repository with P10), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24), P10 (2026-12-24), P11 (2026-12-24).
+**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents entered the repository with P10), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24), P10 (2026-12-24), P11 (2026-12-24), P12 (by you, 2026-12-24, at `618468c`), P13 (2026-12-24).
 **Follows:** `docs/PHASE_8_PLAN.md` (Phase 8 done, 2026-12-19) and the Phase 9 proposal agreed with the user on 2026-12-20.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Client data:** the client's documents and project never enter this repository, CI, a coding-agent prompt or test evidence (DEC-044). This plan describes their format only in general terms.
@@ -279,7 +279,7 @@ Each of these gets full criteria and a prompt when we reach it.
   - Release comparison of screen sections (DEC-051 item 4, moved from P10). It is not covered by the cut of journey versions (cut list item 3), so P19 must account for it.
 - **P12 Local import of the client's documents (you).**
   - I give you a ready-made private config to fill in. In a private project folder outside the repository (allowed since T11), import both documents.
-  - Import the screen-requirements document first: cited IDs are checked against the criteria already imported. Fill in the actors' `aliases` with the names the journeys use.
+  - Import the screen-requirements document first: cited IDs are checked against the criteria already imported. Fill in the actors' `aliases` where the journeys use other names for the accounts (none were needed in P12; names of people who aren't supplied accounts stay reported as `j6`).
   - Record the counts only. Exit criterion 1.
     - Criteria: items found, imported, criterion problems and IDs found.
     - Journeys, as `requirements import` prints them: journeys found, stored and not stored, journeys with problems, problems by kind, steps, alternative paths and distinct cited IDs.

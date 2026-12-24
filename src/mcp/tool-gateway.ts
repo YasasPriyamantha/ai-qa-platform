@@ -85,6 +85,8 @@ export interface ToolGatewayOptions {
   readonly credentials?: CredentialValues;
   /** Credential values that are not secret (DEC-051 item 2): substituted, never scrubbed. */
   readonly publicCredentials?: CredentialValues;
+  /** Other actors' secret values (DEC-051 item 2): scrubbed from every result, never substituted. */
+  readonly scrubOnly?: CredentialValues;
   /** Pages where credential placeholders may be typed (DEC-049), from signInPagesOf(). */
   readonly signInPages: readonly string[];
 }
@@ -165,7 +167,8 @@ export class ToolGateway {
     readonly tools: readonly ToolDefinition[],
     private readonly checks: ReadonlyMap<string, ArgumentCheck>
   ) {
-    this.secrets = credentialForms(Object.values(options.credentials ?? {}).flatMap((values) => Object.values(values)));
+    this.secrets = credentialForms([options.credentials ?? {}, options.scrubOnly ?? {}]
+      .flatMap((source) => Object.values(source).flatMap((values) => Object.values(values))));
   }
 
   /** Replace every form of every secret credential value in `text` with [REDACTED] (DEC-041 §7). */
@@ -224,7 +227,7 @@ export class ToolGateway {
     const typesCredential = toolCall.name === 'browser_type' && [...String(record.text).matchAll(CREDENTIAL_PLACEHOLDER)].length > 0;
     if (toolCall.name === 'browser_type') {
       const filled = fillCredentials(String(record.text), [this.options.credentials ?? {}, this.options.publicCredentials ?? {}]);
-      if ('unknown' in filled) return fail(`unknown credential placeholder ${filled.unknown}: no such actor or key, or its value is not set in .env`);
+      if ('unknown' in filled) return fail(`unknown credential placeholder ${filled.unknown}: not this exploration's actor, or no such key, or its value is not set in .env`);
       record = { ...record, text: filled.text };
     }
     if (toolCall.name === 'browser_navigate') {
