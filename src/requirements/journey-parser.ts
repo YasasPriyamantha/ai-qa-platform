@@ -136,7 +136,7 @@ function parseActors(line: string): JourneyActor[] {
 }
 
 /** The actors a step's action names; text in double quotes or backticks never names one. */
-function namesInAction(action: string, journeyNames: ReadonlySet<string>): string[] {
+export function namesInAction(action: string, journeyNames: ReadonlySet<string>): string[] {
   const masked = foldTypography(action).replace(/"[^"]*"|`[^`]*`/g, '\0').replace(/\*/g, '');
   const names: string[] = [];
   const as = AS_NAME.exec(masked);

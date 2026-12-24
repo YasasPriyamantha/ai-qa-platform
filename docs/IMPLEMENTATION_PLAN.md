@@ -1166,7 +1166,7 @@ Tasks:
 **Known limitations (P5):**
 - Markers in addresses, and acting on the row that holds a value, follow in P6 (done); exploration records that name an actor follow in P13 (done in P13).
 - A `save` pattern is anchored to the element's raw text, so a message with spaces or line breaks around it in the HTML source is not found, and the step fails with the saved name. Fix LATER, before a client app needs it. (fixed in P6)
-- The planner does not refuse checks on fixed record numbers, counts or empty lists; its instructions forbid them, and the check in code follows in P15 (DEC-051 item 12).
+- The planner does not refuse checks on fixed record numbers, counts or empty lists; its instructions forbid them, and the check in code follows in P15 (DEC-051 item 12). (done in P15, for journey scenarios)
 
 **Phase 9 task P6 (2026-12-24):** rows, addresses and new checks, for scenarios with actors only (DEC-051 items 4, 6 to 10 and 12; D3a, D2a/D3b, D5, D23, and the typographic part of D13b). A step may carry `within`: the row or list item that contains a saved value or the run marker. A `goto` and a url check may hold `{{saved:<name>}}` after a literal path, once the same actor has seen the value, or when the next step checks that access is denied; url checks compare the path only. New checks: hidden, disabled, field value, count and order. New action `back`. `wait` on a check opens the page again every second, for up to 10 seconds, after another actor's step. A `save` accepts spaces and line breaks around the message, and a curly quote or dash in an expected text matches the other forms of the same mark. The planner and the generator apply the same rules (`src/planning/scenario-rules.ts`), and `approve` shows the new checks to the reviewer. Three choices to know:
 - A hidden element's locator may have been observed by any actor, not only the step's own, because it is hidden for that actor by design. This departs from DEC-051 item 7.
@@ -1212,7 +1212,7 @@ Unit tests went from 2,086 to 2,131.
 - Priority is medium, because the format has none.
 - Criteria have no role, so the role check doesn't apply to them.
 - The title is the first 80 characters of the sentence, cut at a word boundary.
-- Each cited criterion needs at least one quote from its own sentence. Whether a journey quote counts is for P15.
+- Each cited criterion needs at least one quote from its own sentence. Whether a journey quote counts is for P15. (decided in P15: it does, for the IDs its part cites)
 - The criterion sentence counts as a denied outcome, for opening an address the actor has not seen.
 - The document-level text counts for every criterion of the document.
 - Appendices are sections of their own, not document-level text.
@@ -1251,7 +1251,7 @@ The problem kinds:
 - `document`: a level-2 heading, or text after a journey's `---`, that belongs to no journey.
 
 **Choices this task made that DEC-051 doesn't settle (for P19):**
-- A journey with problems is stored with them, and the import exits 0. P15 refuses to plan it.
+- A journey with problems is stored with them, and the import exits 0. P15 refuses to plan it. (done in P15)
 - A journey ID used twice: no occurrence is stored, and an earlier record is kept as it is, not retired.
 - An actor name matches an actor's ID, name or alias, ignoring case.
 - A step names its actor with "As <name>, …" or "As the <alias>, …" at its start, or "Sign in (again) as <name>" anywhere in the action. Text in double quotes or backticks never names one. A name also ends at `(` and `;`. "As A and B, …" names both when B is on the actor line.
@@ -1285,7 +1285,7 @@ The problem kinds:
 
 **Known limitations (P12):**
 - Text written after the names on a journey's actor line is read as part of the last name; it is still reported as `j6`.
-- A journey's stored problems are a snapshot from its last import, so P15 must check them again at plan time, or require a fresh import.
+- A journey's stored problems are a snapshot from its last import, so P15 must check them again at plan time, or require a fresh import. (done in P15: checked again at plan time)
 - The parser splits a step at the first `→`, even without spaces.
 - A step that starts with "As" (any case, no comma needed) takes the following words as an actor name; a wrong name is reported as `j6`.
 - A bracket group is split on commas only, so an entry that is not an ID (a range, or a `;` list) is reported as `j8`, and is also counted in "distinct cited IDs".
@@ -1303,7 +1303,7 @@ The problem kinds:
 - The refusal of an unknown placeholder now reads "not this exploration's actor, or no such key, or its value is not set in .env".
 - **For the Amends list:** DEC-051 item 7 gains a consequence line.
 
-**Notes for P15:** the planner message doesn't show which actor each observation belongs to.
+**Notes for P15:** the planner message doesn't show which actor each observation belongs to. (done in P15)
 
 **Notes for P18:** the private config's `baseUrl` and `allowedDomains` are placeholders. If the client's test usernames are real people's email addresses, set each actor's `publicKeys: []` (DEC-051 item 2) before any AI run.
 
@@ -1323,7 +1323,7 @@ The problem kinds:
 - Records have the optional field `journey`, with the run ID all agents share.
 - A journey record's `requirementIds` are the IDs its own agent's steps cite.
 - The agent's own placeholders are not scrubbed from its goals: they hold no value, but an actor ID can equal a secret username. Any other actor's placeholder in journey text is replaced with `[REDACTED]`.
-- An agent whose later turn threw an error is saved with the stop reason and summary of its last finished turn.
+- An agent whose later turn threw an error is saved with the stop reason and summary of its last finished turn. Such a record can still say `completed`. (done in P15: `plan --journey` refuses a run in which a turn is missing)
 - **For the Amends list:** the observation record (DEC-040 §8) gains the optional `journey` field and new stop reasons.
 
 **Known limitations (P14):**
@@ -1333,16 +1333,52 @@ The problem kinds:
 - The time limit doesn't cut off an AI request that is already running, as in a single exploration.
 
 **Notes for P15:**
-- Find one run's records by `journey.runId`.
-- The record's summary is the last turn's.
-- Key evidence by exploration ID when combining records.
-- Alternative paths were not performed.
-- From P13: the planner message doesn't show which actor each observation belongs to.
+- Find one run's records by `journey.runId`. (done in P15)
+- The record's summary is the last turn's. (done in P15: used as it is)
+- Key evidence by exploration ID when combining records. (done in P15: evidence is listed per record, and locators count per actor)
+- Alternative paths were not performed. (done in P15: the planner is told)
+- From P13: the planner message doesn't show which actor each observation belongs to. (done in P15)
 
 **Notes for P16:**
 - Raise `config/ai-budget.json` before the live run (for example about 120 requests, 800k input and 80k output tokens), and set a spending cap.
 - J01 needs about 95 tool calls.
 - The Service Desk config is now interactive.
+
+**Phase 9 task P15 (2026-12-24):** journey planning (DEC-051 items 5, 6, 7, 12 and 17). `plan --journey <journeyId> --observations <IDs>` plans one imported journey from the records of one complete `explore --journey` run, and keeps exactly one scenario per path: the main path, and the alternative paths chosen with `--paths`. The requirements are those the journey's steps, its outcome and the chosen paths cite. Before any AI request, the journey is checked again against today's config and registry (`checkJourney` in `src/requirements/journeys.ts`, the same checks as the import), and the records must be of this journey, of one run and of its current version, with every turn completed (`src/planning/journey-plan.ts`). The journey's text counts as requirement text for typed values, templates, rows and expected text, through one helper that the planner and the generator share (`src/planning/journey-text.ts`), so `generate`, `validate` and `approve` accept exactly what `plan` accepted. A number in expected text must come from a saved value, the run marker or a value typed earlier. Each scenario stores its `journey` (key, ID, path, content version), its test names it in the header, and `generate`, `validate` and `approve` refuse it once the journey changed. The planner message names each observation's actor. Tests use a fake AI only; live runs are P16. Unit tests went from 2,250 to 2,309.
+
+**Choices this task made that DEC-051 doesn't settle (for P19):**
+- A quote from a journey part counts toward the own-sentence rule, and toward `notCovered`, for the IDs that part cites.
+- Exactly one scenario per path. The main path is always planned; other paths only with `--paths`. A path without an accepted scenario is listed as not covered.
+- The AI returns `journeyPath` ("main" or a path ID). It is never stored; the platform stores `journey`, including the key.
+- Journeys are re-checked at plan time. An actor name that now stands for another actor than at import is refused too.
+- `approve` (like `generate` and `validate`) refuses a scenario whose journey changed, was retired or is gone.
+- A record of another journey is refused, and the run must be complete, of one run ID and of the current journey version. A turn counts only in the record of its own actor and with the same steps. A plain exploration is allowed beside the run.
+- The outcome text also counts in path scenarios, although a path may stop before the end.
+- The test-data rule is checked in code for journey scenarios only. In plain actor scenarios it stays an instruction.
+- A number inside a record number counts, so `REQ-0001` and `REQ-9999` are both refused in expected text. An address check may also hold the numbers of an address opened earlier in the scenario, because J03-A opens `/customer/requests/REQ-9999`; a text check may not.
+- For a journey scenario, expected texts and quotes are compared with typography folded.
+- The planner's instructions gained one line: "Set journeyPath to null unless the message has a journey block."
+- **For the Amends list:**
+  - DEC-051 item 6: the stored `journey` gains `key`; the planner output gains `journeyPath`, and the platform fills `journey`;
+  - DEC-041 §1: journey quotes trace to the IDs of the part they come from;
+  - DEC-051 item 12: checked in code for journey scenarios.
+
+**Question for P19:** `release create` lists a changed journey as information only (DEC-051 item 14), while a changed screen section flags its tests (P11). Should approved tests planned from a changed journey be flagged too?
+
+**Known limitations (P15):**
+- P10's denied-outcome rule is wider in journey plans, where about 20 criteria are planned together. P16's reviewer checks that every `goto` with a saved value the actor hasn't seen is followed by an access-denied text.
+- `notCovered` doesn't fold typography, and P10's limitation on typography in single-actor checks is still open.
+- Steps that act on email or SMS are not planned; the AI is told to list them as manual, and no code checks it.
+- Plain actor scenarios rely on the instruction for the test-data rule.
+- The test-data rule compares single numbers: after "2027-01-10" is typed, "Notifications (10)" passes it.
+- Journey text reaches the AI as written, like requirement text: `plan` does not scrub a secret value or a placeholder that a document contains. `explore --journey` does.
+
+**Notes for P16:**
+- Raise the budget first (P14's note), including the per-request limits. The J01 planner message with `--paths J01-B` is about 56,000 characters with the small fixture records, plus about 6,700 characters of instructions; real snapshots make it larger.
+- J01: `explore --journey J01`, then `plan --journey J01 --paths J01-B,J01-C,J01-E --observations <the printed IDs>`.
+- J02: the same with `--paths J02-A,J02-B`. J03: the same with `--paths J03-A,J03-B`, because J03 tests that two customers stay apart.
+- J01-D needs a second tab, which the action set can't do; expect a question.
+- Exit criterion 4 needs one access-denied check per role. The journeys give customer (J03-A) and auditor (J01-E); admin and worker come from a plain plan of the screen criteria, for example `plan --requirements SD-005,SD-006,… --observations …`.
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
@@ -1365,7 +1401,7 @@ The problem kinds:
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P15, journey planning.
+1. Phase 9 (`docs/PHASE_9_PLAN.md`): P16, live AI rehearsal on Service Desk V1 (the user, with me).
 
 ## References
 

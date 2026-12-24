@@ -13,6 +13,7 @@
  *   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
  *   npm run qa -- requirements review --config <project-config-path> --proposal <id> --reviewer <name> [--accept <IDs>] [--reject <IDs>]
  *   npm run qa -- plan --config <project-config-path> --requirements <ID>[,…] --observations <exploration-id>[,…]
+ *   npm run qa -- plan --config <project-config-path> --journey <journeyId> [--paths <path-ID>[,…]] --observations <exploration-id>[,…]
  *   npm run qa -- generate --config <project-config-path> --plan <plan-id> [--replace]
  *   npm run qa -- validate --config <project-config-path> --plan <plan-id> [--scenario <SCN-…>[,…]]
  *   npm run qa -- approve --config <project-config-path> --scenario <SCN-…>[,…] --reviewer <name>

@@ -9,7 +9,7 @@ import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import { getProjectStoragePaths } from '../projects/storage.js';
 import type { ActorProfile } from '../projects/index.js';
 import {
-  foldName, journeyDocument, parseJourneyDocument,
+  foldName, journeyDocument, namesInAction, parseJourneyDocument,
   type JourneyActor, type JourneyContent, type JourneyDocument, type JourneyProblem, type JourneyStep, type ParsedJourney,
 } from './journey-parser.js';
 import { importFailure, isActiveId, loadImportInputs, loadRequirementRegistry, readVerifiedSnapshot, type ImportFailure, type ImportOptions, type RequirementRegistryWithHistory } from './registry.js';
@@ -69,35 +69,75 @@ const idOf = (name: string | null, actors: readonly ActorProfile[]): string | nu
   return matches.length === 1 ? matches[0] : null;
 };
 
+/** A place in a journey that names actors or cites requirements; `at` is its line at import, or its name at plan time. */
+interface Place<At> { at: At; text: string; names?: readonly string[]; citedIds?: readonly string[] }
+
+/** The checks of a journey against the project's actors (j2, j6, j7) and requirements (j8). */
+function projectProblems<At>(actorLine: Place<At>, steps: ReadonlyArray<Place<At>>, others: ReadonlyArray<Place<At>>, actors: readonly ActorProfile[], registry: RequirementRegistryWithHistory): Array<{ kind: JourneyProblem['kind']; at: At; text: string; message: string }> {
+  const problems: ReturnType<typeof projectProblems<At>> = [];
+  const report = (kind: JourneyProblem['kind'], { at, text }: Place<At>, message: string) => void problems.push({ kind, at, text, message });
+  /** The actor's ID, or null after reporting j6. */
+  const match = (name: string, place: Place<At>): string | null => {
+    const matches = matchActor(name, actors);
+    if (matches.length !== 1) report('j6', place, matches.length === 0 ? `"${name}" is no actor of the project; add it to an actor's aliases` : `"${name}" matches more than one actor: ${matches.join(', ')}`);
+    return matches.length === 1 ? matches[0] : null;
+  };
+  const cited = (place: Place<At>) => {
+    for (const id of place.citedIds ?? []) if (!isActiveId(registry, id)) report('j8', place, `${id} is not an active requirement of the project`);
+  };
+
+  const onLine = actorLine.names ?? [];
+  const journeyActors = new Set(onLine.map((name) => match(name, actorLine)));
+  for (const step of steps) {
+    const names = new Map((step.names ?? []).map((name) => [foldName(name), name]));
+    const ids = new Set([...names.values()].map((name) => match(name, step)).filter((id) => id !== null));
+    if (ids.size > 1) report('j2', step, `the step names more than one actor: ${[...ids].join(', ')}`);
+    // Without an actor line (j9) there is nothing to compare with.
+    if (onLine.length > 0) for (const id of ids) if (!journeyActors.has(id)) report('j7', step, `${id} is not an actor of this journey`);
+    cited(step);
+  }
+  others.forEach(cited);
+  return problems;
+}
+
 /** The parsed document with the problems of the checks against the project's actors (j2, j6, j7) and requirements (j8) added. */
 export function checkJourneys(parsed: JourneyDocument, actors: readonly ActorProfile[], registry: RequirementRegistryWithHistory): JourneyDocument {
   const journeys = parsed.journeys.map((journey): ParsedJourney => {
-    const problems = [...journey.problems];
-    const report = (kind: JourneyProblem['kind'], line: number, text: string, message: string) => void problems.push({ kind, line, message, text });
-    /** The actor's ID, or null after reporting j6. */
-    const match = (name: string, line: number, text: string): string | null => {
-      const matches = matchActor(name, actors);
-      if (matches.length !== 1) report('j6', line, text, matches.length === 0 ? `"${name}" is no actor of the project; add it to an actor's aliases` : `"${name}" matches more than one actor: ${matches.join(', ')}`);
-      return matches.length === 1 ? matches[0] : null;
-    };
-    const cited = (ids: readonly string[], line: number, text: string) => {
-      for (const id of ids) if (!isActiveId(registry, id)) report('j8', line, text, `${id} is not an active requirement of the project`);
-    };
-
-    const journeyActors = new Set(journey.actors.map(({ name }) => match(name, journey.actorLineNumber, journey.actorLine)));
-    for (const step of journey.steps) {
-      const names = new Map(step.namedActors.map((name) => [foldName(name), name]));
-      const ids = new Set([...names.values()].map((name) => match(name, step.line, step.text)).filter((id) => id !== null));
-      if (ids.size > 1) report('j2', step.line, step.text, `the step names more than one actor: ${[...ids].join(', ')}`);
-      // Without an actor line (j9) there is nothing to compare with.
-      if (journey.actors.length > 0) for (const id of ids) if (!journeyActors.has(id)) report('j7', step.line, step.text, `${id} is not an actor of this journey`);
-      cited(step.citedIds, step.line, step.text);
-    }
-    if (journey.outcome) cited(journey.outcome.citedIds, journey.outcomeLine, journey.outcome.text);
-    journey.paths.forEach((path, i) => cited(path.citedIds, journey.pathLines[i], `${path.pathId ?? ''} ${path.title}`.trim()));
-    return { ...journey, problems: problems.sort((a, b) => a.line - b.line) };
+    const found = projectProblems(
+      { at: journey.actorLineNumber, text: journey.actorLine, names: journey.actors.map((a) => a.name) },
+      journey.steps.map((s) => ({ at: s.line, text: s.text, names: s.namedActors, citedIds: s.citedIds })),
+      [
+        ...(journey.outcome ? [{ at: journey.outcomeLine, ...journey.outcome }] : []),
+        ...journey.paths.map((path, i) => ({ at: journey.pathLines[i], text: `${path.pathId ?? ''} ${path.title}`.trim(), citedIds: path.citedIds })),
+      ],
+      actors, registry
+    ).map(({ kind, at, text, message }): JourneyProblem => ({ kind, line: at, message, text }));
+    return { ...journey, problems: [...journey.problems, ...found].sort((a, b) => a.line - b.line) };
   });
   return journeyDocument(journeys, parsed.problems.filter((p) => p.kind === 'document'));
+}
+
+/**
+ * The same checks for a stored journey, against today's config and registry (P15): its stored problems and actor IDs are
+ * those of its last import. A name that now stands for another actor is a problem too. Each problem names its place.
+ */
+export function checkJourney(journey: JourneyRecord, actors: readonly ActorProfile[], registry: RequirementRegistryWithHistory): string[] {
+  const onLine = new Set(journey.actors.map((a) => foldName(a.name)));
+  const problems = projectProblems(
+    { at: 'actor line', text: journey.actorLine, names: journey.actors.map((a) => a.name) },
+    journey.steps.map((s) => ({ at: `step ${s.number}`, text: s.text, names: [...(s.actor === null ? [] : [s.actor]), ...namesInAction(s.action, onLine)], citedIds: s.citedIds })),
+    [
+      ...(journey.outcome ? [{ at: 'outcome', ...journey.outcome }] : []),
+      ...journey.paths.map((p) => ({ at: `path ${p.pathId}`, text: p.text, citedIds: p.citedIds })),
+    ],
+    actors, registry
+  ).map(({ kind, at, message }) => `${kind}, ${at}: ${message}`);
+  const moved = [...journey.actors.map((a) => ({ at: 'actor line', name: a.name, actorId: a.actorId })), ...journey.steps.map((s) => ({ at: `step ${s.number}`, name: s.actor, actorId: s.actorId }))]
+    .flatMap(({ at, name, actorId }) => {
+      const now = idOf(name, actors);
+      return now === null || now === actorId ? [] : [`${at}: "${name}" now stands for ${now}, but stood for ${actorId ?? 'no actor'} when the journey was imported; import it again`];
+    });
+  return [...problems, ...moved];
 }
 
 /** What a content version stands for, with typography folded. */

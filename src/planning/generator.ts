@@ -24,7 +24,8 @@ import { PLATFORM_ROOT } from '../platform-root.js';
 import { validateBaseUrl } from '../projects/loader.js';
 import { PROJECT_DIRECTORIES, type ResolvedPhase2Config } from '../projects/index.js';
 import { signInPagesOf } from '../projects/sign-in-pages.js';
-import type { RequirementWithHistory, SectionRecords } from '../requirements/index.js';
+import type { JourneyRecords, RequirementWithHistory, SectionRecords } from '../requirements/index.js';
+import { journeyParts } from './journey-text.js';
 import { candidateFileOf, loadPlan, savePlan } from './plan-store.js';
 import type { ScenarioSet, TestScenario } from './scenario.js';
 import { actorReasons, normalise, PLACEHOLDER, requirementTextCheck, roleReasons, templatePattern, textPattern, valueParts, type RequirementLookup } from './scenario-rules.js';
@@ -220,6 +221,8 @@ export interface GenerateContext {
   readonly requirements: Readonly<Record<string, RequirementWithHistory>>;
   /** Screen sections by ID (loadSections), whose text also counts for the criteria linked to them. */
   readonly sections?: SectionRecords;
+  /** Journeys by key (loadJourneys), whose text also counts for the scenarios planned from them (P15). */
+  readonly journeys?: JourneyRecords;
   /** Secret credential values from the root .env, without public ones (DEC-051); never allowed in a candidate file. */
   readonly credentialValues: ReadonlyMap<string, string>;
 }
@@ -227,15 +230,22 @@ export interface GenerateContext {
 /** Render one scenario, or the reasons it cannot be generated (§2, §3, carry-over b–d). `validate` reuses it (DEC-042 §3.5). */
 export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateContext): { code: string } | { reasons: string[] } {
   const { baseUrl, allowedDomains, actors } = ctx.config;
+  let journeyTexts: string[] | undefined;
+  if (s.journey) {
+    const { key, pathId, contentVersion } = s.journey;
+    const journey = ctx.journeys?.[key];
+    if (journey?.status !== 'active' || journey.contentVersion !== contentVersion) return { reasons: [`${key}: the journey changed since planning; re-plan`] };
+    journeyTexts = journeyParts(journey, pathId).map((p) => p.text);
+  }
   const reasons: string[] = [];
   const quotes = s.expectedResults.map((e) => normalise(e.quote));
   const covered = new Set<number>();
   const lookup: RequirementLookup = (id) => ctx.requirements[id];
-  const inRequirementText = requirementTextCheck(s.requirementIds, lookup, ctx.sections);
+  const inRequirementText = requirementTextCheck(s.requirementIds, lookup, ctx.sections, journeyTexts);
   let usesCredential = false;
   // The rules of a scenario with actors, its text and quote checks included, are all in actorReasons().
   const multiActor = s.actors != null;
-  const ruleReasons = [...(multiActor ? roleReasons(s, lookup, actors) : []), ...actorReasons(s, lookup, actors, ctx.sections)];
+  const ruleReasons = [...(multiActor ? roleReasons(s, lookup, actors) : []), ...actorReasons(s, lookup, actors, ctx.sections, journeyTexts)];
   if (ruleReasons.length > 0) return { reasons: ruleReasons };
 
   /** A typed value of a scenario with actors: its literal parts, saved values and run marker, joined when the test runs. */
@@ -351,6 +361,7 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     normalise(`// Requirements: ${s.requirementIds.map((id) => `${id} (version ${s.requirementVersions[id]})`).join(', ')}`),
     `// Plan: ${set.planId}`,
     normalise(`// Explorations: ${set.explorationIds.join(', ')}`),
+    ...(s.journey ? [normalise(`// Journey: ${s.journey.journeyId} (${s.journey.pathId ?? 'main'}), version ${s.journey.contentVersion}`)] : []),
     '',
     ...(multiActor ? [
       ...boundaryLines(ctx.config, usesCredential, true),

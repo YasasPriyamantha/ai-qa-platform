@@ -108,6 +108,9 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
   - Limits of the whole journey: 200 tool calls (`--max-tool-calls`, 1 to 500) and 30 minutes (`--max-minutes`, 1 to 120). Each turn also has its own limits, which follow its number of steps.
   - All agents share the AI requests and tokens of `config/ai-budget.json`. The journey stops at the first turn that doesn't complete.
 - `npm run qa -- plan --config <project-config-path> --requirements <IDs> --observations <exploration-IDs>`: saves `specs/candidates/<plan-id>.json`
+- `npm run qa -- plan --config <project-config-path> --journey <journeyId> [--paths <IDs>] --observations <exploration-IDs>`: plans one imported journey instead, with one scenario for its main path and one for each alternative path in `--paths` (for example `J01-B,J01-C`).
+  - The requirements are those the journey cites. The observations are all the records of one complete `explore --journey` run, as that command prints them.
+  - The journey is checked again before any AI request. If it changes later, `approve` refuses its scenarios until they are planned again.
 
 **Generate, validate, approve, reject** (no AI; see [Validating and approving tests](#validating-and-approving-tests))
 

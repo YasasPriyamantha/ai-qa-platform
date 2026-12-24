@@ -5,23 +5,32 @@
  * observation records, and saves the checked scenario set to
  * `specs/candidates/<plan-id>.json`. Unknown or retired requirements and
  * unreadable observation records are refused before any AI request;
- * unresolved requirements are excluded and listed with the reason.
+ * unresolved requirements are excluded and listed with the reason. With a journey (P15), the
+ * requirements are those its chosen paths cite, and the journey is checked again against the project.
  */
 
 import { resolve } from 'node:path';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
-import { isActionable, loadRequirementRegistry, loadSections, type RequirementWithHistory, type SectionRecords } from '../requirements/index.js';
+import { checkJourney, isActionable, loadRequirementRegistry, loadSections, type SectionRecords } from '../requirements/index.js';
 import { getEnvSecret } from '../provider-secrets/index.js';
 import type { ProviderAdapter } from '../model-providers/index.js';
+import { journeyRunOf, plannedIdsOf, type JourneyPlan } from '../planning/journey-plan.js';
+import { pathName } from '../planning/journey-text.js';
 import { loadObservation, planScenarios, type LoadedObservation } from '../planning/planner.js';
 import { loadAiSetup } from './ai-setup.js';
+import { findJourney } from './journey-lookup.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
 import { EXIT_SUCCESS, EXIT_FAILURE } from './run-command.js';
 
 export interface PlanCommandOptions {
   readonly configPath: string;
-  readonly requirementIds: readonly string[];
+  /** Required without a journey. */
+  readonly requirementIds?: readonly string[];
+  /** Plan this imported journey instead, by ID or full key (P15). */
+  readonly journeyId?: string;
+  /** Alternative paths of the journey to plan besides its main path. */
+  readonly pathIds?: readonly string[];
   readonly explorationIds: readonly string[];
   /** Directory holding .env and config/ (default: the platform folder). */
   readonly rootDir?: string;
@@ -41,17 +50,31 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
     return refuse(err instanceof ConfigValidationError ? 'invalid project configuration' : 'cannot load project configuration', (err as Error).message);
   }
 
-  let stored: Record<string, RequirementWithHistory>;
+  let registry: ReturnType<typeof loadRequirementRegistry>;
   let sections: SectionRecords;
   try {
-    stored = loadRequirementRegistry(getProjectStoragePaths(config.projectWorkspace).requirementsRegistryPath).requirements;
+    registry = loadRequirementRegistry(getProjectStoragePaths(config.projectWorkspace).requirementsRegistryPath);
     sections = loadSections(config.projectWorkspace);
   } catch (err) {
     return refuse('cannot read the requirement registry', (err as Error).message);
   }
-  const unknown = options.requirementIds.filter((id) => stored[id]?.status !== 'active');
+  const stored = registry.requirements;
+  let plan: JourneyPlan | undefined;
+  if (options.journeyId !== undefined) {
+    const found = findJourney(config.projectWorkspace, options.journeyId);
+    if ('title' in found) return refuse(found.title, found.details);
+    const { journey } = found;
+    const problems = checkJourney(journey, config.actors, registry);
+    if (problems.length > 0) return refuse(`journey ${options.journeyId} no longer fits the project`, problems.join('\n'));
+    const pathIds = options.pathIds ?? [];
+    const others = pathIds.filter((id) => !journey.paths.some((p) => p.pathId === id));
+    if (others.length > 0) return refuse(`not a path of journey ${options.journeyId}: ${others.join(', ')}`, `Its paths: ${journey.paths.map((p) => p.pathId).join(', ') || 'none'}`);
+    plan = { journey, pathIds };
+  }
+  const requirementIds = plan ? plannedIdsOf(plan) : options.requirementIds ?? [];
+  const unknown = requirementIds.filter((id) => stored[id]?.status !== 'active');
   if (unknown.length > 0) return refuse('unknown or retired requirement', unknown.join(', '));
-  const requested = options.requirementIds.map((id) => stored[id]);
+  const requested = requirementIds.map((id) => stored[id]);
   const requirements = requested.filter(isActionable);
   const excluded = requested.filter((r) => !isActionable(r))
     .map((r) => ({ requirementId: r.requirementId, reason: r.unresolved?.reason ?? 'no expected result' }));
@@ -64,6 +87,8 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
   } catch (err) {
     return refuse('cannot use the observation record', (err as Error).message);
   }
+  const run = plan && journeyRunOf(plan.journey, observations.map((o) => o.record));
+  if (run && 'problems' in run) return refuse(`the observation records are not one complete run of journey ${options.journeyId}`, run.problems.join('\n'));
 
   const ai = loadAiSetup(options.rootDir ?? PLATFORM_ROOT);
   if (!ai.ok) return refuse(ai.title, ai.details);
@@ -84,6 +109,11 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
   }));
 
   console.log(`  Planning ${requirements.map((r) => r.requirementId).join(', ')} (${config.projectId}, ${provider.providerId} ${provider.defaultModelId})...`);
+  if (plan && run) {
+    console.log(`  Journey:      ${plan.journey.journeyKey} (version ${plan.journey.contentVersion})`);
+    console.log(`  Paths:        ${['main', ...plan.pathIds].join(', ')}`);
+    console.log(`  Run ID:       ${run.runId}`);
+  }
   let saved;
   try {
     saved = await planScenarios({
@@ -96,6 +126,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
       observations,
       credentialPlaceholders,
       actors,
+      ...(plan && { journey: plan }),
       providerId: provider.providerId,
       modelId: provider.defaultModelId,
       adapter: options.adapter ?? ai.setup.adapter,
@@ -112,7 +143,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
   console.log(`  Scenarios:    ${set.scenarios.length}/${set.limits.maxScenarios}`);
   for (const s of set.scenarios) {
     const unobserved = s.steps.filter((step) => step.locatorSource === 'needs-observation').length;
-    console.log(`    - ${s.scenarioId} [${s.requirementIds.join(', ')}] ${s.title}${unobserved ? ` (needs-observation: ${unobserved} step(s))` : ''}`);
+    console.log(`    - ${s.scenarioId}${s.journey ? ` (${pathName(s.journey.pathId)})` : ''} [${s.requirementIds.join(', ')}] ${s.title}${unobserved ? ` (needs-observation: ${unobserved} step(s))` : ''}`);
   }
   for (const r of set.rejected) console.log(`  Rejected:     ${r.title}: ${r.reasons.join('; ')}`);
   for (const n of set.notCovered) console.log(`  Not covered:  ${n.requirementId} ${n.case}`);

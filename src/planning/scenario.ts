@@ -40,6 +40,8 @@ const plannedScenario = z.object({
   role: z.string().nullable(),
   /** Actor IDs of a multi-actor scenario (DEC-051 item 6), or null; `role` is then null. */
   actors: z.array(z.string()).nullable(),
+  /** The path of the planned journey, "main" or a path ID; null in a plan without a journey (P15). Never stored: see `journey` below. */
+  journeyPath: z.string().nullable(),
   preconditions: z.array(z.string()),
   testData: z.array(z.string()),
   steps: z.array(step),
@@ -86,12 +88,14 @@ const validation = z.object({
 export type ScenarioValidation = z.infer<typeof validation>;
 
 /** The canonical stored scenario. */
-export const TEST_SCENARIO = plannedScenario.extend({
+export const TEST_SCENARIO = plannedScenario.omit({ journeyPath: true }).extend({
   scenarioId: z.string().regex(/^SCN-\d{4,}$/),
   /** Content version of each requirement when the scenario was planned (§4). */
   requirementVersions: z.record(z.string(), z.number().int().positive()),
   /** Content version of the screen section of each cited criterion that has one, by section ID (DEC-051 item 4); absent when none has. */
   sectionVersions: z.record(z.string(), z.number().int().positive()).optional(),
+  /** The journey path it was planned from, filled in by the platform; `pathId` is null for the main path (DEC-051 item 6). Absent without a journey. */
+  journey: z.object({ key: z.string(), journeyId: z.string(), pathId: z.string().nullable(), contentVersion: z.number().int().positive() }).strict().optional(),
   /** Absent in a scenario without actors, as in plans made before Phase 9 task P5; so is each step's `actor`. A step's unused `within`, `items` and `wait` are absent too. */
   actors: z.array(z.string()).nullish(),
   steps: z.array(step.extend({
@@ -139,7 +143,7 @@ export const SCENARIO_SET = z.object({
   scenarios: z.array(TEST_SCENARIO),
   /** Model scenarios that failed a deterministic check; not given an ID. */
   rejected: z.array(z.object({ title: z.string(), reasons: z.array(z.string()) }).strict()),
-  /** Expected results and negative cases of planned requirements that no kept scenario quotes. */
+  /** Expected results and negative cases of planned requirements that no kept scenario quotes, and planned journey paths without a scenario (by journey ID). */
   notCovered: z.array(z.object({ requirementId: z.string(), case: z.string() }).strict()),
   conflicts: z.array(z.string()),
   questions: z.array(z.string()),

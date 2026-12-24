@@ -8,7 +8,8 @@
  * found in the requirement text, step locators observed (summary claim or
  * snapshot evidence, else `needs-observation`) and coverage of each expected
  * result and negative case. The actor, marker, save, row, address and check rules of multi-actor
- * scenarios (DEC-051) are in scenario-rules.ts. Valid scenarios get platform-allocated IDs that
+ * scenarios (DEC-051) are in scenario-rules.ts. A plan of a journey (P15) keeps exactly one scenario
+ * per chosen path, whose texts may also come from the journey. Valid scenarios get platform-allocated IDs that
  * are never reused.
  */
 
@@ -28,8 +29,10 @@ import type { SecretResolutionContext } from '../provider-secrets/index.js';
 import type { ActorProfile } from '../projects/index.js';
 import type { RequirementWithHistory, SectionRecords } from '../requirements/index.js';
 import { explorationDirectory, OBSERVATION_RECORD_SCHEMA_VERSION, type ObservationRecord } from '../exploration/record.js';
+import { journeyLines, type JourneyPlan } from './journey-plan.js';
+import { journeyParts, partNames, partsWith, pathName } from './journey-text.js';
 import { listPlans, planPath, savePlan, type PlanFolders } from './plan-store.js';
-import { actorReasons, comparable, normalise, roleReasons, sectionsOf } from './scenario-rules.js';
+import { actorReasons, comparable, normalise, roleReasons, sectionsOf, testDataReasons } from './scenario-rules.js';
 import {
   SCENARIO_PLAN_SCHEMA,
   SCENARIO_SET_SCHEMA_VERSION,
@@ -85,9 +88,11 @@ function observedLocators(observations: readonly LoadedObservation[]) {
   return { summary, evidence };
 }
 
+const EXPECTED_RESULT = 'expected result';
+
 /** The positive case and each negative case ("<condition>: <expected outcome>") of a requirement, with their text. */
 const casesOf = (r: RequirementWithHistory) => [
-  { case: 'expected result', text: normalise(r.expectedResult ?? '') },
+  { case: EXPECTED_RESULT, text: normalise(r.expectedResult ?? '') },
   ...r.negativeCases.map((n) => ({ case: `negative case: ${n.condition}`, text: normalise(`${n.condition}: ${n.expectedOutcome}`) })),
 ];
 
@@ -120,12 +125,13 @@ const INSTRUCTIONS = [
   'Assertion "hidden": with a target, the element is not shown to this actor; without a target, no row or list item of the within contains the value. First check something that shows the right page is open, because an unopened page hides everything too. Assertion "disabled": the target is disabled. Assertion "value": the target field holds the value, which is copied from a quote like expected text.',
   'Assertion "count": value is a whole number, only without a target and for the rows or list items of a within, or "at most <N>" for a target or a within. Except for 0 or 1 of the rows of a within, the number must stand in a quote. Assertion "order": items lists two or more texts copied from quotes, in the order in which the rows or list items show them, with within role "row" or "listitem" and containing ""; others may stand between them.',
   'The action back (target, value and assertion null) presses the browser\'s Back button. Set wait to true on an expect step only when it checks a change that another actor made in an earlier step: the page is then opened again every second, for up to 10 seconds. Opening it again removes a message that is shown only once.',
+  'Set journeyPath to null unless the message has a journey block.',
 ].join('\n');
 
 /** What the planner may know of each actor: the credentials' keys and the values that are not secret, never a secret value or a variable name. */
 type PlannerActors = ReadonlyArray<Pick<ActorProfile, 'actorId' | 'roleId' | 'aliases' | 'credentials'> & { readonly publicValues?: Readonly<Record<string, string>> }>;
 
-function planMessage(requirements: readonly RequirementWithHistory[], observations: readonly LoadedObservation[], placeholders: readonly string[], actors: PlannerActors | undefined, sections: SectionRecords | undefined): string {
+function planMessage(requirements: readonly RequirementWithHistory[], observations: readonly LoadedObservation[], placeholders: readonly string[], actors: PlannerActors | undefined, sections: SectionRecords | undefined, journey: JourneyPlan | undefined): string {
   const lines = ['Requirements:'];
   for (const r of requirements) {
     lines.push(`- ${r.requirementId}: ${r.title} (priority ${r.priority}${r.role ? `, role ${r.role}` : ''})`);
@@ -143,6 +149,7 @@ function planMessage(requirements: readonly RequirementWithHistory[], observatio
       lines.push('', `Text of ${s.kind} "${s.heading}"${linked.length > 0 ? ` (${linked.join(', ')})` : ''}:`, s.text);
     }
   }
+  if (journey) lines.push(...journeyLines(journey));
   lines.push('', `Credential placeholders: ${placeholders.join(', ') || 'none'}`);
   if (actors?.length) lines.push('', 'Actors:');
   for (const a of actors ?? []) {
@@ -158,7 +165,7 @@ function planMessage(requirements: readonly RequirementWithHistory[], observatio
       links: p.links.filter((l) => !l.unsupported).map((l) => ({ name: l.name, url: l.url })),
       forms: p.forms.filter((f) => !f.unsupported).map((f) => ({ name: f.name, fields: f.fields.filter((x) => !x.unsupported).map((x) => key(x.role, x.name)) })),
     }));
-    lines.push('', `Observation ${o.record.explorationId} (start ${o.record.startUrl}):`, `  Pages visited: ${o.record.pagesVisited.join(', ') || 'none'}`, `  Supported summary pages: ${JSON.stringify(pages)}`);
+    lines.push('', `Observation ${o.record.explorationId} (${o.record.actor ? `actor ${o.record.actor}, ` : ''}start ${o.record.startUrl}):`, `  Pages visited: ${o.record.pagesVisited.join(', ') || 'none'}`, `  Supported summary pages: ${JSON.stringify(pages)}`);
     for (const [id, text] of o.evidence) lines.push(`  Elements in snapshot ${id}: ${[...new Set(snapshotElements(text))].join(', ')}`);
   }
   return lines.join('\n');
@@ -176,30 +183,57 @@ function lastScenarioNumber(folders: PlanFolders): number {
   return Math.max(0, ...numbers);
 }
 
+/** What is wrong with a scenario's path and actors: exactly one scenario per chosen path, and only the journey's actors (P15). */
+function journeyReasons(s: PlannedScenario, plan: JourneyPlan | undefined, plannedPaths: ReadonlyArray<string | null>): string[] {
+  if (!plan) return s.journeyPath === null ? [] : [`journeyPath ${s.journeyPath} is set, but this plan has no journey`];
+  const { journey, pathIds } = plan;
+  const reasons: string[] = [];
+  const pathId = pathOf(s);
+  if (s.journeyPath === null || (pathId !== null && !pathIds.includes(pathId))) reasons.push(`journeyPath ${s.journeyPath} is not one of the planned paths: ${['main', ...pathIds].join(', ')}`);
+  else if (plannedPaths.includes(pathId)) reasons.push(`${pathName(pathId)} is already planned`);
+  if (!s.actors) reasons.push('a journey scenario must set actors');
+  for (const id of new Set(s.actors ?? [])) if (!journey.actors.some((a) => a.actorId === id)) reasons.push(`actor ${id} is not an actor of journey ${journey.journeyId}`);
+  return reasons;
+}
+
+/** The path a journey scenario names; null for the main path. */
+const pathOf = (s: PlannedScenario): string | null => (s.journeyPath === 'main' ? null : s.journeyPath);
+
+/** Whether an expected result is quoted from a part of its journey path that cites its requirement. */
+const citedByJourney = (plan: JourneyPlan | undefined, pathId: string | null, e: PlannedScenario['expectedResults'][number]): boolean =>
+  plan !== undefined && partsWith(journeyParts(plan.journey, pathId), e.quote).some((p) => p.citedIds.includes(e.requirementId));
+
 /** Deterministic checks of one model scenario: rejection reasons, or the stored scenario without its ID. */
 function checkScenario(
   s: PlannedScenario,
   planned: ReadonlyMap<string, RequirementWithHistory>,
   observations: readonly LoadedObservation[],
   actors: PlannerActors | undefined,
-  sections: SectionRecords | undefined
+  sections: SectionRecords | undefined,
+  journey: JourneyPlan | undefined,
+  plannedPaths: ReadonlyArray<string | null>
 ): { reasons: string[] } | { scenario: Omit<TestScenario, 'scenarioId'> } {
-  const reasons: string[] = [];
+  const reasons: string[] = journeyReasons(s, journey, plannedPaths);
+  const parts = journey && journeyParts(journey.journey, pathOf(s));
   if (s.requirementIds.length === 0) reasons.push('no requirement ID');
   for (const id of s.requirementIds) if (!planned.has(id)) reasons.push(`requirement ${id} is unknown, inactive or not in this plan`);
   for (const e of s.expectedResults) {
     const r = planned.get(e.requirementId);
     const quote = r ? comparable(r, e.quote) : '';
     if (!r || !s.requirementIds.includes(e.requirementId)) reasons.push(`expected result cites ${e.requirementId}, which is not a requirement of this scenario`);
-    else if (quote === '' || ![...casesOf(r).map((c) => c.text), ...sectionsOf(r, sections).map((x) => x.text)].some((text) => comparable(r, text).includes(quote))) reasons.push(`expected result "${e.quote}" is not quoted from ${e.requirementId}`);
+    else if (quote === '' || ![...casesOf(r).map((c) => c.text), ...sectionsOf(r, sections).map((x) => x.text)].some((text) => comparable(r, text).includes(quote))) {
+      const from = partsWith(parts ?? [], e.quote);
+      if (from.length === 0) reasons.push(`expected result "${e.quote}" is not quoted from ${e.requirementId}`);
+      else if (!citedByJourney(journey, pathOf(s), e)) reasons.push(`expected result "${e.quote}" is from ${partNames(from)}, which ${from.length === 1 ? "doesn't" : "don't"} cite ${e.requirementId}`);
+    }
   }
-  // Screen text is no case of its own, so each criterion also needs a quote from its sentence. Whether a journey quote counts is open (P15).
+  // Screen text is no case of its own, so each criterion also needs a quote from its sentence, or from a journey part that cites it (P15).
   for (const id of s.requirementIds) {
     const r = planned.get(id);
-    if (r?.sectionId && !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && comparable(r, r.expectedResult ?? '').includes(comparable(r, e.quote)))) reasons.push(`quote at least one part of ${id}'s criterion`);
+    if (r?.sectionId && !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && (comparable(r, r.expectedResult ?? '').includes(comparable(r, e.quote)) || citedByJourney(journey, pathOf(s), e)))) reasons.push(`quote at least one part of ${id}'s criterion`);
   }
   const lookup = (id: string) => planned.get(id);
-  reasons.push(...roleReasons(s, lookup, actors), ...actorReasons(s, lookup, actors ?? [], sections));
+  reasons.push(...roleReasons(s, lookup, actors), ...actorReasons(s, lookup, actors ?? [], sections, parts?.map((p) => p.text)), ...(journey ? testDataReasons(s.steps) : []));
   for (const role of new Set(s.steps.flatMap((st) => (st.target ? [st.target.role] : [])))) {
     if (!RELIABLE_ROLES.has(role)) reasons.push(`role ${role} has no reliable accessible name; use a text assertion`);
   }
@@ -208,8 +242,9 @@ function checkScenario(
   const locatorsOf = new Map([null, ...(s.actors ?? [])].map((id) =>
     // The null entry holds every record: also for a hidden element, which this actor cannot have seen (P6).
     [id, observedLocators(id === null ? observations : observations.filter(({ record }) => record.actor === undefined || record.actor === id))]));
-  // Null actors are not stored, so a scenario without actors is stored as before P5.
-  const { actors: scenarioActors, ...scenario } = s;
+  // Null actors and journeyPath are not stored, so a scenario without them is stored as before P5.
+  const { actors: scenarioActors, journeyPath: _path, ...scenario } = s;
+  const stored = journey && { key: journey.journey.journeyKey, journeyId: journey.journey.journeyId, pathId: pathOf(s), contentVersion: journey.journey.contentVersion };
   const steps = s.steps.map(({ actor, within, items, wait, ...rest }) => {
     const step = { ...(actor === null ? {} : { actor }), ...rest, ...(within && { within }), ...(items && { items }), ...(wait && { wait }) };
     if (!step.target) return { ...step, locatorSource: null };
@@ -221,17 +256,17 @@ function checkScenario(
   // Only the criteria's own sections: the document-level text changes with every edit of the document, so it would flag every test.
   const ownSections = s.requirementIds.flatMap((id) => sections?.[planned.get(id)!.sectionId ?? ''] ?? []);
   const sectionVersions = Object.fromEntries(ownSections.map((x) => [x.sectionId, x.contentVersion]));
-  return { scenario: { ...scenario, ...(scenarioActors ? { actors: scenarioActors } : {}), steps, requirementVersions, ...(ownSections.length > 0 && { sectionVersions }), status: 'draft' } };
+  return { scenario: { ...scenario, ...(scenarioActors ? { actors: scenarioActors } : {}), ...(stored && { journey: stored }), steps, requirementVersions, ...(ownSections.length > 0 && { sectionVersions }), status: 'draft' } };
 }
 
-/** An answer with each missing `actors` and each missing step field of P5 and P6 added as null, so an older answer still parses. */
+/** An answer with each missing `actors`, `journeyPath` and step field of P5 and P6 added as null, so an older answer still parses. */
 function withActorKeys(answer: unknown): unknown {
   const add = (item: unknown, ...fields: string[]) => (typeof item === 'object' && item !== null && !Array.isArray(item) ? { ...Object.fromEntries(fields.map((field) => [field, null])), ...item } : item);
   const list = (item: unknown, field: string, change: (entry: unknown) => unknown) => {
     const entries = (item as Record<string, unknown> | null)?.[field];
     return Array.isArray(entries) ? { ...(item as object), [field]: entries.map(change) } : item;
   };
-  return list(answer, 'scenarios', (s) => list(add(s, 'actors'), 'steps', (step) => add(step, 'actor', 'within', 'items', 'wait')));
+  return list(answer, 'scenarios', (s) => list(add(s, 'actors', 'journeyPath'), 'steps', (step) => add(step, 'actor', 'within', 'items', 'wait')));
 }
 
 /** SCENARIO_PLAN_SCHEMA with withActorKeys before validation. The adapter validates the answer too, so the request carries this one. */
@@ -259,6 +294,8 @@ export interface PlanOptions {
   readonly credentialPlaceholders: readonly string[];
   /** The project's actors: listed for the model, and used for the role check. Without them a role is its own account. */
   readonly actors?: PlannerActors;
+  /** Plan this journey's main path and chosen paths; the requirements are then those they cite (P15). */
+  readonly journey?: JourneyPlan;
   readonly providerId: string;
   readonly modelId: string;
   readonly adapter: ProviderAdapter;
@@ -268,7 +305,7 @@ export interface PlanOptions {
 
 /** Plan, check and save one scenario set; returns it with its path. */
 export async function planScenarios(options: PlanOptions, now: Date = new Date()): Promise<{ set: ScenarioSet; path: string }> {
-  const { budgetConfig, requirements } = options;
+  const { budgetConfig, requirements, journey } = options;
   const planned = new Map(requirements.map((r) => [r.requirementId, r]));
   const firstNumber = lastScenarioNumber(options) + 1;
   const maxOutputTokens = budgetConfig.maxOutputTokensPerRequest;
@@ -277,7 +314,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     providerId: options.providerId,
     modelId: options.modelId,
     instructions: INSTRUCTIONS,
-    messages: [userMessage(planMessage(requirements, options.observations, options.credentialPlaceholders, options.actors, options.sections))],
+    messages: [userMessage(planMessage(requirements, options.observations, options.credentialPlaceholders, options.actors, options.sections, journey))],
     structuredOutput: { schema: ANSWER_SCHEMA },
     options: { maxTokens: maxOutputTokens },
   }, {
@@ -307,7 +344,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     } else {
       ({ conflicts, questions } = validation.data);
       for (const s of validation.data.scenarios) {
-        const checked = checkScenario(s, planned, options.observations, options.actors, options.sections);
+        const checked = checkScenario(s, planned, options.observations, options.actors, options.sections, journey, scenarios.map((x) => x.journey?.pathId ?? null));
         if ('reasons' in checked) rejected.push({ title: s.title, reasons: checked.reasons });
         else if (scenarios.length >= MAX_SCENARIOS) stopReason = 'scenario_limit';
         else scenarios.push({ scenarioId: `SCN-${String(firstNumber + scenarios.length).padStart(4, '0')}`, ...checked.scenario });
@@ -315,10 +352,13 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     }
   }
 
-  const quotes = scenarios.flatMap((s) => s.expectedResults.map((e) => ({ id: e.requirementId, quote: normalise(e.quote) })));
+  const quotes = scenarios.flatMap((s) => s.expectedResults.map((e) => ({ id: e.requirementId, quote: normalise(e.quote), cited: citedByJourney(journey, s.journey?.pathId ?? null, e) })));
   const notCovered = requirements.flatMap((r) => casesOf(r)
-    .filter((c) => !quotes.some((q) => q.id === r.requirementId && c.text.includes(q.quote)))
+    .filter((c) => !quotes.some((q) => q.id === r.requirementId && (c.text.includes(q.quote) || (q.cited && c.case === EXPECTED_RESULT))))
     .map((c) => ({ requirementId: r.requirementId, case: c.case })));
+  if (journey) {
+    for (const pathId of [null, ...journey.pathIds]) if (!scenarios.some((s) => s.journey?.pathId === pathId)) notCovered.push({ requirementId: journey.journey.journeyId, case: pathName(pathId) });
+  }
 
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const set: ScenarioSet = {

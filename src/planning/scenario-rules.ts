@@ -45,20 +45,27 @@ export function templatePattern(template: string): { name: string; pattern: stri
 
 export type RequirementLookup = (id: string) => RequirementWithHistory | undefined;
 
+/** Journey text, and what is compared with it: typographic characters folded, whatever the requirement (P15). */
+export const folded = (text: string) => foldTypography(normalise(text));
+
 /** Text of a requirement as it is compared: a criterion of a screen-requirements document has its typographic characters folded (DEC-051 item 4). */
-export const comparable = (r: RequirementWithHistory, text: string) => (r.sectionId ? foldTypography(normalise(text)) : normalise(text));
+export const comparable = (r: RequirementWithHistory, text: string) => (r.sectionId ? folded(text) : normalise(text));
 
 /** The screen or appendix text and the document-level text of a criterion; none for another requirement or without stored sections. */
 export const sectionsOf = (r: RequirementWithHistory, sections: SectionRecords = {}) => (r.sectionId
   ? [...new Set([r.sectionId, documentSectionId(r.sourceReference.documentId)])].flatMap((id) => (sections[id] ? [sections[id]] : [])) : []);
 
-/** Whether a text is in the requirement text that typed values and save templates must come from. */
-export function requirementTextCheck(ids: readonly string[], lookup: RequirementLookup, sections?: SectionRecords): (text: string) => boolean {
+/**
+ * Whether a text is in the requirement text that typed values and save templates must come from. For a scenario planned
+ * from a journey, `journeyTexts` (journeyParts in journey-text.ts) count too (DEC-051 item 5).
+ */
+export function requirementTextCheck(ids: readonly string[], lookup: RequirementLookup, sections?: SectionRecords, journeyTexts: readonly string[] = []): (text: string) => boolean {
   const sources = ids.flatMap((id) => {
     const r = lookup(id);
     return r ? [{ r, texts: [r.title, r.description, r.expectedResult ?? '', ...r.negativeCases.map((n) => `${n.condition}: ${n.expectedOutcome}`), ...sectionsOf(r, sections).map((s) => s.text)].map((t) => comparable(r, t)) }] : [];
   });
-  return (text) => sources.some(({ r, texts }) => texts.some((t) => t.includes(comparable(r, text))));
+  const journey = journeyTexts.map(folded);
+  return (text) => sources.some(({ r, texts }) => texts.some((t) => t.includes(comparable(r, text)))) || journey.some((t) => t.includes(folded(text)));
 }
 
 /**
@@ -113,7 +120,7 @@ function shapeReasons({ action, target, value, assertion, within, items, wait }:
 }
 
 /** Why the scenario breaks the actor, marker, save, text, row, address or check rules; empty when it does not. */
-export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>, sections?: SectionRecords): string[] {
+export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>, sections?: SectionRecords, journeyTexts?: readonly string[]): string[] {
   const reasons: string[] = [];
   const { actors } = s;
   if (!actors) {
@@ -135,9 +142,11 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
   if (s.role !== null) reasons.push(`role ${s.role} is set together with actors; role must be null`);
   for (const id of new Set(actors)) if (!configured.some((a) => a.actorId === id)) reasons.push(`actor ${id} is not a configured actor`);
 
-  const source = `the text of ${s.requirementIds.join(', ')}`;
-  const inTexts = requirementTextCheck(s.requirementIds, lookup, sections);
-  const quotes = s.expectedResults.map((e) => normalise(e.quote));
+  const source = `the text of ${s.requirementIds.join(', ')}${journeyTexts ? ' or the journey' : ''}`;
+  const inTexts = requirementTextCheck(s.requirementIds, lookup, sections, journeyTexts);
+  /** How expected texts and quotes are compared. */
+  const read = journeyTexts ? folded : normalise;
+  const quotes = s.expectedResults.map((e) => read(e.quote));
   const covered = new Set<number>();
   const acted = new Set<string>();
   const saved = new Set<string>();
@@ -165,7 +174,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
      */
     const trace = (expected: string) => {
       const inStyle = (open: string, close: string) => valueParts(expected).map((p) => (p.kind === 'text' ? p.text : p.kind === 'saved' ? `${open}${p.text}${close}` : '\0')).join('').split('\0');
-      const wanted = [inStyle('<', '>'), inStyle('{', '}')].map((parts) => parts.map(normalise).filter((p) => p !== '')).filter((parts) => parts.length > 0);
+      const wanted = [inStyle('<', '>'), inStyle('{', '}')].map((parts) => parts.map(read).filter((p) => p !== '')).filter((parts) => parts.length > 0);
       cover(expected, (q) => wanted.some((parts) => parts.every((p) => q.includes(p))));
     };
     const needSaved = (text: string) => {
@@ -255,5 +264,36 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
     else trace(value);
   });
   quotes.forEach((q, i) => { if (!covered.has(i)) reasons.push(`expected result "${q}" has no expect step`); });
+  return reasons;
+}
+
+/** Every whole number in a text: 3 in "Notifications (3)" and 0001 in REQ-0001, but none in worker1. */
+const wholeNumbers = (text: string) => [...text.matchAll(/(?<!\w)\d+(?!\w)/g)].map((m) => m[0]);
+
+/**
+ * The test-data rule for a journey scenario (DEC-051 item 12): a number in expected text comes from a saved value, the
+ * run marker or a value typed earlier. A url check may also hold the numbers of an address opened earlier. Counts have a rule of their own.
+ */
+export function testDataReasons(steps: readonly Step[]): string[] {
+  const reasons: string[] = [];
+  const typed = new Set<string>();
+  const opened = new Set<string>();
+  const numbersIn = (text: string) => valueParts(text).flatMap((p) => (p.kind === 'text' ? wholeNumbers(p.text) : []));
+  steps.forEach(({ action, target, value, assertion, items }, i) => {
+    if ((action === 'fill' || action === 'select') && value !== null && !PLACEHOLDER.test(value)) for (const n of numbersIn(value)) typed.add(n);
+    if (action === 'goto' && value !== null) for (const n of numbersIn(value)) opened.add(n);
+    if (action !== 'expect') return;
+    const expected = [
+      ...(['text', 'value', 'url'].includes(assertion ?? '') && value !== null ? [value] : []),
+      ...(assertion === 'order' ? items ?? [] : []),
+      ...(['visible', 'hidden', 'disabled'].includes(assertion ?? '') && target ? [target.name] : []),
+    ];
+    for (const text of expected) {
+      for (const n of new Set(numbersIn(text))) {
+        if (typed.has(n) || (assertion === 'url' && opened.has(n))) continue;
+        reasons.push(`step ${i + 1}: the number "${n}" in "${text}" must come from a saved value, the run marker or a value typed earlier (DEC-051 item 12)`);
+      }
+    }
+  });
   return reasons;
 }

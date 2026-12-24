@@ -70,7 +70,10 @@ export interface ParsedArgs {
   /** Options for the plan command */
   planOptions?: {
     configPath: string;
-    requirementIds: string[];
+    /** Absent with a journey, whose cited requirements are planned. */
+    requirementIds?: string[];
+    journeyId?: string;
+    pathIds?: string[];
     explorationIds: string[];
   };
 
@@ -294,11 +297,19 @@ export function parseArgs(args: string[]): ParsedArgs {
     };
   }
 
-  // plan: --config as for run, plus required --requirements <ID>[,…] and --observations <exploration-id>[,…]
+  // plan: --config as for run, plus required --observations <exploration-id>[,…] and either --requirements <ID>[,…]
+  // or --journey <journeyId> with optional --paths <path-ID>[,…]
   if (command === 'plan') {
     const rest = args.slice(1);
+    const journeyAt = rest.indexOf('--journey');
+    const [, journeyId] = journeyAt === -1 ? [] : rest.splice(journeyAt, 2);
+    if (journeyAt !== -1) {
+      if (!journeyId || journeyId.startsWith('-')) return { command: 'plan', errors: ['--journey requires a journey ID (J01 or <documentId>#J01)'] };
+      if (rest.includes('--requirements')) return { command: 'plan', errors: ['--journey cannot be combined with --requirements'] };
+    } else if (rest.includes('--paths')) return { command: 'plan', errors: ['--paths is only valid with --journey'] };
     const lists: Record<string, string[]> = {};
-    for (const flag of ['--requirements', '--observations']) {
+    for (const flag of [journeyId ? '--paths' : '--requirements', '--observations']) {
+      if (flag === '--paths' && !rest.includes(flag)) continue;
       const at = rest.indexOf(flag);
       const value = at === -1 ? undefined : rest[at + 1];
       if (at !== -1) rest.splice(at, 2);
@@ -312,7 +323,7 @@ export function parseArgs(args: string[]): ParsedArgs {
     if (!parsed.runOptions) return { command: 'plan', errors: parsed.errors };
     return {
       command: 'plan',
-      planOptions: { configPath: parsed.runOptions.configPath, requirementIds: lists['--requirements'], explorationIds: lists['--observations'] },
+      planOptions: { configPath: parsed.runOptions.configPath, ...(journeyId ? { journeyId } : { requirementIds: lists['--requirements'] }), ...(lists['--paths'] ? { pathIds: lists['--paths'] } : {}), explorationIds: lists['--observations'] },
       errors: [],
     };
   }
@@ -528,6 +539,7 @@ Usage:
   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
   npm run qa -- requirements review --config <project-config-path> --proposal <id> --reviewer <name> [--accept <IDs>] [--reject <IDs>]
   npm run qa -- plan --config <project-config-path> --requirements <IDs> --observations <exploration-IDs>
+  npm run qa -- plan --config <project-config-path> --journey <journeyId> [--paths <IDs>] --observations <exploration-IDs>
   npm run qa -- generate --config <project-config-path> --plan <plan-id> [--replace]
   npm run qa -- validate --config <project-config-path> --plan <plan-id> [--scenario <IDs>]
   npm run qa -- approve --config <project-config-path> --scenario <IDs> --reviewer <name>
@@ -551,8 +563,9 @@ Commands:
                        unstructured document; saved as a pending proposal
   requirements review  Accept or reject proposed requirements; only accepted
                        ones reach the registry
-  plan       Plan requirement-traced test scenarios from requirements and
-             observation records; saves specs/candidates/<plan-id>.json
+  plan       Plan requirement-traced test scenarios from requirements, or from
+             one journey, and observation records; saves
+             specs/candidates/<plan-id>.json
   generate   Write type-checked candidate tests to tests/candidates/ from a
              plan with fixed templates (no AI)
   validate   Run a plan's candidate tests in three separate executions and
@@ -613,7 +626,15 @@ requirements Options:
 
 plan Options:
   --config, -c <path>   Path to the project configuration file (required)
-  --requirements <IDs>  Comma-separated active requirement IDs (required)
+  --requirements <IDs>  Comma-separated active requirement IDs (required
+                        without --journey)
+  --journey <id>        Plan one imported journey (J01, or the full key
+                        <documentId>#J01) instead: one scenario for its main
+                        path and one for each path in --paths. The
+                        observations must be all records of one complete
+                        explore --journey run.
+  --paths <IDs>         With --journey: comma-separated alternative paths to
+                        plan too (J01-B,J01-C)
   --observations <IDs>  Comma-separated exploration IDs from observations/
                         (required). Requires AI_ENABLED=true, the API key
                         in .env and config/ai-budget.json.
