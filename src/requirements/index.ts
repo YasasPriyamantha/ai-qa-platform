@@ -94,8 +94,6 @@ export type {
   ImportOptions,
   // applyRequirementChange types
   RegisterChange,
-  UpdateChange,
-  RetireChange,
   ChangeOperation,
   ChangeResult,
 } from './registry.js';

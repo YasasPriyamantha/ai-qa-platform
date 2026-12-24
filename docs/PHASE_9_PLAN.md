@@ -1,6 +1,6 @@
 # Phase 9 Plan: Client features (multi-actor journeys and the client's document format)
 
-**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, outside the repository; its date is not recorded here), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24).
+**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents enter with P10 and P11), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24).
 **Follows:** `docs/PHASE_8_PLAN.md` (Phase 8 done, 2026-12-19) and the Phase 9 proposal agreed with the user on 2026-12-20.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Client data:** the client's documents and project never enter this repository, CI, a coding-agent prompt or test evidence (DEC-044). This plan describes their format only in general terms.
@@ -313,8 +313,8 @@ Each of these gets full criteria and a prompt when we reach it.
 
 | Item | What it is | Task |
 |---|---|---|
-| B1 (`propose` part) | Accepted requirements may show as missing after `propose` on a changed document | P9 |
-| C items 4 and 6 | Registry changes written twice; test-only branches; two long functions; unread `ParseContext` fields | P9 |
+| B1 (`propose` part) | Accepted requirements may show as missing after `propose` on a changed document | P9: fixed when the requirement's source text is still in its document. An AI requirement whose text changed stays missing until a retire or replace command exists: moved to Phase 10 (handover), to be confirmed in P19. Reason: Phase 9's client and Service Desk documents are imported with author-assigned IDs (P10, P11), so they never take the AI path. |
+| C items 4 and 6 | Registry changes written twice; test-only branches; two long functions; unread `ParseContext` fields | P9: done (2026-12-24) |
 | D2d | A requirement's `Role:` is not checked against the roles | P4 (and P11 for journey actors) |
 | D2a, D3b | One fixed account per role; no acting on a specific row | P4, P6 |
 | D3a (reopened) | Rows, list items and messages can't be targets | P6 |

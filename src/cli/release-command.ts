@@ -9,10 +9,10 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
-import { loadDocumentRegistry } from '../documents/index.js';
+import { getCurrentVersion, getSnapshotAbsolutePath, loadDocumentRegistry, type DocumentRegistry, type DocumentVersion } from '../documents/index.js';
 import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
-import { loadRequirementRegistry } from '../requirements/index.js';
-import { RELEASE_ID_PATTERN, RELEASE_RECORD, buildReleaseRecord, loadReleases, releasePath, type ReleaseRecord } from '../releases/release.js';
+import { loadRequirementRegistry, type RequirementWithHistory } from '../requirements/index.js';
+import { RELEASE_ID_PATTERN, RELEASE_RECORD, buildReleaseRecord, isSourceTextPresent, loadReleases, releasePath, type ReleaseRecord } from '../releases/release.js';
 import { buildReleaseReport, renderReleaseReport, runState } from '../releases/report.js';
 import type { TestScenario } from '../planning/scenario.js';
 import { approvedFileOf, listPlans, restorePlans, savePlans } from '../planning/plan-store.js';
@@ -42,6 +42,34 @@ const refuse = (title: string, details?: string) => {
   displayError(title, details);
   return EXIT_FAILURE;
 };
+
+/**
+ * Checks whether a requirement's source text is still in its document's current version (audit B1). Reads each
+ * snapshot at most once. A version or snapshot that cannot be found or read means no, so the requirement stays missing.
+ */
+function sourcePresenceCheck(registry: DocumentRegistry, workspace: string): (requirement: RequirementWithHistory) => boolean {
+  const texts = new Map<string, string | null>();
+  const read = (version: DocumentVersion): string | null => {
+    const path = getSnapshotAbsolutePath(version, { workspace });
+    if (!texts.has(path)) {
+      texts.set(path, null); // Stays null when the read throws, so a bad file is not read again.
+      texts.set(path, readFileSync(path, 'utf-8'));
+    }
+    return texts.get(path) ?? null;
+  };
+  return ({ sourceReference: { documentId, contentHash, lineRange } }) => {
+    try {
+      const record = registry.documents[documentId];
+      const source = record?.versions.find((v) => v.contentHash === contentHash);
+      const current = record && getCurrentVersion(record);
+      if (!source || !current || !lineRange) return false;
+      const [sourceText, currentText] = [read(source), read(current)];
+      return sourceText !== null && currentText !== null && isSourceTextPresent(sourceText, lineRange, currentText);
+    } catch {
+      return false;
+    }
+  };
+}
 
 export function executeReleaseCreateCommand(options: ReleaseCreateOptions): number {
   if (!RELEASE_ID_PATTERN.test(options.releaseId)) {
@@ -92,14 +120,16 @@ export function executeReleaseCreateCommand(options: ReleaseCreateOptions): numb
           `Restore ${paths.requirementsRegistryPath} and try again.`);
       }
     }
+    const documentRegistry = loadDocumentRegistry(paths.documentsRegistryPath);
     record = buildReleaseRecord({
       releaseId: options.releaseId,
       projectId: config.projectId,
       target: { baseUrl: config.baseUrl, environment: config.environment },
-      documentRegistry: loadDocumentRegistry(paths.documentsRegistryPath),
+      documentRegistry,
       requirements,
       plans: plans.values(),
       previous,
+      isSourcePresent: sourcePresenceCheck(documentRegistry, workspace),
     });
   } catch (err) {
     return refuse('Release refused: cannot read the project records', (err as Error).message);

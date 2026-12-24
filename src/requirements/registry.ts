@@ -24,7 +24,7 @@ import { createHash } from 'node:crypto';
 import { atomicWriteRegistry } from '../documents/atomic-fs.js';
 import { loadDocumentRegistry } from '../documents/service.js';
 import { loadProject, type ProjectServiceOptions } from '../projects/service.js';
-import { resolveDocumentSnapshotPath } from '../projects/storage.js';
+import { resolveDocumentSnapshotPath, type ProjectStoragePaths } from '../projects/storage.js';
 import {
   parseRequirementContent,
   hasErrors,
@@ -36,7 +36,6 @@ import {
 } from './parser.js';
 import {
   validateRequirement,
-  validateRequirementId,
   checkForDuplicateIds,
 } from './validation.js';
 import type {
@@ -44,7 +43,7 @@ import type {
   RequirementStatus,
   SourceReference,
 } from './types.js';
-import type { DocumentRegistry } from '../documents/types.js';
+import type { DocumentRegistry, DocumentVersion } from '../documents/types.js';
 
 // ============================================================================
 // Extended Types for History Tracking
@@ -130,7 +129,6 @@ export type RegistryErrorCode =
   | 'DUPLICATE_ID'
   | 'RETIRED_ID_REUSE'
   | 'CROSS_DOCUMENT_ID_CONFLICT'
-  | 'ID_NOT_FOUND'
   | 'PROJECT_ID_MISMATCH'
   | 'SOURCE_DOCUMENT_UNKNOWN'
   | 'SOURCE_HASH_UNKNOWN';
@@ -236,6 +234,47 @@ export function saveRequirementRegistry(
       result.error
     );
   }
+}
+
+/**
+ * The write step shared by import and register: copy the registry, stamp and add the new
+ * records, let the caller update existing ones, and save atomically. Never changes `registry`.
+ */
+function saveRegistryChange(
+  registryPath: string,
+  registry: RequirementRegistryWithHistory,
+  newRequirements: readonly Requirement[],
+  defaultRetirementReason: string,
+  updateExisting?: (requirements: Record<string, RequirementWithHistory>, now: string) => void
+): { requirements: Record<string, RequirementWithHistory>; error?: RegistryError } {
+  const now = new Date().toISOString();
+  const requirements = { ...registry.requirements };
+
+  for (const req of newRequirements) {
+    const added: RequirementWithHistory = { ...req, createdAt: now, updatedAt: now };
+    if (req.status === 'retired') {
+      added.retiredAt = now;
+      added.retirementReason = req.retirementReason ?? defaultRetirementReason;
+    }
+    requirements[req.requirementId] = added;
+  }
+  updateExisting?.(requirements, now);
+
+  try {
+    saveRequirementRegistry(registryPath, { schemaVersion: '1.0', updatedAt: now, requirements });
+  } catch (err) {
+    return {
+      requirements,
+      error: err instanceof RegistryError
+        ? err
+        : new RegistryError(
+            `Failed to save registry: ${(err as Error).message}`,
+            'REGISTRY_WRITE_FAILED',
+            err
+          ),
+    };
+  }
+  return { requirements };
 }
 
 // ============================================================================
@@ -518,6 +557,211 @@ function computeSHA256(content: Buffer | string): string {
   return createHash('sha256').update(content).digest('hex');
 }
 
+/** A step of the import that stopped it; `failure` is the result to return. */
+interface ImportFailure {
+  failure: ImportResult;
+}
+
+function importFailure(
+  message: string,
+  code: RegistryErrorCode,
+  cause?: unknown,
+  details: Omit<ImportResult, 'success' | 'error'> = {}
+): ImportFailure {
+  return { failure: { success: false, error: new RegistryError(message, code, cause), ...details } };
+}
+
+interface ImportInputs {
+  storagePaths: ProjectStoragePaths;
+  documentRegistry: DocumentRegistry;
+  versionRecord: DocumentVersion;
+}
+
+/** Load the project and its document registry, and find the declared document's requested version. */
+function loadImportInputs(projectId: string, options: ImportOptions): ImportInputs | ImportFailure {
+  const { documentId, contentHash } = options;
+
+  let project;
+  try {
+    project = loadProject(projectId, options.projectServiceOptions);
+  } catch (err) {
+    return importFailure(`Failed to load project '${projectId}': ${(err as Error).message}`, 'PROJECT_LOAD_FAILED', err);
+  }
+  const { config, storagePaths } = project;
+
+  if (!config.documents?.some(d => d.documentId === documentId)) {
+    return importFailure(
+      `Document '${documentId}' is not declared in project '${projectId}' config.documents. ` +
+        `Cannot import requirements from an undeclared document.`,
+      'DOCUMENT_NOT_DECLARED'
+    );
+  }
+
+  let documentRegistry: DocumentRegistry;
+  try {
+    if (!existsSync(storagePaths.documentsRegistryPath)) {
+      return importFailure(
+        `Document registry not found for project '${projectId}' at ${storagePaths.documentsRegistryPath}. ` +
+          `Cannot import requirements without a document registry.`,
+        'DOCUMENT_REGISTRY_REQUIRED'
+      );
+    }
+    documentRegistry = loadDocumentRegistry(storagePaths.documentsRegistryPath);
+  } catch (err) {
+    return importFailure(`Failed to load document registry: ${(err as Error).message}`, 'DOCUMENT_REGISTRY_LOAD_FAILED', err);
+  }
+
+  const docRecord = documentRegistry.documents[documentId];
+  if (!docRecord) {
+    return importFailure(
+      `Document '${documentId}' not found in document registry. ` +
+        `The document must be ingested before importing requirements.`,
+      'DOCUMENT_REGISTRY_REQUIRED'
+    );
+  }
+
+  const versionRecord = docRecord.versions.find(v => v.contentHash === contentHash);
+  if (!versionRecord) {
+    return importFailure(
+      `Content hash '${contentHash}' not found in document '${documentId}' versions. ` +
+        `The document may need to be re-ingested or the hash is incorrect.`,
+      'DOCUMENT_VERSION_NOT_FOUND'
+    );
+  }
+
+  return { storagePaths, documentRegistry, versionRecord };
+}
+
+/** Read a snapshot inside the documents folder and verify that its SHA-256 matches its recorded hash. */
+function readVerifiedSnapshot({ snapshotPath, contentHash }: DocumentVersion, documentsDir: string): { content: string } | ImportFailure {
+  const resolution = resolveDocumentSnapshotPath(snapshotPath, documentsDir);
+  if (!resolution.isContained) {
+    return importFailure(resolution.error ?? `Snapshot path escapes containment`, 'SNAPSHOT_NOT_FOUND');
+  }
+
+  let snapshotBytes: Buffer;
+  try {
+    if (!existsSync(resolution.absolutePath)) {
+      return importFailure(
+        `Snapshot file not found at '${resolution.absolutePath}'. ` +
+          `The document snapshot may have been deleted or corrupted.`,
+        'SNAPSHOT_NOT_FOUND'
+      );
+    }
+    snapshotBytes = readFileSync(resolution.absolutePath);
+  } catch (err) {
+    return importFailure(`Failed to read snapshot file: ${(err as Error).message}`, 'SNAPSHOT_NOT_FOUND', err);
+  }
+
+  const calculatedHash = computeSHA256(snapshotBytes);
+  if (calculatedHash !== contentHash) {
+    return importFailure(
+      `Snapshot corrupted: calculated hash '${calculatedHash}' does not match ` +
+        `requested hash '${contentHash}'. The snapshot file may have been modified.`,
+      'SNAPSHOT_CORRUPTED'
+    );
+  }
+  return { content: snapshotBytes.toString('utf-8') };
+}
+
+/** The parse step of the import: snapshot text in, parsed requirements and diagnostics out. */
+function parseSnapshot(content: string, context: ParseContext): ParseResult {
+  return parseRequirementContent(content, context);
+}
+
+/** Refuse parse errors, duplicate IDs and invalid requirements; return the parsed requirements. */
+function checkParsedRequirements(parseResult: ParseResult, documentRegistry: DocumentRegistry): { incoming: Requirement[] } | ImportFailure {
+  if (hasErrors(parseResult)) {
+    const parseErrors = getErrors(parseResult.diagnostics);
+    return importFailure(`Document contains parsing errors:\n${formatDiagnostics(parseErrors)}`, 'PARSE_ERRORS', undefined, { parseErrors });
+  }
+
+  const incoming = parseResult.requirements.map((pr) => pr.requirement);
+
+  const { valid, duplicates } = checkForDuplicateIds(incoming);
+  if (!valid) {
+    return importFailure(
+      `Document contains duplicate requirement IDs: ${duplicates.map((d) => d.requirementId).join(', ')}`,
+      'DUPLICATE_ID',
+      undefined,
+      { duplicateIds: duplicates }
+    );
+  }
+
+  const validationErrors: Array<{ requirementId: string; errors: string[] }> = [];
+  for (const req of incoming) {
+    const result = validateRequirement(req, { documentRegistry, skipSourceReferenceValidation: false });
+    if (!result.valid) {
+      validationErrors.push({ requirementId: req.requirementId, errors: result.errors });
+    }
+  }
+  if (validationErrors.length > 0) {
+    return importFailure(`${validationErrors.length} requirement(s) failed validation`, 'VALIDATION_FAILED', undefined, { validationErrors });
+  }
+  return { incoming };
+}
+
+/**
+ * Check cross-document ID conflicts and retired-ID reuse (per PROJECT_SPEC.md section 7.2).
+ *
+ * | Incoming status | Existing status | Same document? | Action |
+ * |-----------------|-----------------|----------------|--------|
+ * | Active          | Retired         | Any            | REJECT - cannot reactivate retired ID |
+ * | Retired         | Retired         | Yes            | ALLOW - re-import of same retired req |
+ * | Retired         | Retired         | No             | REJECT - cross-document conflict |
+ * | Retired         | Active          | Yes            | ALLOW - explicit retirement |
+ * | Retired         | Active          | No             | REJECT - cross-document conflict |
+ * | Active          | Active          | Yes            | ALLOW - normal update |
+ * | Active          | Active          | No             | REJECT - cross-document conflict |
+ * | Any             | Does not exist  | N/A            | ALLOW - new registration |
+ */
+function checkIdentityRules(
+  registry: RequirementRegistryWithHistory,
+  incoming: Requirement[],
+  documentId: string
+): ImportFailure | undefined {
+  const retiredIdReuse: string[] = [];
+  const crossDocumentConflicts: NonNullable<ImportResult['crossDocumentConflicts']> = [];
+
+  for (const req of incoming) {
+    const existing = registry.requirements[req.requirementId];
+    if (!existing) continue;
+
+    if (existing.sourceReference.documentId !== documentId) {
+      crossDocumentConflicts.push({
+        requirementId: req.requirementId,
+        incomingDocumentId: documentId,
+        existingDocumentId: existing.sourceReference.documentId,
+      });
+    } else if (existing.status === 'retired' && req.status === 'active') {
+      retiredIdReuse.push(req.requirementId);
+    }
+  }
+
+  if (crossDocumentConflicts.length > 0) {
+    const conflictDetails = crossDocumentConflicts
+      .map((c) => `${c.requirementId} (incoming: ${c.incomingDocumentId}, existing: ${c.existingDocumentId})`)
+      .join('; ');
+    return importFailure(
+      `Cross-document ID conflict: requirement IDs already belong to different source documents: ${conflictDetails}`,
+      'CROSS_DOCUMENT_ID_CONFLICT',
+      undefined,
+      { crossDocumentConflicts }
+    );
+  }
+
+  if (retiredIdReuse.length > 0) {
+    return importFailure(
+      `Cannot reactivate retired requirement IDs: ${retiredIdReuse.join(', ')}. ` +
+        `An active incoming requirement cannot reactivate a retired registry record.`,
+      'RETIRED_ID_REUSE',
+      undefined,
+      { retiredIdReuse }
+    );
+  }
+  return undefined;
+}
+
 /**
  * Import requirements from an immutable document snapshot into the registry.
  *
@@ -550,331 +794,30 @@ export function importRequirements(
 ): ImportResult {
   const { documentId, contentHash } = options;
 
-  // Step 1: Load the project
-  let project;
-  try {
-    project = loadProject(projectId, options.projectServiceOptions);
-  } catch (err) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Failed to load project '${projectId}': ${(err as Error).message}`,
-        'PROJECT_LOAD_FAILED',
-        err
-      ),
-    };
-  }
+  const inputs = loadImportInputs(projectId, options);
+  if ('failure' in inputs) return inputs.failure;
+  const { storagePaths, documentRegistry, versionRecord } = inputs;
 
-  const { config, storagePaths } = project;
+  const snapshot = readVerifiedSnapshot(versionRecord, storagePaths.documentsDir);
+  if ('failure' in snapshot) return snapshot.failure;
 
-  // Step 2: Verify documentId is declared in project's config.documents
-  const declaredDoc = config.documents?.find(d => d.documentId === documentId);
-  if (!declaredDoc) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Document '${documentId}' is not declared in project '${projectId}' config.documents. ` +
-          `Cannot import requirements from an undeclared document.`,
-        'DOCUMENT_NOT_DECLARED'
-      ),
-    };
-  }
+  const parseResult = parseSnapshot(snapshot.content, { projectId, documentId, contentHash });
+  const checked = checkParsedRequirements(parseResult, documentRegistry);
+  if ('failure' in checked) return checked.failure;
 
-  // Step 3: Load document registry (required)
-  let documentRegistry: DocumentRegistry;
-  try {
-    if (!existsSync(storagePaths.documentsRegistryPath)) {
-      return {
-        success: false,
-        error: new RegistryError(
-          `Document registry not found for project '${projectId}' at ${storagePaths.documentsRegistryPath}. ` +
-            `Cannot import requirements without a document registry.`,
-          'DOCUMENT_REGISTRY_REQUIRED'
-        ),
-      };
-    }
-
-    documentRegistry = loadDocumentRegistry(storagePaths.documentsRegistryPath);
-  } catch (err) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Failed to load document registry: ${(err as Error).message}`,
-        'DOCUMENT_REGISTRY_LOAD_FAILED',
-        err
-      ),
-    };
-  }
-
-  // Step 4: Verify document exists in registry
-  const docRecord = documentRegistry.documents[documentId];
-  if (!docRecord) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Document '${documentId}' not found in document registry. ` +
-          `The document must be ingested before importing requirements.`,
-        'DOCUMENT_REGISTRY_REQUIRED'
-      ),
-    };
-  }
-
-  // Step 5: Verify the requested contentHash exists in the document's versions
-  const versionRecord = docRecord.versions.find(v => v.contentHash === contentHash);
-  if (!versionRecord) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Content hash '${contentHash}' not found in document '${documentId}' versions. ` +
-          `The document may need to be re-ingested or the hash is incorrect.`,
-        'DOCUMENT_VERSION_NOT_FOUND'
-      ),
-    };
-  }
-
-  // Step 6: Resolve snapshot path using canonical resolver (ensures containment)
-  const snapshotResolution = resolveDocumentSnapshotPath(
-    versionRecord.snapshotPath,
-    storagePaths.documentsDir
-  );
-
-  if (!snapshotResolution.isContained) {
-    return {
-      success: false,
-      error: new RegistryError(
-        snapshotResolution.error ?? `Snapshot path escapes containment`,
-        'SNAPSHOT_NOT_FOUND'
-      ),
-    };
-  }
-
-  const absoluteSnapshotPath = snapshotResolution.absolutePath;
-
-  // Step 7: Read snapshot from disk
-  let snapshotBytes: Buffer;
-  try {
-    if (!existsSync(absoluteSnapshotPath)) {
-      return {
-        success: false,
-        error: new RegistryError(
-          `Snapshot file not found at '${absoluteSnapshotPath}'. ` +
-            `The document snapshot may have been deleted or corrupted.`,
-          'SNAPSHOT_NOT_FOUND'
-        ),
-      };
-    }
-
-    snapshotBytes = readFileSync(absoluteSnapshotPath);
-  } catch (err) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Failed to read snapshot file: ${(err as Error).message}`,
-        'SNAPSHOT_NOT_FOUND',
-        err
-      ),
-    };
-  }
-
-  // Step 8: Verify SHA-256 hash matches the requested contentHash
-  const calculatedHash = computeSHA256(snapshotBytes);
-  if (calculatedHash !== contentHash) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Snapshot corrupted: calculated hash '${calculatedHash}' does not match ` +
-          `requested hash '${contentHash}'. The snapshot file may have been modified.`,
-        'SNAPSHOT_CORRUPTED'
-      ),
-    };
-  }
-
-  // Step 9: Decode snapshot content as UTF-8
-  const content = snapshotBytes.toString('utf-8');
-
-  // Step 10: Parse the verified document content
-  const parseContext: ParseContext = {
-    projectId,
-    documentId,
-    contentHash,
-    documentsDir: storagePaths.documentsDir,
-    snapshotPath: versionRecord.snapshotPath,
-  };
-
-  const parseResult = parseRequirementContent(content, parseContext);
-
-  // Step 4: Check for error-severity parser diagnostics
-  if (hasErrors(parseResult)) {
-    const errors = getErrors(parseResult.diagnostics);
-    return {
-      success: false,
-      error: new RegistryError(
-        `Document contains parsing errors:\n${formatDiagnostics(errors)}`,
-        'PARSE_ERRORS'
-      ),
-      parseErrors: errors,
-    };
-  }
-
-  // Extract parsed requirements
-  const incomingRequirements = parseResult.requirements.map((pr) => pr.requirement);
-
-  // Step 5: Check for duplicate IDs in incoming document
-  const duplicateCheck = checkForDuplicateIds(incomingRequirements);
-  if (!duplicateCheck.valid) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Document contains duplicate requirement IDs: ${duplicateCheck.duplicates.map((d) => d.requirementId).join(', ')}`,
-        'DUPLICATE_ID'
-      ),
-      duplicateIds: duplicateCheck.duplicates,
-    };
-  }
-
-  // Step 6: Validate each requirement
-  const validationErrors: Array<{ requirementId: string; errors: string[] }> = [];
-  for (const req of incomingRequirements) {
-    const validationResult = validateRequirement(req, {
-      documentRegistry,
-      skipSourceReferenceValidation: false,
-    });
-
-    if (!validationResult.valid) {
-      validationErrors.push({
-        requirementId: req.requirementId,
-        errors: validationResult.errors,
-      });
-    }
-  }
-
-  if (validationErrors.length > 0) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `${validationErrors.length} requirement(s) failed validation`,
-        'VALIDATION_FAILED'
-      ),
-      validationErrors,
-    };
-  }
-
-  // Step 7: Load existing registry
   const registry = loadRequirementRegistry(storagePaths.requirementsRegistryPath);
+  const refused = checkIdentityRules(registry, checked.incoming, documentId);
+  if (refused) return refused.failure;
 
-  // Step 8: Check cross-document ID conflicts and retired-ID reuse rules
-  //
-  // Cross-document conflict: incoming ID already belongs to a different source document
-  // Retired-ID reuse rules (per PROJECT_SPEC.md section 7.2):
-  //
-  // | Incoming status | Existing status | Same document? | Action |
-  // |-----------------|-----------------|----------------|--------|
-  // | Active          | Retired         | Any            | REJECT - cannot reactivate retired ID |
-  // | Retired         | Retired         | Yes            | ALLOW - re-import of same retired req |
-  // | Retired         | Retired         | No             | REJECT - cross-document conflict |
-  // | Retired         | Active          | Yes            | ALLOW - explicit retirement |
-  // | Retired         | Active          | No             | REJECT - cross-document conflict |
-  // | Active          | Active          | Yes            | ALLOW - normal update |
-  // | Active          | Active          | No             | REJECT - cross-document conflict |
-  // | Any             | Does not exist  | N/A            | ALLOW - new registration |
-
-  const retiredIdReuse: string[] = [];
-  const crossDocumentConflicts: Array<{
-    requirementId: string;
-    incomingDocumentId: string;
-    existingDocumentId: string;
-  }> = [];
-
-  for (const req of incomingRequirements) {
-    const existing = registry.requirements[req.requirementId];
-
-    if (!existing) {
-      // ID doesn't exist - allowed (new registration)
-      continue;
-    }
-
-    // Check cross-document ownership
-    const isSameDocument = existing.sourceReference.documentId === options.documentId;
-
-    if (!isSameDocument) {
-      // ID belongs to a different document - reject
-      crossDocumentConflicts.push({
-        requirementId: req.requirementId,
-        incomingDocumentId: options.documentId,
-        existingDocumentId: existing.sourceReference.documentId,
-      });
-      continue;
-    }
-
-    // Same document - check retired-ID reuse rules
-    if (existing.status === 'retired' && req.status === 'active') {
-      // Active incoming trying to reactivate a retired ID - reject
-      retiredIdReuse.push(req.requirementId);
-    }
-    // All other combinations for same document are allowed:
-    // - retired incoming + retired existing = re-import retired
-    // - retired incoming + active existing = explicit retirement
-    // - active incoming + active existing = normal update
-  }
-
-  if (crossDocumentConflicts.length > 0) {
-    const conflictDetails = crossDocumentConflicts
-      .map((c) => `${c.requirementId} (incoming: ${c.incomingDocumentId}, existing: ${c.existingDocumentId})`)
-      .join('; ');
-    return {
-      success: false,
-      error: new RegistryError(
-        `Cross-document ID conflict: requirement IDs already belong to different source documents: ${conflictDetails}`,
-        'CROSS_DOCUMENT_ID_CONFLICT'
-      ),
-      crossDocumentConflicts,
-    };
-  }
-
-  if (retiredIdReuse.length > 0) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Cannot reactivate retired requirement IDs: ${retiredIdReuse.join(', ')}. ` +
-          `An active incoming requirement cannot reactivate a retired registry record.`,
-        'RETIRED_ID_REUSE'
-      ),
-      retiredIdReuse,
-    };
-  }
-
-  // Step 9: Build import plan
-  const plan = buildImportPlan(
-    registry,
-    incomingRequirements,
-    options.documentId,
-    parseResult
-  );
-
-  // Step 10: Apply plan to registry
-  const updatedRegistry = applyImportPlan(registry, plan);
-
-  // Step 11: Save registry atomically
-  try {
-    saveRequirementRegistry(storagePaths.requirementsRegistryPath, updatedRegistry);
-  } catch (err) {
-    return {
-      success: false,
-      error: err instanceof RegistryError
-        ? err
-        : new RegistryError(
-            `Failed to save registry: ${(err as Error).message}`,
-            'REGISTRY_WRITE_FAILED',
-            err
-          ),
-    };
-  }
+  const plan = buildImportPlan(registry, checked.incoming, documentId, parseResult);
+  const saveError = applyImportPlan(storagePaths.requirementsRegistryPath, registry, plan);
+  if (saveError) return { success: false, error: saveError };
 
   return {
     success: true,
     plan,
     stats: {
-      total: incomingRequirements.length,
+      total: checked.incoming.length,
       new: plan.newRequirements.length,
       updated: plan.updatedRequirements.length,
       unchanged: plan.unchangedRequirements.length,
@@ -1009,9 +952,7 @@ function buildImportPlan(
 }
 
 /**
- * Apply an import plan to create an updated registry.
- *
- * This creates a new registry object without modifying the original.
+ * Apply an import plan and save the updated registry, without modifying the original.
  *
  * Handles:
  * - New requirements: creates new records
@@ -1019,90 +960,66 @@ function buildImportPlan(
  * - Source updated: updates source reference without history entry
  * - Explicit retirement: active → retired transition through import
  * - Re-import of retired: preserved as retired
+ *
+ * Unchanged requirements are already in the registry; missing IDs are reported but not modified.
  */
 function applyImportPlan(
+  registryPath: string,
   registry: RequirementRegistryWithHistory,
   plan: ImportPlan
-): RequirementRegistryWithHistory {
-  const now = new Date().toISOString();
-
-  // Start with a copy of the existing registry
-  const updatedRegistry: RequirementRegistryWithHistory = {
-    schemaVersion: '1.0',
-    updatedAt: now,
-    requirements: { ...registry.requirements },
-  };
-
-  // Add new requirements
-  for (const req of plan.newRequirements) {
-    const reqWithHistory: RequirementWithHistory = {
-      ...req,
-      createdAt: now,
-      updatedAt: now,
-    };
-    // If new requirement is retired, set retiredAt
-    if (req.status === 'retired') {
-      reqWithHistory.retiredAt = now;
-      reqWithHistory.retirementReason = req.retirementReason ?? 'Imported as retired';
-    }
-    updatedRegistry.requirements[req.requirementId] = reqWithHistory;
-  }
-
-  // Update existing requirements with content changes
-  for (const { existing, incoming } of plan.updatedRequirements) {
-    // Determine the appropriate history reason
-    let historyReason: string;
-    if (existing.status === 'active' && incoming.status === 'retired') {
-      historyReason = 'Retired through document import';
-    } else if (existing.status === 'retired' && incoming.status === 'retired') {
-      historyReason = 'Retired requirement updated on import';
-    } else {
-      historyReason = 'Content changed on import';
-    }
-
-    // Create history entry for the previous version
-    const historyVersion = createHistoryVersion(existing, historyReason);
-
-    const updatedReq: RequirementWithHistory = {
-      ...incoming,
-      createdAt: existing.createdAt,
-      updatedAt: now,
-      history: [historyVersion, ...(existing.history ?? [])],
-    };
-
-    // Handle retirement timestamps
-    if (incoming.status === 'retired') {
-      if (existing.status === 'active') {
-        // Explicit retirement through import
-        updatedReq.retiredAt = now;
-        updatedReq.retirementReason = incoming.retirementReason ?? 'Retired through document import';
+): RegistryError | undefined {
+  return saveRegistryChange(registryPath, registry, plan.newRequirements, 'Imported as retired', (requirements, now) => {
+    // Update existing requirements with content changes
+    for (const { existing, incoming } of plan.updatedRequirements) {
+      // Determine the appropriate history reason
+      let historyReason: string;
+      if (existing.status === 'active' && incoming.status === 'retired') {
+        historyReason = 'Retired through document import';
+      } else if (existing.status === 'retired' && incoming.status === 'retired') {
+        historyReason = 'Retired requirement updated on import';
       } else {
-        // Preserve existing retirement info if present
-        updatedReq.retiredAt = existing.retiredAt ?? now;
-        updatedReq.retirementReason = incoming.retirementReason ?? existing.retirementReason;
+        historyReason = 'Content changed on import';
+      }
+
+      // Create history entry for the previous version
+      const historyVersion = createHistoryVersion(existing, historyReason);
+
+      const updatedReq: RequirementWithHistory = {
+        ...incoming,
+        createdAt: existing.createdAt,
+        updatedAt: now,
+        history: [historyVersion, ...(existing.history ?? [])],
+      };
+
+      // Handle retirement timestamps
+      if (incoming.status === 'retired') {
+        if (existing.status === 'active') {
+          // Explicit retirement through import
+          updatedReq.retiredAt = now;
+          updatedReq.retirementReason = incoming.retirementReason ?? 'Retired through document import';
+        } else {
+          // Preserve existing retirement info if present
+          updatedReq.retiredAt = existing.retiredAt ?? now;
+          updatedReq.retirementReason = incoming.retirementReason ?? existing.retirementReason;
+        }
+      }
+
+      requirements[incoming.requirementId] = updatedReq;
+    }
+
+    // Apply source reference updates (no history entry created)
+    for (const srcUpdate of plan.sourceUpdated) {
+      const existing = requirements[srcUpdate.requirementId];
+      if (existing) {
+        // Update only the source reference - preserves history, no new history entry
+        requirements[srcUpdate.requirementId] = {
+          ...existing,
+          sourceReference: { ...srcUpdate.newSourceReference },
+          updatedAt: now,
+        };
       }
     }
-
-    updatedRegistry.requirements[incoming.requirementId] = updatedReq;
-  }
-
-  // Apply source reference updates (no history entry created)
-  for (const srcUpdate of plan.sourceUpdated) {
-    const existing = updatedRegistry.requirements[srcUpdate.requirementId];
-    if (existing) {
-      // Update only the source reference - preserves history, no new history entry
-      updatedRegistry.requirements[srcUpdate.requirementId] = {
-        ...existing,
-        sourceReference: { ...srcUpdate.newSourceReference },
-        updatedAt: now,
-      };
-    }
-  }
-
-  // Note: unchanged requirements are already in the registry
-  // Note: missing IDs are reported but not modified (per task requirement)
-
-  return updatedRegistry;
+  }).error;
 }
 
 // ============================================================================
@@ -1118,27 +1035,9 @@ export interface RegisterChange {
 }
 
 /**
- * Update operation: modify an existing requirement.
- */
-export interface UpdateChange {
-  type: 'update';
-  requirement: Requirement;
-  reason?: string;
-}
-
-/**
- * Retirement operation: retire an existing requirement.
- */
-export interface RetireChange {
-  type: 'retire';
-  requirementId: string;
-  reason: string;
-}
-
-/**
  * A single change operation for applyRequirementChange.
  */
-export type ChangeOperation = RegisterChange | UpdateChange | RetireChange;
+export type ChangeOperation = RegisterChange;
 
 /**
  * Result of a single change operation.
@@ -1146,12 +1045,12 @@ export type ChangeOperation = RegisterChange | UpdateChange | RetireChange;
 export interface ChangeResult {
   success: boolean;
   error?: RegistryError;
-  /** The updated requirement (after successful change) */
+  /** The registered requirement (after successful change) */
   requirement?: RequirementWithHistory;
 }
 
 /**
- * Apply a single validated change to the requirement registry.
+ * Register one validated requirement in the requirement registry.
  *
  * This is the ONLY safe public mutation path for single-record changes.
  * Task 2.8 proposal acceptance MUST use this function.
@@ -1163,11 +1062,8 @@ export interface ChangeResult {
  * 4. Run Task 2.6 requirement validation
  * 5. Verify source document and content hash against document registry
  * 6. Enforce project-level ID uniqueness
- * 7. Enforce retired-ID reactivation and reuse restrictions
- * 8. Enforce source-document ownership
- * 9. Preserve history correctly
- * 10. Build complete result before changing persisted state
- * 11. Persist using atomic filesystem utility
+ * 7. Build complete result before changing persisted state
+ * 8. Persist using atomic filesystem utility
  *
  * All-or-nothing: if any step fails, the registry remains unchanged.
  *
@@ -1227,15 +1123,9 @@ export function applyRequirementChange(
   // Step 3: Load existing registry
   const registry = loadRequirementRegistry(storagePaths.requirementsRegistryPath);
 
-  // Step 4: Handle the specific change type
-  if (change.type === 'retire') {
-    return applyRetireChange(registry, change, storagePaths.requirementsRegistryPath);
-  }
-
-  // For register and update, we need to validate the requirement
   const requirement = change.requirement;
 
-  // Step 5: Verify project ID matches
+  // Step 4: Verify project ID matches
   if (requirement.projectId !== projectId) {
     return {
       success: false,
@@ -1246,7 +1136,7 @@ export function applyRequirementChange(
     };
   }
 
-  // Step 6: Run full requirement validation including source reference
+  // Step 5: Run full requirement validation including source reference
   const validationResult = validateRequirement(requirement, {
     documentRegistry,
     skipSourceReferenceValidation: false,
@@ -1262,7 +1152,7 @@ export function applyRequirementChange(
     };
   }
 
-  // Step 7: Verify source document exists in document registry
+  // Step 6: Verify source document exists in document registry
   const sourceDocId = requirement.sourceReference.documentId;
   const docRecord = documentRegistry.documents[sourceDocId];
   if (!docRecord) {
@@ -1275,7 +1165,7 @@ export function applyRequirementChange(
     };
   }
 
-  // Step 8: Verify content hash exists in document versions
+  // Step 7: Verify content hash exists in document versions
   const contentHash = requirement.sourceReference.contentHash;
   const versionExists = docRecord.versions.some(v => v.contentHash === contentHash);
   if (!versionExists) {
@@ -1288,232 +1178,26 @@ export function applyRequirementChange(
     };
   }
 
-  // Step 9: Check existing requirement state
-  const existing = registry.requirements[requirement.requirementId];
-
-  if (change.type === 'register') {
-    // For registration, ID must not exist
-    if (existing) {
-      return {
-        success: false,
-        error: new RegistryError(
-          `Requirement ID '${requirement.requirementId}' already exists in registry`,
-          'DUPLICATE_ID'
-        ),
-      };
-    }
-  } else if (change.type === 'update') {
-    // For update, ID must exist
-    if (!existing) {
-      return {
-        success: false,
-        error: new RegistryError(
-          `Requirement ID '${requirement.requirementId}' not found in registry`,
-          'ID_NOT_FOUND'
-        ),
-      };
-    }
-
-    // Check for retired-ID reactivation attempt
-    if (existing.status === 'retired' && requirement.status === 'active') {
-      return {
-        success: false,
-        error: new RegistryError(
-          `Cannot reactivate retired requirement '${requirement.requirementId}'`,
-          'RETIRED_ID_REUSE'
-        ),
-      };
-    }
-
-    // Check for cross-document conflict
-    if (existing.sourceReference.documentId !== sourceDocId) {
-      return {
-        success: false,
-        error: new RegistryError(
-          `Cross-document ID conflict: requirement '${requirement.requirementId}' ` +
-            `belongs to document '${existing.sourceReference.documentId}', ` +
-            `cannot update from document '${sourceDocId}'`,
-          'CROSS_DOCUMENT_ID_CONFLICT'
-        ),
-      };
-    }
-  }
-
-  // Step 10: Apply the change to a copy of the registry
-  const now = new Date().toISOString();
-  const updatedRegistry: RequirementRegistryWithHistory = {
-    schemaVersion: '1.0',
-    updatedAt: now,
-    requirements: { ...registry.requirements },
-  };
-
-  let resultRequirement: RequirementWithHistory;
-
-  if (change.type === 'register') {
-    resultRequirement = {
-      ...requirement,
-      createdAt: now,
-      updatedAt: now,
-    };
-    if (requirement.status === 'retired') {
-      resultRequirement.retiredAt = now;
-      resultRequirement.retirementReason = requirement.retirementReason ?? 'Registered as retired';
-    }
-    updatedRegistry.requirements[requirement.requirementId] = resultRequirement;
-  } else {
-    // update
-    const existingReq = existing!;
-
-    if (hasContentChanged(existingReq, requirement)) {
-      // Content changed - create history entry
-      let historyReason = change.reason ?? 'Content updated';
-      if (existingReq.status === 'active' && requirement.status === 'retired') {
-        historyReason = change.reason ?? 'Retired through change';
-      }
-
-      const historyVersion = createHistoryVersion(existingReq, historyReason);
-
-      resultRequirement = {
-        ...requirement,
-        createdAt: existingReq.createdAt,
-        updatedAt: now,
-        history: [historyVersion, ...(existingReq.history ?? [])],
-      };
-
-      if (requirement.status === 'retired') {
-        if (existingReq.status === 'active') {
-          resultRequirement.retiredAt = now;
-          resultRequirement.retirementReason = requirement.retirementReason ?? 'Retired through change';
-        } else {
-          resultRequirement.retiredAt = existingReq.retiredAt ?? now;
-          resultRequirement.retirementReason = requirement.retirementReason ?? existingReq.retirementReason;
-        }
-      }
-    } else if (hasSourceReferenceChanged(existingReq, requirement)) {
-      // Source reference changed only - no history entry
-      resultRequirement = {
-        ...existingReq,
-        sourceReference: { ...requirement.sourceReference },
-        updatedAt: now,
-      };
-    } else {
-      // No changes
-      resultRequirement = {
-        ...existingReq,
-        updatedAt: now,
-      };
-    }
-
-    updatedRegistry.requirements[requirement.requirementId] = resultRequirement;
-  }
-
-  // Step 11: Save registry atomically
-  try {
-    saveRequirementRegistry(storagePaths.requirementsRegistryPath, updatedRegistry);
-  } catch (err) {
+  // Step 8: The ID must not exist yet, active or retired
+  if (registry.requirements[requirement.requirementId]) {
     return {
       success: false,
-      error: err instanceof RegistryError
-        ? err
-        : new RegistryError(
-            `Failed to save registry: ${(err as Error).message}`,
-            'REGISTRY_WRITE_FAILED',
-            err
-          ),
+      error: new RegistryError(
+        `Requirement ID '${requirement.requirementId}' already exists in registry`,
+        'DUPLICATE_ID'
+      ),
     };
+  }
+
+  // Step 9: Add the requirement and save the registry atomically
+  const { requirements, error } = saveRegistryChange(storagePaths.requirementsRegistryPath, registry, [requirement], 'Registered as retired');
+  if (error) {
+    return { success: false, error };
   }
 
   return {
     success: true,
-    requirement: resultRequirement,
-  };
-}
-
-/**
- * Apply a retirement change.
- */
-function applyRetireChange(
-  registry: RequirementRegistryWithHistory,
-  change: RetireChange,
-  registryPath: string
-): ChangeResult {
-  const { requirementId, reason } = change;
-
-  // Validate ID format
-  const idValidation = validateRequirementId(requirementId);
-  if (!idValidation.valid) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Invalid requirement ID: ${idValidation.error}`,
-        'VALIDATION_FAILED'
-      ),
-    };
-  }
-
-  const existing = registry.requirements[requirementId];
-
-  if (!existing) {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Requirement ID '${requirementId}' not found in registry`,
-        'ID_NOT_FOUND'
-      ),
-    };
-  }
-
-  if (existing.status === 'retired') {
-    return {
-      success: false,
-      error: new RegistryError(
-        `Requirement '${requirementId}' is already retired`,
-        'RETIRED_ID_REUSE'
-      ),
-    };
-  }
-
-  const now = new Date().toISOString();
-
-  // Create history entry for the pre-retirement state
-  const historyVersion = createHistoryVersion(existing, reason);
-
-  const retiredReq: RequirementWithHistory = {
-    ...existing,
-    status: 'retired',
-    retiredAt: now,
-    retirementReason: reason,
-    updatedAt: now,
-    history: [historyVersion, ...(existing.history ?? [])],
-  };
-
-  const updatedRegistry: RequirementRegistryWithHistory = {
-    schemaVersion: '1.0',
-    updatedAt: now,
-    requirements: {
-      ...registry.requirements,
-      [requirementId]: retiredReq,
-    },
-  };
-
-  try {
-    saveRequirementRegistry(registryPath, updatedRegistry);
-  } catch (err) {
-    return {
-      success: false,
-      error: err instanceof RegistryError
-        ? err
-        : new RegistryError(
-            `Failed to save registry: ${(err as Error).message}`,
-            'REGISTRY_WRITE_FAILED',
-            err
-          ),
-    };
-  }
-
-  return {
-    success: true,
-    requirement: retiredReq,
+    requirement: requirements[requirement.requirementId],
   };
 }
 

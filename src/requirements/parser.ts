@@ -75,10 +75,6 @@ export interface ParseContext {
   documentId: string;
   /** Content hash of the document snapshot being parsed */
   contentHash: string;
-  /** Documents directory for snapshot path resolution */
-  documentsDir: string;
-  /** Relative snapshot path (e.g., "sources/<hash>.md") */
-  snapshotPath: string;
 }
 
 /**
@@ -561,6 +557,60 @@ interface ParsedBody {
   diagnostics: ParseDiagnostic[];
 }
 
+/** What the body parser has read of one requirement so far, with its diagnostics in document order. */
+interface BodyState {
+  readonly requirementId: string;
+  readonly diagnostics: ParseDiagnostic[];
+  readonly unknownContent: UnknownContent[];
+  /** First line of each field and section whose duplicate message names it. */
+  readonly firstLines: Map<string, number>;
+  status?: RequirementStatus;
+  priority?: RequirementPriority;
+  role?: string;
+  description?: string;
+  expectedResult?: string;
+  negativeCases: NegativeCase[];
+  unresolved?: UnresolvedMarker;
+}
+
+/** One `### ` section of a requirement body. */
+interface BodySection {
+  readonly name: string;
+  /** The heading line and its 1-based line number in the document. */
+  readonly heading: string;
+  readonly line: number;
+  /** The lines after the heading. */
+  readonly lines: string[];
+}
+
+function report(state: BodyState, line: number, severity: DiagnosticSeverity, message: string, sourceText?: string): void {
+  state.diagnostics.push({
+    line,
+    severity,
+    message,
+    requirementId: state.requirementId,
+    ...(sourceText !== undefined && { sourceText }),
+  });
+}
+
+/** Reports a repeated field or section with the line it was first seen at; otherwise remembers this line. */
+function isRepeated(state: BodyState, name: string, line: number, sourceText?: string): boolean {
+  const firstLine = state.firstLines.get(name);
+  if (firstLine === undefined) {
+    state.firstLines.set(name, line);
+    return false;
+  }
+  report(state, line, 'error', `Duplicate ${name} (first seen at line ${firstLine})`, sourceText);
+  return true;
+}
+
+function skipEmptyLines(lines: string[], index: number): number {
+  while (index < lines.length && lines[index].trim() === '') {
+    index++;
+  }
+  return index;
+}
+
 /**
  * Parse the body of a single requirement section.
  */
@@ -573,357 +623,12 @@ function parseRequirementBody(
   headingLine: number,
   endLine: number
 ): ParsedBody {
-  const diagnostics: ParseDiagnostic[] = [];
-  const unknownContent: UnknownContent[] = [];
+  const state: BodyState = { requirementId, diagnostics: [], unknownContent: [], firstLines: new Map(), negativeCases: [] };
 
-  // Initialize parsed values
-  let status: RequirementStatus | undefined;
-  let priority: RequirementPriority | undefined;
-  let role: string | undefined;
-  let description: string | undefined;
-  let expectedResult: string | undefined;
-  let negativeCases: NegativeCase[] = [];
-  let unresolved: UnresolvedMarker | undefined;
+  const sectionsStart = parseFieldBlock(bodyLines, bodyStartLine, state);
+  parseSections(bodyLines, bodyStartLine, sectionsStart, state);
+  const isComplete = checkRequiredParts(state, headingLine);
 
-  // Track first occurrence of fields for duplicate detection
-  let statusLine: number | undefined;
-  let priorityLine: number | undefined;
-  let roleLine: number | undefined;
-  let negativeCasesSectionLine: number | undefined;
-
-  let lineIndex = 0;
-
-  // Skip any leading empty lines after the heading
-  while (lineIndex < bodyLines.length && bodyLines[lineIndex].trim() === '') {
-    lineIndex++;
-  }
-
-  // Phase 1: Parse field block (Status, Priority, Role)
-  // The field block is lines before the first section heading (### )
-  // It ends at an empty line followed by a section, or at the first section heading
-  let inFieldBlock = true;
-
-  while (lineIndex < bodyLines.length && inFieldBlock) {
-    const line = bodyLines[lineIndex];
-    const currentLineNum = bodyStartLine + lineIndex;
-
-    // Section heading ends field block
-    if (line.startsWith('### ')) {
-      inFieldBlock = false;
-      break;
-    }
-
-    // Empty line might end field block - check if next non-empty is a section
-    if (line.trim() === '') {
-      // Look ahead to see if we're transitioning to sections
-      let nextNonEmpty = lineIndex + 1;
-      while (nextNonEmpty < bodyLines.length && bodyLines[nextNonEmpty].trim() === '') {
-        nextNonEmpty++;
-      }
-      // If next non-empty is a section heading or end of body, field block is done
-      if (nextNonEmpty >= bodyLines.length || bodyLines[nextNonEmpty].startsWith('### ')) {
-        inFieldBlock = false;
-        lineIndex++;
-        break;
-      }
-      // Otherwise, continue (might be blank line between fields)
-      lineIndex++;
-      continue;
-    }
-
-    // Try to parse as field
-    const fieldMatch = line.match(FIELD_LINE_REGEX);
-    if (fieldMatch) {
-      const [, key, value] = fieldMatch;
-      const keyLower = key.toLowerCase();
-
-      if (keyLower === 'status') {
-        // Check for duplicate Status field
-        if (statusLine !== undefined) {
-          diagnostics.push({
-            line: currentLineNum,
-            severity: 'error',
-            message: `Duplicate Status field (first seen at line ${statusLine})`,
-            requirementId,
-            sourceText: line,
-          });
-        } else {
-          statusLine = currentLineNum;
-          const parsed = parseStatus(value, currentLineNum, requirementId);
-          if (parsed.value !== undefined) {
-            status = parsed.value;
-          } else {
-            diagnostics.push(parsed.diagnostic!);
-          }
-        }
-      } else if (keyLower === 'priority') {
-        // Check for duplicate Priority field
-        if (priorityLine !== undefined) {
-          diagnostics.push({
-            line: currentLineNum,
-            severity: 'error',
-            message: `Duplicate Priority field (first seen at line ${priorityLine})`,
-            requirementId,
-            sourceText: line,
-          });
-        } else {
-          priorityLine = currentLineNum;
-          const parsed = parsePriority(value, currentLineNum, requirementId);
-          if (parsed.value !== undefined) {
-            priority = parsed.value;
-          } else {
-            diagnostics.push(parsed.diagnostic!);
-          }
-        }
-      } else if (keyLower === 'role') {
-        // Check for duplicate Role field
-        if (roleLine !== undefined) {
-          diagnostics.push({
-            line: currentLineNum,
-            severity: 'error',
-            message: `Duplicate Role field (first seen at line ${roleLine})`,
-            requirementId,
-            sourceText: line,
-          });
-        } else {
-          roleLine = currentLineNum;
-          role = value.trim();
-        }
-      } else {
-        // Unknown field - report and preserve
-        diagnostics.push({
-          line: currentLineNum,
-          severity: 'warning',
-          message: `Unknown field '${key}'`,
-          requirementId,
-          sourceText: line,
-        });
-        unknownContent.push({
-          type: 'field',
-          name: key,
-          line: currentLineNum,
-          text: line,
-        });
-      }
-    } else if (line.trim() !== '') {
-      // Non-empty line that's not a field - unexpected content in field block
-      diagnostics.push({
-        line: currentLineNum,
-        severity: 'warning',
-        message: 'Unexpected content in field block (expected "Field: Value" format)',
-        requirementId,
-        sourceText: line,
-      });
-    }
-
-    lineIndex++;
-  }
-
-  // Skip any empty lines after field block
-  while (lineIndex < bodyLines.length && bodyLines[lineIndex].trim() === '') {
-    lineIndex++;
-  }
-
-  // Identify fenced code block regions within this requirement body
-  const bodyFencedRegions = identifyFencedCodeBlocks(bodyLines).regions;
-
-  // Phase 2: Parse sections (Description, Expected result, Negative cases, Unresolved)
-  while (lineIndex < bodyLines.length) {
-    const line = bodyLines[lineIndex];
-    const currentLineNum = bodyStartLine + lineIndex;
-    const bodyLineNum = lineIndex + 1; // 1-based within bodyLines
-
-    // Skip lines inside fenced code blocks (don't treat as section headers)
-    if (isInsideFencedBlock(bodyLineNum, bodyFencedRegions)) {
-      lineIndex++;
-      continue;
-    }
-
-    // Check for section heading
-    const sectionMatch = line.match(SECTION_HEADING_REGEX);
-    if (sectionMatch) {
-      const sectionName = sectionMatch[1];
-      const sectionNameLower = sectionName.toLowerCase();
-      const sectionStartLine = currentLineNum;
-
-      lineIndex++;
-
-      // Find section content (until next section heading or end)
-      // Must respect fenced code blocks - content inside fences is not a section boundary
-      const sectionContentStart = lineIndex;
-      while (lineIndex < bodyLines.length) {
-        const bodyLineNumForCheck = lineIndex + 1;
-        // If inside a fenced block, don't check for section/requirement headings
-        if (isInsideFencedBlock(bodyLineNumForCheck, bodyFencedRegions)) {
-          lineIndex++;
-          continue;
-        }
-        // Check for section or requirement heading (end of current section)
-        if (bodyLines[lineIndex].match(SECTION_HEADING_REGEX) ||
-            bodyLines[lineIndex].match(REQUIREMENT_HEADING_REGEX)) {
-          break;
-        }
-        lineIndex++;
-      }
-
-      const sectionContent = bodyLines.slice(sectionContentStart, lineIndex)
-        .join('\n')
-        .trim();
-
-      // Process known sections
-      if (sectionNameLower === 'description') {
-        if (description !== undefined) {
-          diagnostics.push({
-            line: sectionStartLine,
-            severity: 'error',
-            message: 'Duplicate Description section',
-            requirementId,
-          });
-        } else {
-          description = sectionContent;
-          if (!description) {
-            diagnostics.push({
-              line: sectionStartLine,
-              severity: 'error',
-              message: 'Description section is empty',
-              requirementId,
-            });
-          }
-        }
-      } else if (sectionNameLower === 'expected result') {
-        if (expectedResult !== undefined) {
-          diagnostics.push({
-            line: sectionStartLine,
-            severity: 'error',
-            message: 'Duplicate Expected result section',
-            requirementId,
-          });
-        } else {
-          expectedResult = sectionContent;
-          // Note: Empty expected result may be valid if unresolved
-        }
-      } else if (sectionNameLower === 'negative cases') {
-        // Check for duplicate Negative cases section
-        if (negativeCasesSectionLine !== undefined) {
-          diagnostics.push({
-            line: sectionStartLine,
-            severity: 'error',
-            message: `Duplicate Negative cases section (first seen at line ${negativeCasesSectionLine})`,
-            requirementId,
-          });
-        } else {
-          negativeCasesSectionLine = sectionStartLine;
-          const parsed = parseNegativeCases(
-            bodyLines.slice(sectionContentStart, lineIndex),
-            bodyStartLine + sectionContentStart,
-            requirementId
-          );
-          negativeCases = parsed.cases;
-          diagnostics.push(...parsed.diagnostics);
-        }
-      } else if (sectionNameLower === 'unresolved') {
-        if (unresolved !== undefined) {
-          diagnostics.push({
-            line: sectionStartLine,
-            severity: 'error',
-            message: 'Duplicate Unresolved section',
-            requirementId,
-          });
-        } else {
-          if (!sectionContent) {
-            diagnostics.push({
-              line: sectionStartLine,
-              severity: 'error',
-              message: 'Unresolved section is empty (must contain a reason)',
-              requirementId,
-            });
-            unresolved = { reason: '' }; // Mark as unresolved but invalid
-          } else {
-            unresolved = { reason: sectionContent };
-          }
-        }
-      } else {
-        // Unknown section - report and preserve
-        diagnostics.push({
-          line: sectionStartLine,
-          severity: 'warning',
-          message: `Unknown section '${sectionName}'`,
-          requirementId,
-          sourceText: line,
-        });
-        unknownContent.push({
-          type: 'section',
-          name: sectionName,
-          line: sectionStartLine,
-          text: `### ${sectionName}\n\n${sectionContent}`,
-        });
-      }
-    } else if (line.trim() !== '') {
-      // Non-section content after field block
-      // This could be part of an improperly formatted document
-      diagnostics.push({
-        line: currentLineNum,
-        severity: 'warning',
-        message: 'Content outside of a section (expected "### Section Name")',
-        requirementId,
-        sourceText: line,
-      });
-      lineIndex++;
-    } else {
-      // Empty line - skip
-      lineIndex++;
-    }
-  }
-
-  // Phase 3: Validate required fields and sections
-  let isComplete = true;
-
-  if (status === undefined) {
-    diagnostics.push({
-      line: headingLine,
-      severity: 'error',
-      message: 'Missing required field: Status',
-      requirementId,
-    });
-    isComplete = false;
-  }
-
-  if (priority === undefined) {
-    diagnostics.push({
-      line: headingLine,
-      severity: 'error',
-      message: 'Missing required field: Priority',
-      requirementId,
-    });
-    isComplete = false;
-  }
-
-  if (description === undefined || description.trim() === '') {
-    diagnostics.push({
-      line: headingLine,
-      severity: 'error',
-      message: 'Missing required section: Description',
-      requirementId,
-    });
-    isComplete = false;
-  }
-
-  // Expected result validation per section 5.6 precedence rules:
-  // - If unresolved is present, requirement is non-actionable (expectedResult optional)
-  // - If unresolved is NOT present, expectedResult is required for active requirements
-  if (unresolved === undefined && status === 'active') {
-    if (expectedResult === undefined || expectedResult.trim() === '') {
-      diagnostics.push({
-        line: headingLine,
-        severity: 'error',
-        message: 'Active requirement without Unresolved section must have Expected result',
-        requirementId,
-      });
-      isComplete = false;
-    }
-  }
-
-  // Build the requirement record
   const now = new Date().toISOString();
   const sourceReference: SourceReference = {
     documentId: context.documentId,
@@ -936,14 +641,14 @@ function parseRequirementBody(
     projectId: context.projectId,
     requirementId,
     title,
-    description: description ?? '',
-    expectedResult: expectedResult,
-    negativeCases,
-    priority: priority ?? 'medium', // Default if missing (will fail validation)
-    status: status ?? 'active', // Default if missing (will fail validation)
-    unresolved,
+    description: state.description ?? '',
+    expectedResult: state.expectedResult,
+    negativeCases: state.negativeCases,
+    priority: state.priority ?? 'medium', // Default if missing (will fail validation)
+    status: state.status ?? 'active', // Default if missing (will fail validation)
+    unresolved: state.unresolved,
     sourceReference,
-    role,
+    role: state.role,
     createdAt: now,
     updatedAt: now,
   };
@@ -953,10 +658,154 @@ function parseRequirementBody(
       requirement,
       isComplete,
       lineRange: { start: headingLine, end: endLine },
-      unknownContent,
+      unknownContent: state.unknownContent,
     },
-    diagnostics,
+    diagnostics: state.diagnostics,
   };
+}
+
+/**
+ * Parse the field block (Status, Priority, Role): the lines before the first section heading.
+ * Returns the index of the first non-empty line after it.
+ */
+function parseFieldBlock(bodyLines: string[], bodyStartLine: number, state: BodyState): number {
+  let lineIndex = skipEmptyLines(bodyLines, 0);
+
+  while (lineIndex < bodyLines.length && !bodyLines[lineIndex].startsWith('### ')) {
+    const line = bodyLines[lineIndex];
+    const lineNum = bodyStartLine + lineIndex;
+    const fieldMatch = line.match(FIELD_LINE_REGEX);
+    if (fieldMatch) {
+      parseField(fieldMatch[1], fieldMatch[2], line, lineNum, state);
+    } else {
+      report(state, lineNum, 'warning', 'Unexpected content in field block (expected "Field: Value" format)', line);
+    }
+    // Blank lines may separate fields.
+    lineIndex = skipEmptyLines(bodyLines, lineIndex + 1);
+  }
+  return lineIndex;
+}
+
+function parseField(key: string, value: string, line: string, lineNum: number, state: BodyState): void {
+  const keyLower = key.toLowerCase();
+
+  if (keyLower === 'status') {
+    if (isRepeated(state, 'Status field', lineNum, line)) return;
+    const parsed = parseStatus(value, lineNum, state.requirementId);
+    state.status = parsed.value;
+    if (parsed.diagnostic) state.diagnostics.push(parsed.diagnostic);
+  } else if (keyLower === 'priority') {
+    if (isRepeated(state, 'Priority field', lineNum, line)) return;
+    const parsed = parsePriority(value, lineNum, state.requirementId);
+    state.priority = parsed.value;
+    if (parsed.diagnostic) state.diagnostics.push(parsed.diagnostic);
+  } else if (keyLower === 'role') {
+    if (isRepeated(state, 'Role field', lineNum, line)) return;
+    state.role = value.trim();
+  } else {
+    // Unknown field - report and preserve
+    report(state, lineNum, 'warning', `Unknown field '${key}'`, line);
+    state.unknownContent.push({ type: 'field', name: key, line: lineNum, text: line });
+  }
+}
+
+/** Parse the sections (Description, Expected result, Negative cases, Unresolved) from `lineIndex` to the end. */
+function parseSections(bodyLines: string[], bodyStartLine: number, lineIndex: number, state: BodyState): void {
+  const fencedRegions = identifyFencedCodeBlocks(bodyLines).regions;
+  const isFenced = (index: number) => isInsideFencedBlock(index + 1, fencedRegions);
+
+  while (lineIndex < bodyLines.length) {
+    const line = bodyLines[lineIndex];
+    const lineNum = bodyStartLine + lineIndex;
+    const contentStart = lineIndex + 1;
+    const sectionMatch = isFenced(lineIndex) ? null : line.match(SECTION_HEADING_REGEX);
+
+    if (sectionMatch) {
+      // The section ends at the next section or requirement heading outside a fenced block.
+      lineIndex = contentStart;
+      while (lineIndex < bodyLines.length && (isFenced(lineIndex) ||
+          !(SECTION_HEADING_REGEX.test(bodyLines[lineIndex]) || REQUIREMENT_HEADING_REGEX.test(bodyLines[lineIndex])))) {
+        lineIndex++;
+      }
+      parseSection({ name: sectionMatch[1], heading: line, line: lineNum, lines: bodyLines.slice(contentStart, lineIndex) }, state);
+      continue;
+    }
+
+    if (!isFenced(lineIndex) && line.trim() !== '') {
+      // Non-section content after field block: could be part of an improperly formatted document
+      report(state, lineNum, 'warning', 'Content outside of a section (expected "### Section Name")', line);
+    }
+    lineIndex++;
+  }
+}
+
+function parseSection(section: BodySection, state: BodyState): void {
+  const content = section.lines.join('\n').trim();
+
+  switch (section.name.toLowerCase()) {
+    case 'description':
+      if (state.description !== undefined) {
+        report(state, section.line, 'error', 'Duplicate Description section');
+        return;
+      }
+      state.description = content;
+      if (!content) report(state, section.line, 'error', 'Description section is empty');
+      return;
+
+    case 'expected result':
+      if (state.expectedResult !== undefined) {
+        report(state, section.line, 'error', 'Duplicate Expected result section');
+        return;
+      }
+      // An empty expected result may be valid if unresolved
+      state.expectedResult = content;
+      return;
+
+    case 'negative cases': {
+      if (isRepeated(state, 'Negative cases section', section.line)) return;
+      const parsed = parseNegativeCases(section.lines, section.line + 1, state.requirementId);
+      state.negativeCases = parsed.cases;
+      state.diagnostics.push(...parsed.diagnostics);
+      return;
+    }
+
+    case 'unresolved':
+      if (state.unresolved !== undefined) {
+        report(state, section.line, 'error', 'Duplicate Unresolved section');
+        return;
+      }
+      if (!content) report(state, section.line, 'error', 'Unresolved section is empty (must contain a reason)');
+      state.unresolved = { reason: content }; // An empty reason marks it as unresolved but invalid
+      return;
+
+    default:
+      // Unknown section - report and preserve
+      report(state, section.line, 'warning', `Unknown section '${section.name}'`, section.heading);
+      state.unknownContent.push({
+        type: 'section',
+        name: section.name,
+        line: section.line,
+        text: `### ${section.name}\n\n${content}`,
+      });
+  }
+}
+
+/** Report missing required fields and sections; returns whether the requirement is complete. */
+function checkRequiredParts(state: BodyState, headingLine: number): boolean {
+  const missing: string[] = [];
+  if (state.status === undefined) missing.push('Missing required field: Status');
+  if (state.priority === undefined) missing.push('Missing required field: Priority');
+  if (!state.description?.trim()) missing.push('Missing required section: Description');
+
+  // Expected result validation per section 5.6 precedence rules:
+  // - If unresolved is present, requirement is non-actionable (expectedResult optional)
+  // - If unresolved is NOT present, expectedResult is required for active requirements
+  if (state.unresolved === undefined && state.status === 'active' && !state.expectedResult?.trim()) {
+    missing.push('Active requirement without Unresolved section must have Expected result');
+  }
+
+  for (const message of missing) report(state, headingLine, 'error', message);
+  return missing.length === 0;
 }
 
 // ============================================================================

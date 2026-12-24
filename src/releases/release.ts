@@ -13,7 +13,7 @@ import { z } from '../model-providers/index.js';
 import type { RunResult } from '../reporting/index.js';
 import type { DocumentRegistry } from '../documents/index.js';
 import { getCurrentVersion } from '../documents/index.js';
-import type { RequirementWithHistory } from '../requirements/index.js';
+import type { RequirementWithHistory, SourceReference } from '../requirements/index.js';
 import type { ScenarioSet } from '../planning/scenario.js';
 
 /** 1–32 characters: lowercase letters, digits, `.` and `-`, starting with a letter or digit (§3.1). */
@@ -143,6 +143,25 @@ export function loadReleases(workspace: string): ReleaseRecord[] {
   });
 }
 
+/** Snapshot lines, numbered as `requirements propose` numbers them, with runs of spaces and tabs reduced and trimmed. */
+const normalisedLines = (text: string) => text.replace(/\r?\n$/, '').split(/\r?\n/)
+  .map((line) => line.replace(/[ \t]+/g, ' ').replace(/^ | $/g, ''));
+
+/**
+ * Whether the lines `lineRange` of `sourceText`, without blank lines around them, are still in `currentText` as
+ * consecutive whole lines. Only spacing inside a line may differ, so a re-wrapped paragraph is not present.
+ */
+export function isSourceTextPresent(sourceText: string, lineRange: SourceReference['lineRange'], currentText: string): boolean {
+  const source = normalisedLines(sourceText);
+  if (!lineRange || lineRange.start < 1 || lineRange.end > source.length) return false;
+  const block = source.slice(lineRange.start - 1, lineRange.end);
+  while (block[0] === '') block.shift();
+  while (block.at(-1) === '') block.pop();
+  if (block.length === 0) return false;
+  const current = normalisedLines(currentText);
+  return current.some((_, at) => block.every((line, i) => current[at + i] === line));
+}
+
 /** Build a new release record from the registries, the plan files and the previous release. */
 export function buildReleaseRecord(input: {
   releaseId: string;
@@ -152,6 +171,8 @@ export function buildReleaseRecord(input: {
   requirements: Record<string, RequirementWithHistory>;
   plans: Iterable<ScenarioSet>;
   previous: ReleaseRecord | null;
+  /** Whether a requirement recorded at an older document version is still in the current one; without it, none is. */
+  isSourcePresent?: (requirement: RequirementWithHistory) => boolean;
 }): ReleaseRecord {
   const currentHashes = new Map<string, string>();
   for (const [documentId, record] of Object.entries(input.documentRegistry.documents)) {
@@ -169,10 +190,12 @@ export function buildReleaseRecord(input: {
     }))
     .sort((a, b) => a.requirementId.localeCompare(b.requirementId));
 
-  // Import rewrites the source hash of every requirement still in the document, so an active
-  // requirement with another hash than its document's current version is absent from it.
+  // Import rewrites the source hash of every requirement still in the document, but nothing rewrites it for a
+  // requirement accepted from an AI proposal (audit B1). So an active requirement with another hash than its
+  // document's current version is absent from it only if its source text is not in that version either.
   const missing = new Set(Object.values(input.requirements)
-    .filter((r) => r.status === 'active' && r.sourceReference.contentHash !== currentHashes.get(r.sourceReference.documentId))
+    .filter((r) => r.status === 'active' && r.sourceReference.contentHash !== currentHashes.get(r.sourceReference.documentId)
+      && !input.isSourcePresent?.(r))
     .map((r) => r.requirementId));
   const before = new Map(input.previous?.requirements.map((r) => [r.requirementId, r]) ?? []);
   const comparison = snapshot.map((cur) => {

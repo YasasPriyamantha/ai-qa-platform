@@ -2000,6 +2000,42 @@ Should be rejected.
     const afterContent = readFileSync(registryPath, 'utf-8');
     expect(afterContent).toBe(originalContent);
   });
+
+  // The next two keep the rules of the removed applyRequirementChange update and retire tests, on the import path (P9).
+  const version = (title: string, priority: string, status = 'Active') =>
+    `## REQ-001: ${title}\nStatus: ${status}\nPriority: ${priority}\n\n### Description\n\n${title} description.\n\n### Expected result\n\nShown.\n`;
+  const importVersion = (projectId: string, documentId: string, content: string) =>
+    importRequirements(projectId, { projectServiceOptions: { projectDataRoot: tempRoot }, documentId, contentHash: computeHash(content) });
+
+  it('should name both documents in the cross-document conflict message', () => {
+    const [a, b] = [version('From A', 'High'), version('From B', 'High')];
+    createMultiDocProject('conflict-message', { 'doc-a': [computeHash(a)], 'doc-b': [computeHash(b)] });
+    for (const content of [a, b]) createMultiDocSnapshot('conflict-message', computeHash(content), content);
+
+    expect(importVersion('conflict-message', 'doc-a', a).success).toBe(true);
+    expect(importVersion('conflict-message', 'doc-b', b).error?.message).toContain('REQ-001 (incoming: doc-b, existing: doc-a)');
+  });
+
+  it('should keep the whole previous version and its reason through an update and a retirement', () => {
+    const versions = [version('Original', 'Medium'), version('Updated', 'High'), version('Updated', 'High', 'Retired')];
+    const hashes = versions.map(computeHash);
+    const workspace = createMultiDocProject('whole-history', { 'doc-a': hashes });
+    for (const content of versions) {
+      createMultiDocSnapshot('whole-history', computeHash(content), content);
+      expect(importVersion('whole-history', 'doc-a', content).success).toBe(true);
+    }
+
+    const stored = loadRequirementRegistry(join(workspace, 'requirements', 'registry.json')).requirements['REQ-001'];
+    expect(stored).toMatchObject({
+      title: 'Updated', description: 'Updated description.', priority: 'high',
+      status: 'retired', retiredAt: stored.updatedAt, retirementReason: 'Retired through document import',
+    });
+    expect(stored.history).toMatchObject([
+      { title: 'Updated', priority: 'high', status: 'active', reason: 'Retired through document import', sourceReference: { documentId: 'doc-a', contentHash: hashes[1] } },
+      { title: 'Original', description: 'Original description.', priority: 'medium', status: 'active', reason: 'Content changed on import', sourceReference: { documentId: 'doc-a', contentHash: hashes[0] } },
+    ]);
+    expect(stored.history!.every((h) => h.supersededAt)).toBe(true);
+  });
 });
 
 // ============================================================================
@@ -3076,51 +3112,6 @@ describe('Safe public mutation API (Task 2.7)', () => {
     expect(result.error?.code).toBe('DUPLICATE_ID');
   });
 
-  it('should reject retired-ID reactivation on update', () => {
-    const hash = 'a'.repeat(64);
-    const workspace = createProjectWithDoc('retired-react', 'doc-1', hash);
-
-    // Create retired requirement
-    const reqDir = join(workspace, 'requirements');
-    mkdirSync(reqDir, { recursive: true });
-    const registry: RequirementRegistryWithHistory = {
-      schemaVersion: '1.0',
-      updatedAt: new Date().toISOString(),
-      requirements: {
-        'REQ-001': {
-          ...createRequirement({
-            projectId: 'retired-react',
-            status: 'retired',
-            sourceReference: { documentId: 'doc-1', contentHash: hash },
-          }),
-          status: 'retired',
-          retiredAt: new Date().toISOString(),
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        } as RequirementWithHistory,
-      },
-    };
-    writeFileSync(join(reqDir, 'registry.json'), JSON.stringify(registry, null, 2));
-
-    
-    const result = applyRequirementChange(
-      'retired-react',
-      {
-        type: 'update',
-        requirement: createRequirement({
-          projectId: 'retired-react',
-          requirementId: 'REQ-001',
-          status: 'active', // Trying to reactivate!
-          sourceReference: { documentId: 'doc-1', contentHash: hash },
-        }),
-      },
-      { projectServiceOptions: { projectDataRoot: tempRoot } }
-    );
-
-    expect(result.success).toBe(false);
-    expect(result.error?.code).toBe('RETIRED_ID_REUSE');
-  });
-
   it('should successfully register valid requirement', () => {
     const hash = 'a'.repeat(64);
     createProjectWithDoc('valid-register', 'doc-1', hash);
@@ -3140,276 +3131,6 @@ describe('Safe public mutation API (Task 2.7)', () => {
 
     expect(result.success).toBe(true);
     expect(result.requirement?.requirementId).toBe('REQ-001');
-  });
-
-  it('should successfully retire via applyRequirementChange', () => {
-    const hash = 'a'.repeat(64);
-    const workspace = createProjectWithDoc('retire-change', 'doc-1', hash);
-
-    // Create existing active requirement
-    const reqDir = join(workspace, 'requirements');
-    mkdirSync(reqDir, { recursive: true });
-    const registry: RequirementRegistryWithHistory = {
-      schemaVersion: '1.0',
-      updatedAt: new Date().toISOString(),
-      requirements: {
-        'REQ-001': {
-          ...createRequirement({
-            projectId: 'retire-change',
-            sourceReference: { documentId: 'doc-1', contentHash: hash },
-          }),
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        } as RequirementWithHistory,
-      },
-    };
-    writeFileSync(join(reqDir, 'registry.json'), JSON.stringify(registry, null, 2));
-
-
-    const result = applyRequirementChange(
-      'retire-change',
-      {
-        type: 'retire',
-        requirementId: 'REQ-001',
-        reason: 'No longer needed',
-      },
-      { projectServiceOptions: { projectDataRoot: tempRoot } }
-    );
-
-    expect(result.success).toBe(true);
-    expect(result.requirement?.status).toBe('retired');
-    expect(result.requirement?.retirementReason).toBe('No longer needed');
-  });
-
-  // =========================================================================
-  // Task 2.7 Final Tests - Cross-document conflict and valid update
-  // =========================================================================
-
-  it('Test A: should reject cross-document ownership conflict via applyRequirementChange', () => {
-    // Create project with TWO declared and ingested documents
-    const hash1 = 'a'.repeat(64);
-    const hash2 = 'b'.repeat(64);
-
-    const workspace = join(tempRoot, 'cross-doc-conflict');
-    mkdirSync(workspace, { recursive: true });
-
-    const config = {
-      projectId: 'cross-doc-conflict',
-      name: `Test Project`,
-      baseUrl: 'http://localhost',
-      environment: 'local',
-      allowedDomains: ['localhost'],
-      testDirectory: 'tests/approved',
-      artifactDirectory: 'artifacts',
-      documents: [
-        { documentId: 'doc-A', sourcePath: 'doc-A.md', format: 'markdown' as const },
-        { documentId: 'doc-B', sourcePath: 'doc-B.md', format: 'markdown' as const },
-      ],
-    };
-    writeFileSync(join(workspace, 'project.config.json'), JSON.stringify(config, null, 2));
-
-    mkdirSync(join(workspace, 'tests', 'approved'), { recursive: true });
-    mkdirSync(join(workspace, 'artifacts'), { recursive: true });
-
-    const documentsDir = join(workspace, 'documents');
-    const sourcesDir = join(documentsDir, 'sources');
-    mkdirSync(sourcesDir, { recursive: true });
-
-    // Create document registry with both documents
-    const docRegistry = {
-      schemaVersion: '1.0' as const,
-      updatedAt: new Date().toISOString(),
-      documents: {
-        'doc-A': {
-          documentId: 'doc-A',
-          name: 'doc-A',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          versions: [{
-            contentHash: hash1,
-            snapshotPath: `sources/${hash1}.md`,
-            contentSize: 100,
-            ingestedAt: new Date().toISOString(),
-            sourcePath: 'doc-A.md',
-            format: 'markdown',
-          }],
-        },
-        'doc-B': {
-          documentId: 'doc-B',
-          name: 'doc-B',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          versions: [{
-            contentHash: hash2,
-            snapshotPath: `sources/${hash2}.md`,
-            contentSize: 100,
-            ingestedAt: new Date().toISOString(),
-            sourcePath: 'doc-B.md',
-            format: 'markdown',
-          }],
-        },
-      },
-    };
-    writeFileSync(join(documentsDir, 'documents.json'), JSON.stringify(docRegistry, null, 2));
-
-    // Create requirement registry with REQ-001 owned by doc-A
-    const reqDir = join(workspace, 'requirements');
-    mkdirSync(reqDir, { recursive: true });
-    const registryPath = join(reqDir, 'registry.json');
-    const registry: RequirementRegistryWithHistory = {
-      schemaVersion: '1.0',
-      updatedAt: new Date().toISOString(),
-      requirements: {
-        'REQ-001': {
-          ...createRequirement({
-            projectId: 'cross-doc-conflict',
-            requirementId: 'REQ-001',
-            sourceReference: { documentId: 'doc-A', contentHash: hash1 },
-          }),
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        } as RequirementWithHistory,
-      },
-    };
-    writeFileSync(registryPath, JSON.stringify(registry, null, 2));
-
-    // Capture registry state before the operation
-    const beforeContent = readFileSync(registryPath, 'utf-8');
-
-    // Attempt to register/update the same ID from doc-B (should fail)
-    const result = applyRequirementChange(
-      'cross-doc-conflict',
-      {
-        type: 'update',
-        requirement: createRequirement({
-          projectId: 'cross-doc-conflict',
-          requirementId: 'REQ-001',
-          title: 'Updated from wrong document',
-          sourceReference: { documentId: 'doc-B', contentHash: hash2 },
-        }),
-      },
-      { projectServiceOptions: { projectDataRoot: tempRoot } }
-    );
-
-    // Assert rejection with cross-document conflict
-    expect(result.success).toBe(false);
-    expect(result.error?.code).toBe('CROSS_DOCUMENT_ID_CONFLICT');
-    expect(result.error?.message).toContain('doc-A');
-    expect(result.error?.message).toContain('doc-B');
-
-    // Assert registry is byte-for-byte unchanged
-    const afterContent = readFileSync(registryPath, 'utf-8');
-    expect(afterContent).toBe(beforeContent);
-  });
-
-  it('Test B: should successfully update requirement and preserve history via applyRequirementChange', () => {
-    const hash = 'a'.repeat(64);
-    const workspace = join(tempRoot, 'valid-update-history');
-    mkdirSync(workspace, { recursive: true });
-
-    const config = {
-      projectId: 'valid-update-history',
-      name: `Test Project`,
-      baseUrl: 'http://localhost',
-      environment: 'local',
-      allowedDomains: ['localhost'],
-      testDirectory: 'tests/approved',
-      artifactDirectory: 'artifacts',
-      documents: [{ documentId: 'doc-1', sourcePath: 'doc-1.md', format: 'markdown' as const }],
-    };
-    writeFileSync(join(workspace, 'project.config.json'), JSON.stringify(config, null, 2));
-
-    mkdirSync(join(workspace, 'tests', 'approved'), { recursive: true });
-    mkdirSync(join(workspace, 'artifacts'), { recursive: true });
-
-    const documentsDir = join(workspace, 'documents');
-    const sourcesDir = join(documentsDir, 'sources');
-    mkdirSync(sourcesDir, { recursive: true });
-
-    const docRegistry = {
-      schemaVersion: '1.0' as const,
-      updatedAt: new Date().toISOString(),
-      documents: {
-        'doc-1': {
-          documentId: 'doc-1',
-          name: 'doc-1',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          versions: [{
-            contentHash: hash,
-            snapshotPath: `sources/${hash}.md`,
-            contentSize: 100,
-            ingestedAt: new Date().toISOString(),
-            sourcePath: 'doc-1.md',
-            format: 'markdown',
-          }],
-        },
-      },
-    };
-    writeFileSync(join(documentsDir, 'documents.json'), JSON.stringify(docRegistry, null, 2));
-
-    // Step 1: Register a valid active requirement using applyRequirementChange
-    const registerResult = applyRequirementChange(
-      'valid-update-history',
-      {
-        type: 'register',
-        requirement: createRequirement({
-          projectId: 'valid-update-history',
-          requirementId: 'REQ-001',
-          title: 'Original Title',
-          description: 'Original description',
-          priority: 'medium',
-          status: 'active',
-          sourceReference: { documentId: 'doc-1', contentHash: hash },
-        }),
-      },
-      { projectServiceOptions: { projectDataRoot: tempRoot } }
-    );
-
-    expect(registerResult.success).toBe(true);
-
-    // Step 2: Update the same requirement ID with valid changed content
-    const updateResult = applyRequirementChange(
-      'valid-update-history',
-      {
-        type: 'update',
-        requirement: createRequirement({
-          projectId: 'valid-update-history',
-          requirementId: 'REQ-001',
-          title: 'Updated Title',
-          description: 'Updated description with more details',
-          priority: 'high',
-          status: 'active',
-          sourceReference: { documentId: 'doc-1', contentHash: hash },
-        }),
-        reason: 'Content improved after review',
-      },
-      { projectServiceOptions: { projectDataRoot: tempRoot } }
-    );
-
-    // Assert update succeeds
-    expect(updateResult.success).toBe(true);
-
-    // Assert the current record contains updated content
-    expect(updateResult.requirement?.title).toBe('Updated Title');
-    expect(updateResult.requirement?.description).toBe('Updated description with more details');
-    expect(updateResult.requirement?.priority).toBe('high');
-
-    // Assert history is preserved
-    const history = updateResult.requirement?.history;
-    expect(history).toBeDefined();
-    expect(history!.length).toBe(1);
-
-    // Assert previous version contains original content
-    const previousVersion = history![0];
-    expect(previousVersion.title).toBe('Original Title');
-    expect(previousVersion.description).toBe('Original description');
-    expect(previousVersion.priority).toBe('medium');
-    expect(previousVersion.status).toBe('active');
-    expect(previousVersion.sourceReference.documentId).toBe('doc-1');
-    expect(previousVersion.sourceReference.contentHash).toBe(hash);
-    expect(previousVersion.supersededAt).toBeDefined();
-    expect(previousVersion.reason).toBe('Content improved after review');
   });
 });
 

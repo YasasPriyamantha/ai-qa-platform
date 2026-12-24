@@ -39,8 +39,6 @@ function createContext(content: string, overrides: Partial<ParseContext> = {}): 
     projectId: 'test-project',
     documentId: 'test-doc',
     contentHash: hash,
-    documentsDir: '/test/documents',
-    snapshotPath: `sources/${hash}.md`,
     ...overrides,
   };
 }

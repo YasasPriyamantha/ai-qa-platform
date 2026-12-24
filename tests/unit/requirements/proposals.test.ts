@@ -850,15 +850,9 @@ describe('Proposal Service - Human Review Boundary', () => {
         }
       );
 
-      applyRequirementChange(
-        projectId,
-        {
-          type: 'retire',
-          requirementId: 'REQ-300',
-          reason: 'No longer needed',
-        },
-        { projectServiceOptions: { projectDataRoot } }
-      );
+      const retired = loadRequirementRegistry(join(workspace, 'requirements/registry.json'));
+      Object.assign(retired.requirements['REQ-300'], { status: 'retired', retiredAt: new Date().toISOString(), retirementReason: 'No longer needed' });
+      writeFileSync(join(workspace, 'requirements/registry.json'), JSON.stringify(retired));
 
       const newReq = createTestProposedRequirement('REQ-300', testSourceRef);
       newReq.title = 'Different requirement with same ID';
@@ -1684,15 +1678,9 @@ describe('Proposal Service - Human Review Boundary', () => {
       );
 
       // Retire it
-      applyRequirementChange(
-        projectId,
-        {
-          type: 'retire',
-          requirementId: 'MATCH-001',
-          reason: 'No longer needed',
-        },
-        { projectServiceOptions: { projectDataRoot } }
-      );
+      const retired = loadRequirementRegistry(join(workspace, 'requirements/registry.json'));
+      Object.assign(retired.requirements['MATCH-001'], { status: 'retired', retiredAt: new Date().toISOString(), retirementReason: 'No longer needed' });
+      writeFileSync(join(workspace, 'requirements/registry.json'), JSON.stringify(retired));
 
       // Create new proposal with same ID
       const newReq = createTestProposedRequirement('MATCH-001', testSourceRef);
