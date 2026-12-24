@@ -1,6 +1,6 @@
 # Phase 9 Plan: Client features (multi-actor journeys and the client's document format)
 
-**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (this plan and DEC-051 recorded).
+**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, outside the repository; its date is not recorded here), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24).
 **Follows:** `docs/PHASE_8_PLAN.md` (Phase 8 done, 2026-12-19) and the Phase 9 proposal agreed with the user on 2026-12-20.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Client data:** the client's documents and project never enter this repository, CI, a coding-agent prompt or test evidence (DEC-044). This plan describes their format only in general terms.
@@ -50,8 +50,8 @@ Prompts are written when we reach each task, because earlier results change them
 | **P4** | Actors and roles in the config | Any number of roles and actors; usernames no longer treated as secrets; old configs still load | coding agent | medium |
 | **P5** | Multi-actor scenarios: the core | Actors on steps, one browser context per actor kept for the test, saved values, the run marker, the actor checks in the planner | coding agent | large |
 | **P6** | Rows, addresses and new checks | Acting on the row that contains a value; record IDs in addresses; hidden, disabled, field value, count and order checks; the Back button; reload-and-check-again | coding agent | medium |
-| **P7** | Service Desk end to end, without AI | The rejection and approval journeys and the access rules generated, validated 3 of 3 and approved; the hand-written tests retired | coding agent | medium |
-| **P8** | Multi-actor safety net and CI | The pipeline twin test in CI; Service Desk tests in CI and in the Release run workflow | coding agent (+ you add secrets) | medium |
+| **P7** | Service Desk end to end, without AI (P7+P8, done as one task) | The whole-pipeline test with several actors: the rejection and approval journeys and the access rules generated, validated 3 of 3 and approved; the three bug switches fail at the right actor's step; Service Desk tests in CI and in the Release run workflow | coding agent | medium |
+| **P8** | Multi-actor safety net and CI | See P7 | coding agent (+ you add secrets) | see P7 |
 | **P9** | Requirement registry: B1 and cleanup | B1 reproduced with a test, then fixed or shown impossible; audit C items 4 and 6 | coding agent | medium |
 | **P10** | Import: screen requirements | The client's screen-requirements format with stable author-assigned IDs; Service Desk switches to its new documents | coding agent | medium |
 | **P11** | Import: user journeys | Journeys with actors, steps, expected results and cited IDs, checked against actors and requirements | coding agent | medium |
@@ -67,7 +67,7 @@ Prompts are written when we reach each task, because earlier results change them
 **Order and dependencies:**
 - **After the demo:** P0 and P1 change no code. The demo took place on 2026-12-22 from commit a830a99; P2 runs after it.
 - **P3** is done by my helpers while the coding agent does P2 and P4.
-- **Multi-actor test writing first:** P4 → P5 → P6 → P7 → P8 come before the import (P9 → P10 → P11), because they are the bigger risk and the core of the client's need. P10 and P11 need P3's documents.
+- **Multi-actor test writing first:** P4 → P5 → P6 → P7+P8 come before the import (P9 → P10 → P11), because they are the bigger risk and the core of the client's need. P10 and P11 need P3's documents.
 - **The rest is one chain:** P13 needs P4; P14 needs P13 and P11; P15 needs P14 and P6; P16 needs P15; P17 needs P16.
 
 **Rough timing** (the client's month ends about 2027-01-11):
@@ -83,7 +83,7 @@ Prompts are written when we reach each task, because earlier results change them
 **If time runs short, cut in this order:**
 1. P18.
 2. In P15, kinds of journeys other than the two Service Desk ones.
-3. Off the critical path: reload-and-check-again in P6 (Service Desk pages don't change by themselves), the Release-run workflow part of P8, and listing changed journeys at release time (P11).
+3. Off the critical path: reload-and-check-again in P6 (Service Desk pages don't change by themselves), and listing changed journeys at release time (P11).
 4. The cleanup part of P9. Its B1 test stays.
 
 P17 stays, because exit criterion 6 depends on it. The chain from P13 to P17 has no slack, so a cut should be decided by 2027-01-03 at the latest.
@@ -254,14 +254,15 @@ Each of these gets full criteria and a prompt when we reach it.
   - Acting on the row or list item that contains a saved value (D3a, D2a/D3b); record IDs in addresses, with path-only address checks (D5); the Back button.
   - Hidden, disabled, field value, count and order checks (D23, DEC-051 item 8).
   - Reload-and-check-again (a cut candidate).
-- **P7 Service Desk end to end, without AI.**
+- **P7 Service Desk end to end, without AI.** Done as one task with P8 (P7+P8, 2026-12-24).
+  - Why one task: P5 and P6 already proved, in real browser runs, that the generator builds working multi-actor tests. What P7 had left was committing generated Service Desk tests and retiring the hand-written ones. That moves to P16, where tests planned by the real AI replace them, so no committed plan claims an exploration that never happened.
   - Uses the method of the T3 whole-pipeline test: a fake AI returns a fixed, hand-written plan, and a saved exploration record supplies the observed locators.
-  - The rejection journey, the approval journey and the access rules (one access-denied check for each of the four roles) are generated, validated 3 of 3 and approved.
-  - The hand-written demo tests move to `tests/retired/`, closing their exception, so release reports don't count them as "not run".
+  - The rejection journey, the approval journey and the access rules (one access-denied check for each of the four roles) are generated, validated 3 of 3 and approved, inside the pipeline test only.
+  - Moved to P16: retiring the hand-written demo tests, which closes their exception.
   - The three bug switches still fail at the right actor's step.
-- **P8 Multi-actor safety net and CI.**
+- **P8 Multi-actor safety net and CI.** Done as one task with P7 (P7+P8, 2026-12-24); the reason is under P7.
   - A multi-actor twin of the T3 pipeline test: fake AI, Service Desk started by the test, a fixed copy of the documents, and a bug switch as the regression. `release report` names the failing actor's step.
-  - CI runs it, and runs the Service Desk project's approved tests with one secret per account variable. The Release run workflow starts the Service Desk app (a cut candidate).
+  - CI runs it, and runs the Service Desk project's approved tests with one secret per account variable. The Release run workflow starts the Service Desk app.
   - You add the `SERVICE_DESK_*` secrets on GitHub.
 - **P9 Requirement registry: B1 and cleanup.**
   - First, a test that reproduces B1 (requirements accepted from an AI proposal show as missing after `propose` on a changed document). Then fix it, or keep the test to show it can't happen.
@@ -292,8 +293,11 @@ Each of these gets full criteria and a prompt when we reach it.
 - **P16 Live AI rehearsal on Service Desk V1 (you, with me).**
   - Explore and plan both journeys, plus single-actor scenarios from the screen criteria; generate, validate and approve.
   - Notes are recorded like T2's. Set a spending cap on the AI provider first.
+  - Before P17, once the AI-planned Service Desk tests are approved, check that they include one access-denied check for each role and that each of the three bug switches makes them fail at the right actor's step.
+  - Then move the four hand-written files (the three specs and `service-desk.ts`) from `tests/approved/` to `tests/retired/`, closing the Demo task 1 exception. You do this by hand, or as a short coding-agent step, and it is recorded in IMPLEMENTATION_PLAN.
 - **P17 Score against the secret bug list (you, me, a helper).**
   - In a fresh copy: first record a clean V1 release with the AI-planned approved tests, then a V2 release against V2, then `release report`. Only then is the bug list opened.
+  - The V1 release holds only AI-planned approved tests; no hand-written test is in `tests/approved/`.
   - "Found" means the V2 report lists a failing test traced to that bug's criterion. A failing test that matches no bug counts against the platform.
   - The score, V2 and the bug list are committed together.
 - **P18 Client rehearsal (optional).**
@@ -301,6 +305,7 @@ Each of these gets full criteria and a prompt when we reach it.
   - Nothing from it is committed except counts and the lessons learned, without client content. It also checks the D10 assumption.
 - **P19 Phase 9 close review.**
   - Like T18: every exit criterion with its evidence, every inherited item closed, a full run on Windows and in CI, docs checked against the code, and a decision on Phase 10's scope.
+  - If P16 did not happen, decide whether the hand-written tests stay, with their exception, or are retired.
 
 ---
 
@@ -335,4 +340,4 @@ Each of these gets full criteria and a prompt when we reach it.
 - **Test data grows** with every validation, CI run and exploration. Run markers and checks scoped to the run's own records handle it; nothing depends on clearing data.
 - **AI cost:** one agent per actor multiplies AI calls. The budget file limits each command, not the phase, so set a spending cap on the provider's dashboard before P16.
 - **Independence of the bug list:** V2 and the bug list stay out of the repository, documents, code comments and prompts until P17.
-- **Time:** 20 entries (13 coding-agent tasks) in about three weeks, including the holidays. P13 to P17 is one chain with no slack. The cut order is above.
+- **Time:** 19 entries (12 coding-agent tasks) in about three weeks, including the holidays. P13 to P17 is one chain with no slack. The cut order is above.

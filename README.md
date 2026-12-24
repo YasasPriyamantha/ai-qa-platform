@@ -60,6 +60,9 @@ npm run test:unit
 # Integration tests (real browser and Playwright MCP server), one file at a time, as CI runs them (DEC-046)
 npx vitest run tests/integration --no-file-parallelism
 
+# Only the whole-pipeline tests, import to release report, with a fake AI: Release Demo, and Service Desk with several actors
+npx vitest run tests/integration/pipeline --no-file-parallelism
+
 # All platform tests; npm test (and npm run test:integration) run files in parallel, so prefer the two commands above
 npm test
 
@@ -180,15 +183,21 @@ AI-planned tests reach CI in five steps (DEC-042, `docs/PHASE_6_PLAN.md`):
 2. **Validate** them in three separate runs: `npm run qa -- validate --config <config> --plan <plan-id>`. Each scenario becomes `validated`, `needs-revision` or `blocked`.
 3. **Read** each `validated` candidate file in `tests/candidates/` and check that its assertions match the documented requirements.
 4. **Approve or reject**: `npm run qa -- approve --config <config> --scenario <SCN-…> --reviewer "<name>"` copies it into `tests/approved/`; `npm run qa -- reject --config <config> --scenario <SCN-…> --reviewer "<name>" --reason "<text>"` records why not.
-5. **Commit** the approved files and the updated plan, then push. CI runs the approved tests of both apps.
+5. **Commit** the approved files and the updated plan, then push. CI runs the approved tests of SauceDemo, Release Demo and Service Desk.
 
 Candidates are never edited by hand. `validate` refuses a changed candidate file and `approve` refuses one changed since validation. Fix a bad candidate by re-planning, not by editing it.
 
-CI gets role credentials from these GitHub Actions repository secrets (Settings → Secrets and variables → Actions), with the same values as your `.env`:
+CI gets role credentials from these GitHub Actions repository secrets (Settings → Secrets and variables → Actions), with the same values as your `.env` (the Service Desk values are in [`demo-apps/service-desk/README.md`](demo-apps/service-desk/README.md)):
 
 - `SAUCEDEMO_STANDARD_USER_USERNAME`, `SAUCEDEMO_STANDARD_USER_PASSWORD`
 - `SAUCEDEMO_LOCKED_OUT_USERNAME`, `SAUCEDEMO_LOCKED_OUT_PASSWORD`
 - `RELEASE_DEMO_USERNAME`, `RELEASE_DEMO_PASSWORD`
+- `SERVICE_DESK_CUSTOMER_USERNAME`, `SERVICE_DESK_CUSTOMER_PASSWORD`
+- `SERVICE_DESK_CUSTOMER2_USERNAME`, `SERVICE_DESK_CUSTOMER2_PASSWORD`
+- `SERVICE_DESK_ADMIN_USERNAME`, `SERVICE_DESK_ADMIN_PASSWORD`
+- `SERVICE_DESK_WORKER1_USERNAME`, `SERVICE_DESK_WORKER1_PASSWORD`
+- `SERVICE_DESK_WORKER2_USERNAME`, `SERVICE_DESK_WORKER2_PASSWORD`
+- `SERVICE_DESK_AUDITOR_USERNAME`, `SERVICE_DESK_AUDITOR_PASSWORD`
 
 A missing secret makes the tests that need it fail with "Environment variable … is not set".
 
@@ -203,11 +212,11 @@ A release run can be started from GitHub Actions (DEC-050). CI never writes to t
 5. `npm run qa -- release report --config <project-config-path> --release <id>` writes the report you commit (the one in the download is only for reading).
 6. Commit the release record and its report.
 
-The workflow uses the same GitHub Actions secrets as CI: `RELEASE_DEMO_USERNAME` and `RELEASE_DEMO_PASSWORD` for `release-demo`; `SAUCEDEMO_STANDARD_USER_USERNAME`, `SAUCEDEMO_STANDARD_USER_PASSWORD`, `SAUCEDEMO_LOCKED_OUT_USERNAME` and `SAUCEDEMO_LOCKED_OUT_PASSWORD` for `saucedemo`. A missing secret makes the release run refused, and the job fails. The download is kept for 14 days. If you record a run locally while a CI run is going, that CI run's import may be refused; start a new Release run.
+The workflow uses the same GitHub Actions secrets as CI: `RELEASE_DEMO_USERNAME` and `RELEASE_DEMO_PASSWORD` for `release-demo`; `SAUCEDEMO_STANDARD_USER_USERNAME`, `SAUCEDEMO_STANDARD_USER_PASSWORD`, `SAUCEDEMO_LOCKED_OUT_USERNAME` and `SAUCEDEMO_LOCKED_OUT_PASSWORD` for `saucedemo`; the twelve `SERVICE_DESK_*` secrets for `service-desk`, whose app the workflow starts itself. A missing secret makes the release run refused, and the job fails. The download is kept for 14 days. If you record a run locally while a CI run is going, that CI run's import may be refused; start a new Release run.
 
 ## Multi-actor demo (Service Desk)
 
-`demo-apps/service-desk/` is a small local website with four roles and six accounts (customer1, customer2, admin1, worker1, worker2, auditor1). The project `project-data/service-desk` runs hand-written tests against it in which each actor signs in in its own browser context and the request number is carried from one actor to the next (journeys J01 and J02 and the access rules). They are not AI-generated and not in CI yet.
+`demo-apps/service-desk/` is a small local website with four roles and six accounts (customer1, customer2, admin1, worker1, worker2, auditor1). The project `project-data/service-desk` runs hand-written tests against it in which each actor signs in in its own browser context and the request number is carried from one actor to the next (journeys J01 and J02 and the access rules). They are not AI-generated; AI-planned tests replace them in Phase 9 task P16. CI runs them, and the Release run workflow accepts the project `service-desk`. A separate pipeline test, `tests/integration/pipeline/service-desk-pipeline.test.ts`, plans the same journeys with a fake AI and shows that each bug switch below fails at the right actor's step.
 
 1. **Start the app** in its own terminal: `npm run demo:service-desk` (or `node demo-apps/service-desk/server.mjs`). It prints `Service Desk listening on http://localhost:4320`, keeps its data in memory and starts empty each time.
 2. **Add twelve lines to `.env`**, one username and one password per account, with the values from the "Demo accounts" table in [`demo-apps/service-desk/README.md`](demo-apps/service-desk/README.md):

@@ -1,0 +1,23 @@
+### Page
+- Page URL: http://localhost:4320/customer/requests/new
+- Page Title: New request
+### Snapshot
+```yaml
+- banner:
+  - paragraph: Signed in as customer1
+  - navigation:
+    - link "Home":
+      - /url: /customer/requests
+    - link "Notifications (0)":
+      - /url: /notifications
+  - button "Sign out"
+- main:
+  - heading "New request" [level=1]
+  - text: Title
+  - textbox "Title"
+  - text: Description
+  - textbox "Description"
+  - text: Preferred date
+  - textbox "Preferred date"
+  - button "Submit request"
+```

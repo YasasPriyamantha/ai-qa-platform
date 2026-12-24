@@ -1,9 +1,9 @@
-# CI: typecheck, build and platform unit tests; the approved Playwright tests of SauceDemo and the Release Demo app;
+# CI: typecheck, build and platform unit tests; the approved Playwright tests of SauceDemo, Release Demo and Service Desk;
 # and the platform integration tests (DEC-046).
 # CI mode: runs the projects' approved Playwright tests only (never their candidates); role credentials come from
 # GitHub Actions secrets (DEC-042 §3.9). A missing secret makes the tests that need it fail, never pass.
 # No AI provider, AI key or usage ledger (DEC-039). The integration job starts the real Playwright MCP server
-# and test runner against local fixture sites and the local demo app only (DEC-046).
+# and test runner against local fixture sites and the local demo apps only (DEC-046).
 name: CI
 
 on:
@@ -35,7 +35,7 @@ jobs:
       - run: npm run test:unit
 
   approved-tests:
-    name: Approved tests (SauceDemo, Release Demo)
+    name: Approved tests (SauceDemo, Release Demo, Service Desk)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -97,6 +97,44 @@ jobs:
             project-data/release-demo/artifacts/**/logs/**
             !project-data/release-demo/artifacts/**/html-report/**
             !project-data/release-demo/artifacts/**/test-output/**
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Start Service Desk
+        run: |
+          node demo-apps/service-desk/server.mjs > service-desk-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4320/login > /dev/null && exit 0
+            sleep 1
+          done
+          echo "Service Desk did not answer on port 4320"; cat service-desk-server.log; exit 1
+      - name: Run approved Service Desk tests
+        run: npm run qa -- run --config project-data/service-desk/project.config.json
+        env:
+          SERVICE_DESK_CUSTOMER_USERNAME: ${{ secrets.SERVICE_DESK_CUSTOMER_USERNAME }}
+          SERVICE_DESK_CUSTOMER_PASSWORD: ${{ secrets.SERVICE_DESK_CUSTOMER_PASSWORD }}
+          SERVICE_DESK_CUSTOMER2_USERNAME: ${{ secrets.SERVICE_DESK_CUSTOMER2_USERNAME }}
+          SERVICE_DESK_CUSTOMER2_PASSWORD: ${{ secrets.SERVICE_DESK_CUSTOMER2_PASSWORD }}
+          SERVICE_DESK_ADMIN_USERNAME: ${{ secrets.SERVICE_DESK_ADMIN_USERNAME }}
+          SERVICE_DESK_ADMIN_PASSWORD: ${{ secrets.SERVICE_DESK_ADMIN_PASSWORD }}
+          SERVICE_DESK_WORKER1_USERNAME: ${{ secrets.SERVICE_DESK_WORKER1_USERNAME }}
+          SERVICE_DESK_WORKER1_PASSWORD: ${{ secrets.SERVICE_DESK_WORKER1_PASSWORD }}
+          SERVICE_DESK_WORKER2_USERNAME: ${{ secrets.SERVICE_DESK_WORKER2_USERNAME }}
+          SERVICE_DESK_WORKER2_PASSWORD: ${{ secrets.SERVICE_DESK_WORKER2_PASSWORD }}
+          SERVICE_DESK_AUDITOR_USERNAME: ${{ secrets.SERVICE_DESK_AUDITOR_USERNAME }}
+          SERVICE_DESK_AUDITOR_PASSWORD: ${{ secrets.SERVICE_DESK_AUDITOR_PASSWORD }}
+      # Trace gate (DEC-042 §3.2, corrected by DEC-044): the HTML report of every run, passing or failing,
+      # contains typed credential values, and so can the traces and test-output files of failed tests.
+      # The HTML report and traces are therefore kept local: CI uploads only results.json and logs.
+      - name: Upload Service Desk run reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: service-desk-run-artifacts
+          path: |
+            project-data/service-desk/artifacts/**/results.json
+            project-data/service-desk/artifacts/**/logs/**
+            !project-data/service-desk/artifacts/**/html-report/**
+            !project-data/service-desk/artifacts/**/test-output/**
           if-no-files-found: ignore
           retention-days: 14
 

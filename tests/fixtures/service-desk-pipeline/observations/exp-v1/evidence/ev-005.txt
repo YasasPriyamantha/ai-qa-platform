@@ -1,0 +1,27 @@
+### Page
+- Page URL: http://localhost:4320/admin/requests/REQ-0001
+- Page Title: Request REQ-0001
+### Snapshot
+```yaml
+- banner:
+  - paragraph: Signed in as admin1
+  - navigation:
+    - link "Home":
+      - /url: /admin/requests
+    - link "Notifications (1)":
+      - /url: /notifications
+  - button "Sign out"
+- main:
+  - heading "Request REQ-0001" [level=1]
+  - paragraph: "Title: Fix kitchen tap"
+  - paragraph: "Description: The kitchen tap drips all day."
+  - paragraph: "Preferred date: 2027-01-10"
+  - paragraph: "Customer: customer1"
+  - paragraph: "Status: Accepted"
+  - paragraph: "Assigned worker: worker1"
+  - text: Booking date
+  - textbox "Booking date"
+  - text: Booking time
+  - textbox "Booking time"
+  - button "Book"
+```

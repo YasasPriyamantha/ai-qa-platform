@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "explorationId": "exp-v1",
+  "projectId": "service-desk",
+  "startUrl": "http://localhost:4320/login",
+  "pagesVisited": ["http://localhost:4320/login","http://localhost:4320/customer/requests/new","http://localhost:4320/admin/requests/REQ-0001","http://localhost:4320/worker/jobs/REQ-0001"],
+  "evidence": [
+    { "id": "ev-001", "toolName": "browser_snapshot", "file": "evidence/ev-001.txt" },
+    { "id": "ev-002", "toolName": "browser_snapshot", "file": "evidence/ev-002.txt" },
+    { "id": "ev-003", "toolName": "browser_snapshot", "file": "evidence/ev-003.txt" },
+    { "id": "ev-004", "toolName": "browser_snapshot", "file": "evidence/ev-004.txt" },
+    { "id": "ev-005", "toolName": "browser_snapshot", "file": "evidence/ev-005.txt" }
+  ],
+  "summary": { "pages": [], "blockers": [] }
+}

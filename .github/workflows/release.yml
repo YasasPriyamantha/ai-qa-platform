@@ -21,6 +21,7 @@ on:
         options:
           - release-demo
           - saucedemo
+          - service-desk
       release:
         description: Release ID (an existing release, committed and pushed)
         type: string
@@ -75,6 +76,15 @@ jobs:
             sleep 1
           done
           echo "Release Demo did not answer on port 4310"; cat release-demo-server.log; exit 1
+      - name: Start Service Desk
+        if: inputs.project == 'service-desk'
+        run: |
+          node demo-apps/service-desk/server.mjs > service-desk-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:4320/login > /dev/null && exit 0
+            sleep 1
+          done
+          echo "Service Desk did not answer on port 4320"; cat service-desk-server.log; exit 1
       # A failed or refused run fails the job. A refused run records nothing, so the report alone would judge the
       # committed latest run, which may pass. Each step gets only its own project's secrets (DEC-042 §3.9).
       - name: Run release (release-demo)
@@ -93,6 +103,24 @@ jobs:
           SAUCEDEMO_STANDARD_USER_PASSWORD: ${{ secrets.SAUCEDEMO_STANDARD_USER_PASSWORD }}
           SAUCEDEMO_LOCKED_OUT_USERNAME: ${{ secrets.SAUCEDEMO_LOCKED_OUT_USERNAME }}
           SAUCEDEMO_LOCKED_OUT_PASSWORD: ${{ secrets.SAUCEDEMO_LOCKED_OUT_PASSWORD }}
+          RELEASE_ID: ${{ inputs.release }}
+          CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Run release (service-desk)
+        if: inputs.project == 'service-desk'
+        run: npm run qa -- run --config project-data/service-desk/project.config.json --release "$RELEASE_ID" --ci-run-url "$CI_RUN_URL"
+        env:
+          SERVICE_DESK_CUSTOMER_USERNAME: ${{ secrets.SERVICE_DESK_CUSTOMER_USERNAME }}
+          SERVICE_DESK_CUSTOMER_PASSWORD: ${{ secrets.SERVICE_DESK_CUSTOMER_PASSWORD }}
+          SERVICE_DESK_CUSTOMER2_USERNAME: ${{ secrets.SERVICE_DESK_CUSTOMER2_USERNAME }}
+          SERVICE_DESK_CUSTOMER2_PASSWORD: ${{ secrets.SERVICE_DESK_CUSTOMER2_PASSWORD }}
+          SERVICE_DESK_ADMIN_USERNAME: ${{ secrets.SERVICE_DESK_ADMIN_USERNAME }}
+          SERVICE_DESK_ADMIN_PASSWORD: ${{ secrets.SERVICE_DESK_ADMIN_PASSWORD }}
+          SERVICE_DESK_WORKER1_USERNAME: ${{ secrets.SERVICE_DESK_WORKER1_USERNAME }}
+          SERVICE_DESK_WORKER1_PASSWORD: ${{ secrets.SERVICE_DESK_WORKER1_PASSWORD }}
+          SERVICE_DESK_WORKER2_USERNAME: ${{ secrets.SERVICE_DESK_WORKER2_USERNAME }}
+          SERVICE_DESK_WORKER2_PASSWORD: ${{ secrets.SERVICE_DESK_WORKER2_PASSWORD }}
+          SERVICE_DESK_AUDITOR_USERNAME: ${{ secrets.SERVICE_DESK_AUDITOR_USERNAME }}
+          SERVICE_DESK_AUDITOR_PASSWORD: ${{ secrets.SERVICE_DESK_AUDITOR_PASSWORD }}
           RELEASE_ID: ${{ inputs.release }}
           CI_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       # The gate: runs after a failed run too, and the job fails when the report fails.
