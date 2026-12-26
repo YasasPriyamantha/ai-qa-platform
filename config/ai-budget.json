@@ -1,9 +1,9 @@
 {
-  "maxTotalRequests": 20,
-  "maxInputTokensPerRequest": 30000,
-  "maxOutputTokensPerRequest": 12000,
-  "maxCumulativeInputTokens": 300000,
-  "maxCumulativeOutputTokens": 40000,
+  "maxTotalRequests": 160,
+  "maxInputTokensPerRequest": 120000,
+  "maxOutputTokensPerRequest": 32000,
+  "maxCumulativeInputTokens": 3000000,
+  "maxCumulativeOutputTokens": 400000,
   "window": {
     "type": "rolling",
     "durationHours": 24
