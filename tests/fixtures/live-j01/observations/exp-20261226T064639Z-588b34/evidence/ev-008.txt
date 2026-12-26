@@ -1,0 +1,20 @@
+### Page
+- Page URL: http://localhost:4320/notifications
+- Page Title: Notifications
+### Snapshot
+```yaml
+- generic [active] [ref=f7e1]:
+  - banner [ref=f7e2]:
+    - paragraph [ref=f7e3]: Signed in as customer1
+    - navigation [ref=f7e4]:
+      - link "Home" [ref=f7e5] [cursor=pointer]:
+        - /url: /customer/requests
+      - link "Notifications (0)" [ref=f7e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f7e8]
+  - main [ref=f7e9]:
+    - heading "Notifications" [level=1] [ref=f7e10]
+    - list [ref=f7e11]:
+      - listitem [ref=f7e12]: Your request REQ-0001 has been booked for 2027-01-15 at 10:00.
+      - listitem [ref=f7e13]: Your request REQ-0001 has been approved.
+```

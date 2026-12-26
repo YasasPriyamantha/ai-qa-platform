@@ -1,0 +1,16 @@
+### Page
+- Page URL: http://localhost:4320/login
+- Page Title: Sign in to Service Desk
+### Snapshot
+```yaml
+- main [ref=e2]:
+  - heading "Sign in to Service Desk" [level=1] [ref=e3]
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]: Username
+      - textbox "Username" [ref=e7]
+    - generic [ref=e8]:
+      - generic [ref=e9]: Password
+      - textbox "Password" [ref=e10]
+    - button "Sign in" [ref=e12]
+```

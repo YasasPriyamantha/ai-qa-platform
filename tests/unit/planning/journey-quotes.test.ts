@@ -130,7 +130,7 @@ describe('a missing quote is added from the journey', () => {
     const quotes = [quote('SD-003', SIGNED_IN), quote('SD-002', SIGNED_IN)];
     expect(await storedOf(scenario([CUSTOMER, ADMIN], quotes))).toEqual([SENT, ...quotes, quote('SD-002', partOf(5))]);
     expect(logs).toContain('\n      quotes added from step 5\n');
-    expect(logs).not.toContain('quotes dropped');
+    expect(logs).not.toContain('dropped');
   });
 
   it('uses an ID that the scenario lists', async () => {
@@ -171,7 +171,7 @@ describe('a missing quote is added from the journey', () => {
   it('stores a scenario whose texts are all quoted as before, and prints nothing', async () => {
     const quotes = [quote('SD-002', SIGNED_IN)];
     expect(await storedOf(scenario([CUSTOMER], quotes))).toEqual([SENT, ...quotes]);
-    expect(logs).not.toMatch(/quotes (added|dropped)/);
+    expect(logs).not.toMatch(/quotes added|dropped/);
   });
 
   it('refuses the same text in a plan without a journey', async () => {
@@ -195,17 +195,19 @@ describe('an unchecked quote', () => {
   it('is dropped and printed when its criterion has another checked quote', async () => {
     const [all, status] = [quote('SD-011', 'the heading "All requests"'), quote('SD-012', 'shows "Status: Accepted"')];
     expect(await storedOf(scenario([text('All requests'), text('Status: Accepted')], [ACCEPTED, all, status]))).toEqual([SENT, all, status]);
-    expect(logs).toContain('\n      quotes dropped: "Accepted"\n');
+    expect(logs).toContain('\n      quote "Accepted" of SD-011 dropped: no step checks it\n');
     expect(logs).not.toContain('quotes added');
   });
 
   it('is dropped when the other quote is an added one', async () => {
     expect(await storedOf(scenario([ADMIN], [ACCEPTED]))).toEqual([SENT, quote('SD-011', partOf(5))]);
-    expect(logs).toContain('      quotes added from step 5\n      quotes dropped: "Accepted"\n');
+    expect(logs).toContain('      quotes added from step 5\n      quote "Accepted" of SD-011 dropped: no step checks it\n');
   });
 
-  it("is refused when it is its criterion's only quote", async () => {
-    expect(await reasonsOf(scenario([], [ACCEPTED]))).toEqual(['expected result "Accepted" has no expect step']);
+  it("takes its criterion with it when it is the criterion's only quote", async () => {
+    const { set } = await plan(scenario([], [ACCEPTED]));
+    expect(set.scenarios[0]).toMatchObject({ requirementIds: ['SD-009'], expectedResults: [SENT] });
+    expect(set.notCovered).toContainEqual({ requirementId: 'SD-011', case: 'expected result' });
   });
 
   it('is refused in a plan without a journey', async () => {

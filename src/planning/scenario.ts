@@ -105,6 +105,8 @@ export const TEST_SCENARIO = plannedScenario.omit({ journeyPath: true }).extend(
     wait: step.shape.wait.optional(),
     locatorSource: z.enum(LOCATOR_SOURCES).nullable(),
   }).strict()),
+  /** What `plan` changed in the model's journey scenario, one line per change, with the model's step numbers (P16 fix 3); absent when nothing. */
+  adjustments: z.array(z.string()).optional(),
   status: z.enum(SCENARIO_STATUSES),
   /** Workspace-relative candidate file, set by `generate` (Task Q4). */
   candidateFile: z.string().optional(),
@@ -147,10 +149,14 @@ export const SCENARIO_SET = z.object({
   notCovered: z.array(z.object({ requirementId: z.string(), case: z.string() }).strict()),
   conflicts: z.array(z.string()),
   questions: z.array(z.string()),
-  /** The one repair round (P16 fix); absent when the first answer had no rejected scenario. `detail` says why it was skipped or failed. */
-  repair: z.object({ status: z.enum(['done', 'skipped', 'failed']), detail: z.string().nullable(), sent: z.number(), kept: z.number() }).strict().optional(),
-  /** Every scenario rejected in either round, as the model returned it, its `journeyPath` included; absent like `repair`. */
-  tries: z.array(z.object({ round: z.union([z.literal(1), z.literal(2)]), title: z.string(), reasons: z.array(z.string()), scenario: z.unknown() }).strict()).optional(),
+  /**
+   * The repair rounds (P16 fix; up to three for a journey, P16 fix 3); absent when the first answer had no rejected scenario.
+   * `detail` says why it was skipped or failed, or why a later round did not run. `sent` and `kept` add up over the `rounds` that
+   * ran, which are stored only when there was more than one.
+   */
+  repair: z.object({ status: z.enum(['done', 'skipped', 'failed']), detail: z.string().nullable(), sent: z.number(), kept: z.number(), rounds: z.number().int().min(1).max(3).optional() }).strict().optional(),
+  /** Every scenario rejected in any round (1: the first answer), as the model returned it, its `journeyPath` included; absent like `repair`. */
+  tries: z.array(z.object({ round: z.number().int().min(1).max(4), title: z.string(), reasons: z.array(z.string()), scenario: z.unknown() }).strict()).optional(),
 }).strict();
 
 export type ScenarioSet = z.infer<typeof SCENARIO_SET>;

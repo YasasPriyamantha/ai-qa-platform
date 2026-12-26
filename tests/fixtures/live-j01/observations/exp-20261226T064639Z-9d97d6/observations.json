@@ -1,0 +1,394 @@
+{
+ "schemaVersion": 3,
+ "explorationId": "exp-20261226T064639Z-9d97d6",
+ "actor": "admin1",
+ "startUrl": "http://localhost:4320",
+ "pagesVisited": [
+  "http://localhost:4320/login",
+  "http://localhost:4320/admin/requests",
+  "http://localhost:4320/admin/requests/REQ-0001",
+  "http://localhost:4320/notifications"
+ ],
+ "summary": {
+  "pages": [
+   {
+    "url": "http://localhost:4320/login",
+    "title": "Sign in to Service Desk",
+    "evidenceIds": [
+     "ev-005",
+     "ev-012"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Sign in to Service Desk",
+      "evidenceIds": [
+       "ev-012"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "You have been signed out.",
+      "evidenceIds": [
+       "ev-012"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Username",
+      "evidenceIds": [
+       "ev-012"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Password",
+      "evidenceIds": [
+       "ev-012"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-012"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [
+     {
+      "name": "Sign in",
+      "fields": [
+       {
+        "role": "textbox",
+        "name": "Username",
+        "unsupported": false
+       },
+       {
+        "role": "textbox",
+        "name": "Password",
+        "unsupported": false
+       }
+      ],
+      "evidenceIds": [
+       "ev-012"
+      ],
+      "unsupported": false
+     }
+    ],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-012"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/admin/requests",
+    "title": "All requests",
+    "evidenceIds": [
+     "ev-002",
+     "ev-007",
+     "ev-009"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "All requests",
+      "evidenceIds": [
+       "ev-007",
+       "ev-009"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "link",
+      "name": "REQ-0001",
+      "evidenceIds": [
+       "ev-002",
+       "ev-007",
+       "ev-009"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [
+     {
+      "name": "REQ-0001",
+      "url": "http://localhost:4320/admin/requests/REQ-0001",
+      "evidenceIds": [
+       "ev-002",
+       "ev-009"
+      ],
+      "unsupported": false
+     },
+     {
+      "name": "Notifications (1)",
+      "url": "http://localhost:4320/notifications",
+      "evidenceIds": [
+       "ev-007",
+       "ev-008"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [
+     {
+      "role": "link",
+      "name": "REQ-0001",
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "link",
+      "name": "Notifications (1)",
+      "evidenceIds": [
+       "ev-007"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/notifications",
+    "title": "Notifications",
+    "evidenceIds": [
+     "ev-008"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Notifications",
+      "evidenceIds": [
+       "ev-008"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "list item",
+      "name": "Job REQ-0001 has been accepted by worker1.",
+      "evidenceIds": [
+       "ev-008"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [
+     {
+      "name": "Home",
+      "url": "/admin/requests",
+      "evidenceIds": [
+       "ev-008",
+       "ev-009"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [
+     {
+      "role": "link",
+      "name": "Home",
+      "evidenceIds": [
+       "ev-008"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/admin/requests/REQ-0001",
+    "title": "Request REQ-0001",
+    "evidenceIds": [
+     "ev-003",
+     "ev-004",
+     "ev-010",
+     "ev-011"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Request REQ-0001",
+      "evidenceIds": [
+       "ev-010",
+       "ev-011"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "Request REQ-0001 has been approved and assigned to worker1.",
+      "evidenceIds": [
+       "ev-004"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "Request REQ-0001 has been booked for 2027-01-15 at 10:00.",
+      "evidenceIds": [
+       "ev-011"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Book",
+      "evidenceIds": [
+       "ev-010"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Sign out",
+      "evidenceIds": [
+       "ev-010",
+       "ev-011"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [
+     {
+      "name": "Book",
+      "fields": [
+       {
+        "role": "textbox",
+        "name": "Booking date",
+        "unsupported": false
+       },
+       {
+        "role": "textbox",
+        "name": "Booking time",
+        "unsupported": false
+       }
+      ],
+      "evidenceIds": [
+       "ev-010"
+      ],
+      "unsupported": false
+     }
+    ],
+    "links": [
+     {
+      "name": "Home",
+      "url": "/admin/requests",
+      "evidenceIds": [
+       "ev-010",
+       "ev-011"
+      ],
+      "unsupported": false
+     },
+     {
+      "name": "Notifications (0)",
+      "url": "/notifications",
+      "evidenceIds": [
+       "ev-010",
+       "ev-011"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Book",
+      "evidenceIds": [
+       "ev-010"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Sign out",
+      "evidenceIds": [
+       "ev-011"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   }
+  ],
+  "blockers": []
+ },
+ "evidence": [
+  {
+   "id": "ev-001",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-001.txt"
+  },
+  {
+   "id": "ev-002",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-002.txt"
+  },
+  {
+   "id": "ev-003",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-003.txt"
+  },
+  {
+   "id": "ev-004",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-004.txt"
+  },
+  {
+   "id": "ev-005",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-005.txt"
+  },
+  {
+   "id": "ev-006",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-006.txt"
+  },
+  {
+   "id": "ev-007",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-007.txt"
+  },
+  {
+   "id": "ev-008",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-008.txt"
+  },
+  {
+   "id": "ev-009",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-009.txt"
+  },
+  {
+   "id": "ev-010",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-010.txt"
+  },
+  {
+   "id": "ev-011",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-011.txt"
+  },
+  {
+   "id": "ev-012",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-012.txt"
+  }
+ ]
+}

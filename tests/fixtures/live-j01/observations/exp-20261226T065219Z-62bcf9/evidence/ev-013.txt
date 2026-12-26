@@ -1,0 +1,31 @@
+### Page
+- Page URL: http://localhost:4320/auditor/requests/REQ-0001
+- Page Title: Audit of REQ-0001
+### Snapshot
+```yaml
+- generic [active] [ref=f11e1]:
+  - banner [ref=f11e2]:
+    - paragraph [ref=f11e3]: Signed in as auditor1
+    - navigation [ref=f11e4]:
+      - link "Home" [ref=f11e5] [cursor=pointer]:
+        - /url: /auditor/requests
+      - link "Notifications (0)" [ref=f11e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f11e8]
+  - main [ref=f11e9]:
+    - heading "Audit of REQ-0001" [level=1] [ref=f11e10]
+    - paragraph [ref=f11e11]: "Title: Fix kitchen tap"
+    - paragraph [ref=f11e12]: "Description: The kitchen tap drips all day."
+    - paragraph [ref=f11e13]: "Preferred date: 2027-01-10"
+    - paragraph [ref=f11e14]: "Customer: customer1"
+    - paragraph [ref=f11e15]: "Status: Booked"
+    - paragraph [ref=f11e16]: "Assigned worker: worker1"
+    - paragraph [ref=f11e17]: "Booked date: 2027-01-15"
+    - paragraph [ref=f11e18]: "Booked time: 10:00"
+    - heading "History" [level=2] [ref=f11e19]
+    - list [ref=f11e20]:
+      - listitem [ref=f11e21]: customer1 submitted the request.
+      - listitem [ref=f11e22]: admin1 approved the request and assigned it to worker1.
+      - listitem [ref=f11e23]: worker1 accepted the job.
+      - listitem [ref=f11e24]: admin1 booked the visit for 2027-01-15 at 10:00.
+```

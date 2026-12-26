@@ -1,0 +1,30 @@
+### Page
+- Page URL: http://localhost:4320/worker/jobs
+- Page Title: My jobs
+### Snapshot
+```yaml
+- generic [active] [ref=f1e1]:
+  - banner [ref=f1e2]:
+    - paragraph [ref=f1e3]: Signed in as worker1
+    - navigation [ref=f1e4]:
+      - link "Home" [ref=f1e5] [cursor=pointer]:
+        - /url: /worker/jobs
+      - link "Notifications (1)" [ref=f1e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f1e8]
+  - main [ref=f1e9]:
+    - heading "My jobs" [level=1] [ref=f1e10]
+    - table [ref=f1e11]:
+      - rowgroup [ref=f1e12]:
+        - row [ref=f1e13]:
+          - columnheader "Number" [ref=f1e14]
+          - columnheader "Title" [ref=f1e15]
+          - columnheader "Status" [ref=f1e16]
+      - rowgroup [ref=f1e17]:
+        - row [ref=f1e18]:
+          - cell [ref=f1e19]:
+            - link "REQ-0001" [ref=f1e20] [cursor=pointer]:
+              - /url: /worker/jobs/REQ-0001
+          - cell "Fix kitchen tap" [ref=f1e21]
+          - cell "Assigned" [ref=f1e22]
+```

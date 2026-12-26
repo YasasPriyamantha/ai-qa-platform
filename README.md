@@ -111,7 +111,8 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 - `npm run qa -- plan --config <project-config-path> --journey <journeyId> [--paths <IDs>] --observations <exploration-IDs>`: plans one imported journey instead, with one scenario for its main path and one for each alternative path in `--paths` (for example `J01-B,J01-C`).
   - The requirements are those the journey cites. The observations are all the records of one complete `explore --journey` run, as that command prints them.
   - The journey is checked again before any AI request. If it changes later, `approve` refuses its scenarios until they are planned again.
-- Rejected scenarios are sent back once with their reasons; the plan file keeps the model's versions in `tries`.
+  - `plan` repairs small slips in a journey scenario itself, such as a quote given to the wrong requirement or a save placed too late. It prints each change and keeps it in the scenario's `adjustments` in the plan file.
+- Rejected scenarios are sent back with their reasons, once or for a journey up to three times; the plan file keeps the model's versions in `tries`.
 
 **Generate, validate, approve, reject** (no AI; see [Validating and approving tests](#validating-and-approving-tests))
 

@@ -1412,7 +1412,50 @@ The problem kinds:
 - The first part that holds a text may not be the step the check belongs to (a hidden "Approve" gets step 6, where Approve is shown).
 - The plan file doesn't mark which quotes the platform added or dropped; only `plan`'s printed lines show it.
 
-**Note for P16:** keep J01-C and J01-E from the existing plan; re-plan J01 with `--paths J01-B` (the main path is always planned), with the same observation IDs.
+**Phase 9 task P16 fix 3 (2026-12-26):** journey plans that converge. The live rehearsal planned J01's main path five times. Each answer is one scenario of 114 to 153 steps, and the planner threw it away over any single slip: three plans were rejected, one was kept but `generate` refused it (worker2 checks a heading worker2 never saw), and one was kept but failed validation (it checks that an option inside a closed drop-down is visible). Almost every reason was a small, mechanical slip: a quote given to the wrong criterion, several quoted fragments joined in the model's own words, a quote no check covers, a save one step late, a heading whose name holds a marker. The repair round fixed the reasons it was sent, but the next answer slipped somewhere else, so one round and one fix at a time didn't converge. What changed, for journey scenarios in `plan` only: the platform repairs these slips itself in a copy of the model's scenario (`src/planning/journey-adjust.ts`), checks the copy again, up to five times in all, and records every change in the kept scenario's `adjustments`, which `plan` prints; whatever is left goes back to the AI for up to three repair rounds; a journey scenario with a locator its actor never saw is no longer kept; and the reason for an unseen address says how to fix it. For all plans, three instructions are clearer (`hidden`, `order`, and drop-down options and headings with a saved value), and `--plan` accepts the ID without `plan-` or with `.json`. Plans without a journey are checked, repaired and stored as before. Tests use a fake AI only. Unit tests went from 2,345 to 2,397.
+
+The recorded answers of the five live plans, checked with today's code (`tests/unit/planning/journey-adjustments.test.ts`). All ten are kept, without a repair round, and all ten pass `generate`, tsc included:
+
+| Plan | Answer | Result | Adjustments |
+|---|---|---|---|
+| 27d5ed | round 1 | kept | Q1; S5 three times |
+| 27d5ed | round 2 | kept | Q4 |
+| 85cfd0 | round 1 | kept | Q1; Q2 twice; S2; S3; S6 |
+| 85cfd0 | SCN-0003 | kept | S6 |
+| 7fc0aa | round 1 | kept | Q1; Q2 twice; S1 three times; S2 four times |
+| 7fc0aa | SCN-0004 | kept | S1 three times |
+| 7e4e21 | round 1 | kept | Q2; S2 four times; S3; S4; S5 four times |
+| 7e4e21 | round 2 | kept | Q2 |
+| 9c1a01 | round 1 | kept | Q2; S1 twice; S2 three times; S4 |
+| 9c1a01 | round 2 | kept | Q4; Q5 (SD-021); S1 twice |
+
+One run of the ten generated tests against the local demo app, outside the test suite: seven passed. The other three failed at checks the model wrote and no adjustment touched: the text "Notifications", which matches two elements (27d5ed, both rounds), and an order check of history lines in list items that must hold the request number (7e4e21, round 1).
+
+The recorded answers and observation records are in `tests/fixtures/live-j01/`. They are demo data and are committed on purpose, although `.gitignore` keeps live `observations/` out of Git (DEC-040 §3.8). The records' tool calls, usage and provider, and the plans' `approval` entries, are left out.
+
+**Choices this task made (for P19):**
+- Quotes. Q1: a quote refused for its ID moves to the first listed ID of the journey parts that hold it, else to the first listed ID whose own text holds it. Q2: a quote in no text is split into its quoted fragments when one ID holds them all; they stay with the ID the model named when it is one of those. Q3: a quote that still traces to nothing is dropped. Q4: so is a quote no check covers, also when its criterion has no other. Q5: a criterion with no quote left is removed from the scenario and listed as not covered.
+- Steps. S1: a visible or hidden check of an option is removed. S2: a visible check whose name holds a marker becomes a text check. S3: a save moves before the first check, fill or select that uses its value, over checks and saves of the same actor only. S4: a denied text moves directly after the `goto` it is about, over the same actor's checks only. S5: a value on `hidden` or `order` is emptied. S6: a visible check of an element its actor never saw becomes a text check; any other step with such a locator is a reason.
+- S3 doesn't move a save before a check that waits, because that check opens the page again.
+- A quote the platform added from a citing journey part now also satisfies the own-sentence rule. This replaces P16 fix 2's choice that the rule needs a model quote. Without it, three of the five first answers stay rejected for SD-007, whose own quote moved away.
+- Up to three repair rounds for journey plans (four AI requests); one round otherwise. The rounds stop when all scenarios are kept, or when a round keeps nothing new and leaves as many reasons. A later round that the budget refuses or that fails leaves `repair.status` at `done`, with the cause in `detail`; `sent`, `kept` and `rounds` count only the rounds that ran.
+- The kept scenario gains the optional `adjustments`; `tries` keeps the model's own version. Reasons and adjustments name steps by the model's numbers.
+- `--plan` tries the value as given, then without `.json`, then with `plan-` in front.
+- **For the Amends list:**
+  - DEC-041 §1: in journey scenarios, `plan` re-attributes, splits or drops the model's quotes, and removes a criterion left with no quote.
+  - DEC-051 item 7: an unseen locator on a visible check becomes a text check; elsewhere it is a repair reason.
+  - The platform now edits the model's steps (S1 to S6). These are the first changes to model steps; none adds an expected value or changes an address, a typed value, an actor or a credential placeholder.
+
+**Known limitations (P16 fix 3):**
+- S2 and S6 check the text without its role.
+- Q5 can lose a criterion's coverage; it is then listed as not covered (SD-021 in 9c1a01, round 2).
+- SD-007 stays covered in the recorded answers, but only by the journey steps that cite it (such as step 13), not by a quote from its own sentence.
+- A text check made by S2 or S6 can match several elements and then fails in strict mode at `validate`: an honest failure, not a false pass.
+- J01-B's unquoted check of a step whose ID it doesn't list is not handled. It matters only when other paths are planned.
+- A repair round sends only the last answer. A scenario the model left out of that answer is listed with its reasons, but its last version is not in the message.
+- The live odds are estimated from five runs.
+
+**Note for P16:** plan J01 again (main path), with the same seven observation IDs; then generate and validate.
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.

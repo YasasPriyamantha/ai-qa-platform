@@ -1,0 +1,17 @@
+### Page
+- Page URL: http://localhost:4320/login
+- Page Title: Sign in to Service Desk
+### Snapshot
+```yaml
+- main [ref=f3e2]:
+  - heading "Sign in to Service Desk" [level=1] [ref=f3e3]
+  - status [ref=f3e4]: You have been signed out.
+  - generic [ref=f3e5]:
+    - generic [ref=f3e6]:
+      - generic [ref=f3e7]: Username
+      - textbox "Username" [ref=f3e8]
+    - generic [ref=f3e9]:
+      - generic [ref=f3e10]: Password
+      - textbox "Password" [ref=f3e11]
+    - button "Sign in" [ref=f3e13]
+```

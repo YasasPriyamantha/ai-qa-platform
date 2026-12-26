@@ -254,24 +254,23 @@ describe('the rules for a journey scenario', () => {
     expect(missing).toContain('SD-008'); // cited by the same step, but not by this expected result
   });
 
-  it('refuses a step quote for an ID that no containing part cites, naming the parts', async () => {
+  it('does not count a step quote for an ID that no containing part cites, so its check has no quote', async () => {
     const { set } = await plan([
       scenario({}, [text('Signed in as customer1')], [{ requirementId: 'SD-009', quote: SIGNED_IN }]),
       scenario({ journeyPath: 'J01-C' }, [text('Status: Accepted')], [{ requirementId: 'SD-002', quote: 'Status: Accepted' }]),
       scenario({}, [text('Order lunch')], [{ requirementId: 'SD-009', quote: 'Order lunch' }]),
     ], { journeyId: 'J01', pathIds: ['J01-C'] });
     expect(set.rejected.map((r: Loose) => r.reasons)).toEqual([
-      [`expected result "${SIGNED_IN}" is from step 2, which doesn't cite SD-009`],
-      ['expected result "Status: Accepted" is from steps 13, 17 and path J01-C, which don\'t cite SD-002', "quote at least one part of SD-002's criterion"],
-      ['expected result "Order lunch" is not quoted from SD-009'],
+      ['step 10: expected "Signed in as customer1" is not in an expected-result quote'],
+      ['step 10: expected "Status: Accepted" is not in an expected-result quote'],
+      ['step 10: expected "Order lunch" is not in an expected-result quote'],
     ]);
   });
 
   it("counts a path's text only for that path", async () => {
     const stays = { requirementId: 'SD-013', quote: 'the line "Status: Submitted" stays' };
     const { set } = await plan([scenario({ journeyPath: 'J01-B' }, [text('Status: Submitted')], [stays]), scenario({}, [text('Status: Submitted')], [stays])], { journeyId: 'J01', pathIds: ['J01-B'] });
-    expect(set.scenarios.map((s: Loose) => s.journey.pathId)).toEqual(['J01-B']);
-    expect(set.rejected[0].reasons).toContain('expected result "the line "Status: Submitted" stays" is not quoted from SD-013');
+    expect(set.scenarios.map((s: Loose) => [s.journey.pathId, s.expectedResults[1]])).toEqual([['J01-B', stays], [null, { requirementId: 'SD-013', quote: '"Status: Submitted"' }]]);
   });
 
   it('keeps one scenario per chosen path, lists a missing path, and prints both', async () => {
@@ -305,8 +304,7 @@ describe('the rules for a journey scenario', () => {
   it('counts a locator only for the actor whose record shows it', async () => {
     for (const actor of ['customer1', 'admin1']) writeFileSync(join(workspace, 'observations', `exp-${actor}`, 'ev-001.txt'), SCREEN.filter((e) => actor === 'admin1' || e !== 'textbox "Title"').map((e) => `- ${e}`).join('\n'));
     const { set } = await plan([scenario()]);
-    expect(set.scenarios[0].steps[TITLE].locatorSource).toBe('needs-observation');
-    expect(set.scenarios[0].steps[TITLE - 1].locatorSource).toBe('evidence');
+    expect(set.rejected[0].reasons).toEqual(['step 6: actor customer1 never saw textbox "Title"; use a locator this actor saw']);
   });
 
   describe('numbers in expected text (DEC-051 item 12)', () => {

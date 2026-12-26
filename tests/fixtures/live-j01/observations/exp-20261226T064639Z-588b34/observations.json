@@ -1,0 +1,290 @@
+{
+ "schemaVersion": 3,
+ "explorationId": "exp-20261226T064639Z-588b34",
+ "actor": "customer1",
+ "startUrl": "http://localhost:4320",
+ "pagesVisited": [
+  "http://localhost:4320/login",
+  "http://localhost:4320/customer/requests",
+  "http://localhost:4320/customer/requests/new",
+  "http://localhost:4320/notifications",
+  "http://localhost:4320/customer/requests/REQ-0001"
+ ],
+ "summary": {
+  "pages": [
+   {
+    "url": "http://localhost:4320/customer/requests",
+    "title": "My requests",
+    "evidenceIds": [
+     "ev-007",
+     "ev-009"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "My requests",
+      "evidenceIds": [
+       "ev-007",
+       "ev-009"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [
+     {
+      "name": "Notifications (2)",
+      "url": "http://localhost:4320/notifications",
+      "evidenceIds": [
+       "ev-007",
+       "ev-008"
+      ],
+      "unsupported": false
+     },
+     {
+      "name": "Home",
+      "url": "http://localhost:4320/customer/requests",
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     },
+     {
+      "name": "REQ-0001",
+      "url": "http://localhost:4320/customer/requests/REQ-0001",
+      "evidenceIds": [
+       "ev-009",
+       "ev-010"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [
+     {
+      "role": "link",
+      "name": "Notifications (2)",
+      "evidenceIds": [
+       "ev-007",
+       "ev-008"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "link",
+      "name": "Home",
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "link",
+      "name": "REQ-0001",
+      "evidenceIds": [
+       "ev-009",
+       "ev-010"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/notifications",
+    "title": "Notifications",
+    "evidenceIds": [
+     "ev-008"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Notifications",
+      "evidenceIds": [
+       "ev-008"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [],
+    "actions": [
+     {
+      "role": "link",
+      "name": "Home",
+      "evidenceIds": [
+       "ev-008"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/customer/requests/REQ-0001",
+    "title": "Request REQ-0001",
+    "evidenceIds": [
+     "ev-010"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Request REQ-0001",
+      "evidenceIds": [
+       "ev-010"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [
+     {
+      "name": "Home",
+      "url": "http://localhost:4320/customer/requests",
+      "evidenceIds": [
+       "ev-010"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Sign out",
+      "evidenceIds": [
+       "ev-010"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/login",
+    "title": "Sign in to Service Desk",
+    "evidenceIds": [
+     "ev-011"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Sign in to Service Desk",
+      "evidenceIds": [
+       "ev-011"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "You have been signed out.",
+      "evidenceIds": [
+       "ev-011"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [
+     {
+      "name": "Sign in",
+      "fields": [
+       {
+        "role": "textbox",
+        "name": "Username",
+        "unsupported": false
+       },
+       {
+        "role": "textbox",
+        "name": "Password",
+        "unsupported": false
+       }
+      ],
+      "evidenceIds": [
+       "ev-011"
+      ],
+      "unsupported": false
+     }
+    ],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-011"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   }
+  ],
+  "blockers": [
+   {
+    "description": "The detailed snapshots for the customer request list, Notifications page, and request detail page were saved as evidence but their contents were omitted from the available results. The link to REQ-0001 was followed and the request page opened, but the notification texts and request detail fields could not be confirmed from the visible snapshot output.",
+    "evidenceIds": [
+     "ev-007",
+     "ev-008",
+     "ev-009",
+     "ev-010"
+    ],
+    "unsupported": false
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "id": "ev-001",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-001.txt"
+  },
+  {
+   "id": "ev-002",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-002.txt"
+  },
+  {
+   "id": "ev-003",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-003.txt"
+  },
+  {
+   "id": "ev-004",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-004.txt"
+  },
+  {
+   "id": "ev-005",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-005.txt"
+  },
+  {
+   "id": "ev-006",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-006.txt"
+  },
+  {
+   "id": "ev-007",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-007.txt"
+  },
+  {
+   "id": "ev-008",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-008.txt"
+  },
+  {
+   "id": "ev-009",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-009.txt"
+  },
+  {
+   "id": "ev-010",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-010.txt"
+  },
+  {
+   "id": "ev-011",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-011.txt"
+  }
+ ]
+}

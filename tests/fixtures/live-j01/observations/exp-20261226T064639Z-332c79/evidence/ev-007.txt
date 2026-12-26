@@ -1,0 +1,22 @@
+### Page
+- Page URL: http://localhost:4320/worker/jobs/REQ-0001
+- Page Title: Job REQ-0001
+### Snapshot
+```yaml
+- generic [active] [ref=f6e1]:
+  - banner [ref=f6e2]:
+    - paragraph [ref=f6e3]: Signed in as worker1
+    - navigation [ref=f6e4]:
+      - link "Home" [ref=f6e5] [cursor=pointer]:
+        - /url: /worker/jobs
+      - link "Notifications (0)" [ref=f6e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f6e8]
+  - main [ref=f6e9]:
+    - heading "Job REQ-0001" [level=1] [ref=f6e10]
+    - paragraph [ref=f6e11]: "Title: Fix kitchen tap"
+    - paragraph [ref=f6e12]: "Description: The kitchen tap drips all day."
+    - paragraph [ref=f6e13]: "Preferred date: 2027-01-10"
+    - paragraph [ref=f6e14]: "Status: Assigned"
+    - button "Accept job" [ref=f6e17]
+```

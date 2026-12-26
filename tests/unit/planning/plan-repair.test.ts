@@ -249,7 +249,7 @@ describe('the repair round', () => {
   it('refuses a correction for a path that is already kept, and keeps one for a free path', async () => {
     const path = (title: string, journeyPath: string | null) => scenario(title, undefined, { journeyPath });
     const { set } = await plan([
-      answer([path('Main', 'main'), path('Extra', null), path('B', null)]), answer([path('Extra', 'main'), path('B', 'J01-B')]),
+      answer([path('Main', 'main'), path('Extra', null), path('B', null)]), answer([path('Extra', 'main'), path('B', 'J01-B')]), answer([]),
     ], { ...JOURNEY, pathIds: ['J01-B'] });
     expect(set.scenarios.map((s: Loose) => s.journey.pathId)).toEqual([null, 'J01-B']);
     expect(set.rejected).toEqual([{ title: 'Extra', reasons: ['main path is already planned'] }]);

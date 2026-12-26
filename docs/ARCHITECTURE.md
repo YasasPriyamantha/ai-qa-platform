@@ -251,11 +251,12 @@ A curly quote or dash in an expected text matches every form of the same mark.
 **Journey planning (Phase 9 task P15):** `plan --journey` plans one stored journey, with one scenario for the main path and one for each path in `--paths`.
 
 - **Before the AI request:** `checkJourney` (`src/requirements/journeys.ts`) checks the journey again against the config and the registry, and `src/planning/journey-plan.ts` checks that the records are one complete run of its current version.
-- **Journey text:** the steps, the outcome and the scenario's own path count as requirement text. The planner and the generator take them from the same helper, `src/planning/journey-text.ts`. A quote from a journey part is recorded against an ID that part cites. When the model left a checked text unquoted, `plan` adds the citing part that holds it as the quote, and it drops an unchecked quote whose criterion keeps a checked one (P16 fix 2); the later commands do neither.
+- **Journey text:** the steps, the outcome and the scenario's own path count as requirement text. The planner and the generator take them from the same helper, `src/planning/journey-text.ts`. A quote from a journey part is recorded against an ID that part cites. When the model left a checked text unquoted, `plan` adds the citing part that holds it as the quote (P16 fix 2); the later commands do not.
+- **Adjustments (P16 fix 3):** `src/planning/journey-adjust.ts` repairs small slips in a copy of the model's scenario (it re-attributes, splits or drops quotes, and removes, rewrites or moves expect and save steps), the copy goes through the same checks again, and each change is recorded in the scenario's `adjustments`.
 - **Test data:** a number in expected text comes from a saved value, the run marker or a value typed earlier.
 - **The stored `journey`** (key, ID, path, content version) is filled in by the platform. `generate`, `validate` and `approve` refuse the scenario when the journey has another version, is retired or is gone.
 
-**Repair round (Phase 9 task P16 fix):** in every plan, scenarios that fail a check are sent back to the AI once with their reasons, within the same budget; corrected versions with the same titles go through the same checks, and the plan file keeps the round's result in `repair` and the model's rejected versions in `tries`.
+**Repair round (Phase 9 task P16 fix):** in every plan, scenarios that fail a check are sent back to the AI with their reasons, once or for a journey up to three times, within the same budget; corrected versions with the same titles go through the same checks, and the plan file keeps the result in `repair` and the model's rejected versions in `tries`.
 
 Testing categories are labels, not separate execution engines. MVP categories are functional, end-to-end, black-box, and regression. A scenario can have multiple labels. Categories belong to test scenarios, not to the underlying business requirement record.
 

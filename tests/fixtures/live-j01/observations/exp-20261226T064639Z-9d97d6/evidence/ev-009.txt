@@ -1,0 +1,32 @@
+### Page
+- Page URL: http://localhost:4320/admin/requests
+- Page Title: All requests
+### Snapshot
+```yaml
+- generic [active] [ref=f8e1]:
+  - banner [ref=f8e2]:
+    - paragraph [ref=f8e3]: Signed in as admin1
+    - navigation [ref=f8e4]:
+      - link "Home" [ref=f8e5] [cursor=pointer]:
+        - /url: /admin/requests
+      - link "Notifications (0)" [ref=f8e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f8e8]
+  - main [ref=f8e9]:
+    - heading "All requests" [level=1] [ref=f8e10]
+    - table [ref=f8e11]:
+      - rowgroup [ref=f8e12]:
+        - row [ref=f8e13]:
+          - columnheader "Number" [ref=f8e14]
+          - columnheader "Title" [ref=f8e15]
+          - columnheader "Customer" [ref=f8e16]
+          - columnheader "Status" [ref=f8e17]
+      - rowgroup [ref=f8e18]:
+        - row [ref=f8e19]:
+          - cell [ref=f8e20]:
+            - link "REQ-0001" [ref=f8e21] [cursor=pointer]:
+              - /url: /admin/requests/REQ-0001
+          - cell "Fix kitchen tap" [ref=f8e22]
+          - cell "customer1" [ref=f8e23]
+          - cell "Accepted" [ref=f8e24]
+```

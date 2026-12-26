@@ -64,13 +64,15 @@ export function listPlans(folders: PlanFolders): Map<string, ScenarioSet> {
 }
 
 /**
- * One plan by ID.
+ * One plan by ID, also given without `plan-` or with `.json`.
  *
  * @throws Error for an invalid ID or a missing plan file, and for a plan that `listPlans` refuses
  */
 export function loadPlan(folders: PlanFolders, planId: string): { path: string; set: ScenarioSet } {
-  const path = planPath(folders.projectWorkspace, planId);
-  if (!/^[\w-]+$/.test(planId) || !existsSync(path)) throw new Error(`no plan file at ${path}`);
+  const bare = planId.replace(/\.json$/, '');
+  const found = [planId, bare, `plan-${bare}`].find((id) => /^[\w-]+$/.test(id) && existsSync(planPath(folders.projectWorkspace, id)));
+  if (found === undefined) throw new Error(`no plan file "${planId}" in ${plansDirectory(folders.projectWorkspace)}`);
+  const path = planPath(folders.projectWorkspace, found);
   return { path, set: readPlan(path, folders) };
 }
 

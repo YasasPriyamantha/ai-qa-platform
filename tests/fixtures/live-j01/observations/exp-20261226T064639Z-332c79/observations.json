@@ -1,0 +1,293 @@
+{
+ "schemaVersion": 3,
+ "explorationId": "exp-20261226T064639Z-332c79",
+ "actor": "worker1",
+ "startUrl": "http://localhost:4320",
+ "pagesVisited": [
+  "http://localhost:4320/login",
+  "http://localhost:4320/worker/jobs",
+  "http://localhost:4320/notifications",
+  "http://localhost:4320/worker/jobs/REQ-0001"
+ ],
+ "summary": {
+  "pages": [
+   {
+    "url": "http://localhost:4320/worker/jobs",
+    "title": "My jobs",
+    "evidenceIds": [
+     "ev-002",
+     "ev-004",
+     "ev-006"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "My jobs",
+      "evidenceIds": [
+       "ev-002",
+       "ev-004",
+       "ev-006"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [
+     {
+      "name": "Home",
+      "url": "/worker/jobs",
+      "evidenceIds": [
+       "ev-004",
+       "ev-006"
+      ],
+      "unsupported": false
+     },
+     {
+      "name": "Notifications (1)",
+      "url": "/notifications",
+      "evidenceIds": [
+       "ev-002"
+      ],
+      "unsupported": false
+     },
+     {
+      "name": "Notifications (0)",
+      "url": "/notifications",
+      "evidenceIds": [
+       "ev-004",
+       "ev-006"
+      ],
+      "unsupported": false
+     },
+     {
+      "name": "REQ-0001",
+      "url": "/worker/jobs/REQ-0001",
+      "evidenceIds": [
+       "ev-006"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/notifications",
+    "title": "Notifications",
+    "evidenceIds": [
+     "ev-003",
+     "ev-005"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Notifications",
+      "evidenceIds": [
+       "ev-003",
+       "ev-005"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [
+     {
+      "name": "Home",
+      "url": "/worker/jobs",
+      "evidenceIds": [
+       "ev-003",
+       "ev-005"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/worker/jobs/REQ-0001",
+    "title": "Job REQ-0001",
+    "evidenceIds": [
+     "ev-007",
+     "ev-008"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Job REQ-0001",
+      "evidenceIds": [
+       "ev-007",
+       "ev-008"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Accept job",
+      "evidenceIds": [
+       "ev-007"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Accept job",
+      "evidenceIds": [
+       "ev-007"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/login",
+    "title": "Sign in to Service Desk",
+    "evidenceIds": [
+     "ev-009"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Sign in to Service Desk",
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "You have been signed out.",
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Username",
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Password",
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [
+     {
+      "name": "Sign in",
+      "fields": [
+       {
+        "role": "textbox",
+        "name": "Username",
+        "unsupported": false
+       },
+       {
+        "role": "textbox",
+        "name": "Password",
+        "unsupported": false
+       }
+      ],
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     }
+    ],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-009"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   }
+  ],
+  "blockers": [
+   {
+    "description": "The snapshots for the worker jobs, notifications, and job detail pages were recorded, but their detailed contents were omitted from the surfaced results. The page URLs and titles, notification-link labels, request number, and available Accept job action were observed; the notification text and full job detail lines could not be independently confirmed from the displayed snapshot output.",
+    "evidenceIds": [
+     "ev-002",
+     "ev-003",
+     "ev-004",
+     "ev-005",
+     "ev-006",
+     "ev-007",
+     "ev-008"
+    ],
+    "unsupported": false
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "id": "ev-001",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-001.txt"
+  },
+  {
+   "id": "ev-002",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-002.txt"
+  },
+  {
+   "id": "ev-003",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-003.txt"
+  },
+  {
+   "id": "ev-004",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-004.txt"
+  },
+  {
+   "id": "ev-005",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-005.txt"
+  },
+  {
+   "id": "ev-006",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-006.txt"
+  },
+  {
+   "id": "ev-007",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-007.txt"
+  },
+  {
+   "id": "ev-008",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-008.txt"
+  },
+  {
+   "id": "ev-009",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-009.txt"
+  }
+ ]
+}

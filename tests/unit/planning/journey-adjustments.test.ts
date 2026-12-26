@@ -1,0 +1,442 @@
+/**
+ * Unit tests for Phase 9 task P16 fix 3: the repairs `plan` makes in a journey scenario, its repair rounds, and `--plan`.
+ *
+ * `tests/fixtures/live-j01` holds the answers the real AI gave for J01's main path in five live plans, with the observation
+ * records they were planned from (demo data). They are checked through the real checkScenario and generator. The repair
+ * rounds run the real commands on a fake SDK client: no network, no live AI. Files are written to os.tmpdir() only.
+ */
+
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { executeGenerateCommand } from '../../../src/cli/generate-command.js';
+import { executePlanCommand } from '../../../src/cli/plan-command.js';
+import { executeValidateCommand } from '../../../src/cli/validate-command.js';
+import { createOpenAIAdapter } from '../../../src/model-providers/index.js';
+import { forbiddenCode, renderScenario, type GenerateContext } from '../../../src/planning/generator.js';
+import { loadPlan } from '../../../src/planning/plan-store.js';
+import { checkScenario, loadObservation } from '../../../src/planning/planner.js';
+import type { PlannedScenario, ScenarioSet, TestScenario } from '../../../src/planning/scenario.js';
+import { loadPhase2ProjectConfig } from '../../../src/projects/index.js';
+
+const FIXTURES = join(process.cwd(), 'tests', 'fixtures');
+const LIVE = join(FIXTURES, 'live-j01');
+type Loose = Record<string, any>;
+const json = (...path: string[]): Loose => JSON.parse(readFileSync(join(FIXTURES, ...path), 'utf-8'));
+const KEY = 'service-desk-journeys#J01';
+const REGISTRY = json('journey-planning', 'registry.json').requirements;
+const SECTIONS = json('journey-planning', 'sections.json').sections;
+const J01 = json('journey-exploration', 'journeys.json').journeys[KEY];
+const CONFIG = json('service-desk-v1', 'project.config.json');
+const LIVE_PLANS: Record<string, Loose> = Object.fromEntries(readdirSync(join(LIVE, 'plans')).map((f) => [f.slice(-11, -5), json('live-j01', 'plans', f)]));
+
+type Checked = { reasons: string[] } | { scenario: TestScenario };
+/** checkScenario with the requirements and records of one live plan; without a journey for `plain`. */
+function check(s: Loose, { from = '7fc0aa', plain = false } = {}): Checked {
+  const { requirementIds, explorationIds } = LIVE_PLANS[from];
+  const planned = new Map<string, any>(requirementIds.map((id: string) => [id, REGISTRY[id]]));
+  const records = explorationIds.map((id: string) => loadObservation(LIVE, id));
+  return checkScenario(s as PlannedScenario, planned, records, CONFIG.actors, SECTIONS, plain ? undefined : { journey: J01, pathIds: ['J01-B', 'J01-C'] }, []) as Checked;
+}
+const keptOf = (s: Loose, options = {}): Loose => {
+  const result = check(s, options);
+  expect('reasons' in result ? result.reasons : []).toEqual([]);
+  return (result as { scenario: Loose }).scenario;
+};
+const reasonsOf = (s: Loose, options = {}): string[] => {
+  const result = check(s, options);
+  return 'reasons' in result ? result.reasons : [];
+};
+
+/** A kept scenario as the model wrote it: without the platform's fields, and with every step field. */
+function asModel({ scenarioId: _id, requirementVersions: _rv, sectionVersions: _sv, status: _s, candidateFile: _c, validation: _v, journey, steps, ...rest }: Loose): Loose {
+  return { ...rest, journeyPath: journey.pathId ?? 'main', steps: steps.map(({ locatorSource: _l, ...step }: Loose) => ({ within: null, items: null, wait: null, ...step })) };
+}
+const mainTry = (plan: string, round: number): Loose => LIVE_PLANS[plan].tries.find((t: Loose) => t.round === round && t.scenario.journeyPath === 'main').scenario;
+const RECORDED: Array<[plan: string, answer: string, scenario: Loose]> = [
+  ['27d5ed', 'round 1', mainTry('27d5ed', 1)], ['27d5ed', 'round 2', mainTry('27d5ed', 2)],
+  ['85cfd0', 'round 1', mainTry('85cfd0', 1)], ['85cfd0', 'SCN-0003', asModel(LIVE_PLANS['85cfd0'].scenarios[0])],
+  ['7fc0aa', 'round 1', mainTry('7fc0aa', 1)], ['7fc0aa', 'SCN-0004', asModel(LIVE_PLANS['7fc0aa'].scenarios[0])],
+  ['7e4e21', 'round 1', mainTry('7e4e21', 1)], ['7e4e21', 'round 2', mainTry('7e4e21', 2)],
+  ['9c1a01', 'round 1', mainTry('9c1a01', 1)], ['9c1a01', 'round 2', mainTry('9c1a01', 2)],
+];
+
+let root: string;
+let logs: string;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'qa-p16-3-'));
+  logs = '';
+  for (const method of ['log', 'error'] as const) vi.spyOn(console, method).mockImplementation((...args: unknown[]) => { logs += args.join(' ') + '\n'; });
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("the live run's main-path answers", () => {
+  /** The adjustments by kind: Q1 moved, Q2 split, Q3 no text, Q4 unchecked, Q5 ID removed, S1 option, S2 marker, S3 save, S4 denied, S5 value, S6 unseen. */
+  const KINDS: Array<[string, RegExp]> = [
+    ['Q1', / moved from SD-/], ['Q2', / split into /], ['Q3', / dropped: it is not text/], ['Q4', / dropped: no step/], ['Q5', /^requirement .* removed/], ['S1', / removed: the option/],
+    ['S2', /because a target cannot hold a marker/], ['S3', / moved before step /], ['S4', / moved directly after step /], ['S5', /^step \d+: value .* takes none$/], ['S6', / never saw it$/],
+  ];
+  it.each<[string, string, Record<string, number>]>([
+    ['27d5ed', 'round 1', { Q1: 1, S5: 3 }],
+    ['27d5ed', 'round 2', { Q4: 1 }],
+    ['85cfd0', 'round 1', { Q1: 1, Q2: 2, S2: 1, S3: 1, S6: 1 }],
+    ['85cfd0', 'SCN-0003', { S6: 1 }],
+    ['7fc0aa', 'round 1', { Q1: 1, Q2: 2, S1: 3, S2: 4 }],
+    ['7fc0aa', 'SCN-0004', { S1: 3 }],
+    ['7e4e21', 'round 1', { Q2: 1, S2: 4, S3: 1, S4: 1, S5: 4 }],
+    ['7e4e21', 'round 2', { Q2: 1 }],
+    ['9c1a01', 'round 1', { Q2: 1, S1: 2, S2: 3, S4: 1 }],
+    ['9c1a01', 'round 2', { Q4: 1, Q5: 1, S1: 2 }],
+  ])('%s %s is kept with its slips repaired', (plan, answer, expected) => {
+    const model = RECORDED.find(([p, a]) => p === plan && a === answer)![2];
+    const { adjustments, steps } = keptOf(model, { from: plan });
+    const kinds = adjustments.map((line: string) => KINDS.filter(([, pattern]) => pattern.test(line)).map(([kind]) => kind).join('+') || line);
+    expect(Object.fromEntries([...new Set<string>(kinds)].sort().map((k) => [k, kinds.filter((x: string) => x === k).length]))).toEqual(expected);
+    expect(steps.filter((s: Loose) => s.locatorSource === 'needs-observation')).toEqual([]);
+  });
+
+  it('covers every recorded main-path answer', () => {
+    const tries = Object.values(LIVE_PLANS).flatMap((p) => p.tries.filter((t: Loose) => t.scenario.journeyPath === 'main'));
+    const kept = Object.values(LIVE_PLANS).flatMap((p) => p.scenarios.filter((s: Loose) => s.journey.pathId === null));
+    expect(tries.length + kept.length).toBe(RECORDED.length);
+  });
+
+  it('takes the three option checks out of SCN-0004 and changes nothing else', () => {
+    const model = RECORDED[5][2];
+    const options = model.steps.filter((s: Loose) => s.target?.role === 'option');
+    expect(options.map((s: Loose) => s.assertion)).toEqual(['visible', 'visible', 'visible']);
+    expect(asModel(keptOf(model)).steps).toEqual(model.steps.filter((s: Loose) => !options.includes(s)));
+  });
+
+  it('checks the "Access denied" heading that worker2 never saw as text in SCN-0003', () => {
+    const model = RECORDED[3][2];
+    const at = model.steps.findIndex((s: Loose) => s.target?.name === 'Access denied');
+    expect(model.steps[at]).toMatchObject({ actor: 'worker2', assertion: 'visible', target: { role: 'heading' }, value: null });
+    expect(asModel(keptOf(model, { from: '85cfd0' })).steps[at]).toEqual({ ...model.steps[at], assertion: 'text', target: null, value: 'Access denied' });
+  });
+
+  it('still rejects a path scenario that checks a text without a quote, by the step numbers of the model', () => {
+    const { scenario } = LIVE_PLANS['85cfd0'].tries.find((t: Loose) => t.round === 1 && t.scenario.journeyPath === 'J01-B');
+    expect(reasonsOf(scenario, { from: '85cfd0' })).toEqual([
+      'step 10: expected "Request {{saved:number}} has been submitted." is not in an expected-result quote', 'step 29: expected "Notifications" is not in an expected-result quote',
+    ]);
+  });
+
+  it.each(RECORDED)('%s %s: no expected value is added, and no address, typed value, credential placeholder or actor changes', (plan, _answer, model) => {
+    const after = asModel(keptOf(model, { from: plan }));
+    const texts = (s: Loose) => s.steps.flatMap((st: Loose) => (st.action === 'expect' ? [st.value, st.target?.name, ...(st.items ?? [])].filter((t) => t != null) : []));
+    expect(texts(after).filter((t: string) => !texts(model).includes(t))).toEqual([]);
+    const actions = (s: Loose) => s.steps.filter((st: Loose) => st.action !== 'expect' && st.action !== 'save');
+    expect(actions(after)).toEqual(actions(model));
+    expect(after.actors).toEqual(model.actors);
+    const checksOf = (s: Loose, actor: string) => s.steps.filter((st: Loose) => st.actor === actor && st.target?.role !== 'option').length;
+    for (const actor of model.actors) expect(checksOf(after, actor)).toBe(checksOf(model, actor));
+  });
+});
+
+const step = (action: string, value: string | null, assertion: string | null = null, target: [string, string] | null = null, actor = 'customer1', more: Loose = {}): Loose =>
+  ({ actor, action, target: target && { role: target[0], name: target[1] }, value, assertion, within: null, items: null, wait: null, ...more });
+const text = (value: string, actor?: string, more?: Loose) => step('expect', value, 'text', null, actor, more);
+const visible = (role: string, name: string, actor?: string) => step('expect', null, 'visible', [role, name], actor);
+const quote = (requirementId: string, words: string) => ({ requirementId, quote: words });
+const SENT = quote('SD-009', 'shows "Request <number> has been submitted."');
+const SAVE = step('save', 'Request <number> has been submitted.');
+const SHOWN = text('Request {{saved:number}} has been submitted.');
+const signIn = (actor: string) => [
+  step('goto', '/login', null, null, actor), step('fill', `{{credential:${actor}.username}}`, null, ['textbox', 'Username'], actor),
+  step('fill', `{{credential:${actor}.password}}`, null, ['textbox', 'Password'], actor), step('click', null, null, ['button', 'Sign in'], actor),
+];
+/** customer1 submits a request (steps 1 to 7) and checks it (steps 8 and 9, `sent`); then `more` from step 10. */
+const scenario = (more: Loose[] = [], quotes: Loose[] = [], { sent = [SAVE, SHOWN], ...changes }: Loose = {}): Loose => ({
+  title: 'A request', requirementIds: [...new Set([SENT, ...quotes].map((e) => e.requirementId))], categories: ['end-to-end'], priority: 'high', risk: 'low',
+  role: null, actors: [...new Set(['customer1', ...more.map((s) => s.actor)])], journeyPath: 'main', preconditions: [], testData: [],
+  steps: [...signIn('customer1'), step('click', null, null, ['link', 'New request']), step('fill', 'Fix kitchen tap', null, ['textbox', 'Title']), step('click', null, null, ['button', 'Submit request']), ...sent, ...more],
+  expectedResults: [SENT, ...quotes], questions: [], ...changes,
+});
+const SIGNED_IN = 'the header shows "Signed in as customer1"';
+const CUSTOMER = text('Signed in as customer1');
+
+describe('one adjustment at a time', () => {
+  const quotesAfter = (s: Loose) => { const { requirementIds, expectedResults, adjustments } = keptOf(s); return { requirementIds, quotes: expectedResults.slice(1), adjustments }; };
+  /** The kept steps from step 8, as the model would write them, and the adjustments. */
+  const stepsAfter = (s: Loose) => { const kept = keptOf(s); return { steps: asModel(kept).steps.slice(7), adjustments: kept.adjustments }; };
+
+  it('Q1 moves a quote to the first listed ID of the journey parts that hold it, in the order a part cites them', () => {
+    const s = scenario([CUSTOMER, text('My requests')], [quote('SD-004', SIGNED_IN), quote('SD-008', 'the heading "My requests"'), quote('SD-003', '"My requests"')]);
+    expect(quotesAfter(s)).toEqual({ requirementIds: ['SD-009', 'SD-008', 'SD-003'], quotes: [quote('SD-003', SIGNED_IN), ...s.expectedResults.slice(2)],
+      adjustments: [`quote "${SIGNED_IN}" moved from SD-004 to SD-003`, 'requirement SD-004 removed: it has no quote left'] });
+  });
+
+  it('Q1 moves a quote that no journey part holds to the listed ID whose own text holds it', () => {
+    const words = 'This action is not available for this request.';
+    const own = quote('SD-007', '"Submitted" to "Assigned"');
+    expect(quotesAfter(scenario([text(words), text('to "Assigned"')], [quote('SD-009', words), own]))).toMatchObject({ quotes: [quote('SD-007', words), own], adjustments: [`quote "${words}" moved from SD-009 to SD-007`] });
+  });
+
+  it('Q2 splits a quote in the words of the model into its quoted fragments, and drops the quote marks only when no text has them', () => {
+    const joined = 'the page says "Signed in as customer1" and "opens with the heading"';
+    expect(quotesAfter(scenario([CUSTOMER, text('opens with the heading')], [quote('SD-003', joined)]))).toEqual({ requirementIds: ['SD-009', 'SD-003'],
+      quotes: [quote('SD-003', '"Signed in as customer1"'), quote('SD-003', 'opens with the heading')],
+      adjustments: [`quote "${joined}" of SD-003 split into "Signed in as customer1", opens with the heading of SD-003`] });
+  });
+
+  it('Q2 keeps the fragments with the ID the model named when it holds them all, and else moves them together', () => {
+    const joined = 'a row with "customer1" and "Submitted"';
+    const more = [quote('SD-002', SIGNED_IN), quote('SD-011', '"All requests"'), quote('SD-004', '"You have been signed out."')];
+    const steps = [CUSTOMER, text('customer1'), text('Submitted'), text('All requests'), text('You have been signed out.')];
+    const ids = (named: string) => quotesAfter(scenario(steps, [...more, quote(named, joined)])).quotes.slice(3).map((q: Loose) => q.requirementId);
+    expect(ids('SD-011')).toEqual(['SD-011', 'SD-011']);
+    expect(ids('SD-004')).toEqual(['SD-002', 'SD-002']);
+  });
+
+  it('Q3 drops a quote whose fragments no single requirement holds, and one that is in no text', () => {
+    const joined = 'the page shows "Signed in as customer1" and "Order lunch"';
+    const { quotes, adjustments } = quotesAfter(scenario([CUSTOMER], [quote('SD-003', SIGNED_IN), quote('SD-003', joined), quote('SD-003', 'Order lunch')]));
+    expect(quotes).toEqual([quote('SD-003', SIGNED_IN)]);
+    expect(adjustments).toEqual([joined, 'Order lunch'].map((q) => `quote "${q}" of SD-003 dropped: it is not text of a requirement of this scenario`));
+  });
+
+  it("Q4 and Q5 drop an unchecked quote, and remove its criterion when that was its only quote", () => {
+    expect(quotesAfter(scenario([CUSTOMER], [quote('SD-003', SIGNED_IN), quote('SD-003', '"Sign out"'), quote('SD-011', 'All requests')]))).toEqual({
+      requirementIds: ['SD-009', 'SD-003'], quotes: [quote('SD-003', SIGNED_IN)],
+      adjustments: ['quote ""Sign out"" of SD-003 dropped: no step checks it', 'quote "All requests" of SD-011 dropped: no step checks it', 'requirement SD-011 removed: it has no quote left'],
+    });
+  });
+
+  it('Q5 keeps a criterion whose only quote is one the platform added', () => {
+    const { requirementIds, quotes } = quotesAfter(scenario([text('Signed in as admin1')], [quote('SD-011', 'Accepted')]));
+    expect([requirementIds, quotes]).toEqual([['SD-009', 'SD-011'], [quote('SD-011', J01.steps[4].expectedResult)]]);
+  });
+
+  it('S1 removes a check that an option is visible or hidden', () => {
+    const option = (assertion: string) => step('expect', null, assertion, ['option', 'worker1']);
+    expect(stepsAfter(scenario([option('visible'), option('hidden')]))).toEqual({ steps: [SAVE, SHOWN],
+      adjustments: ['step 10 removed: the option "worker1" can\'t be checked as visible', 'step 11 removed: the option "worker1" can\'t be checked as hidden'] });
+  });
+
+  it('S2 checks a heading that holds a saved value as text', () => {
+    const quotes = [quote('SD-010', 'the heading "Request <number>"')];
+    expect(stepsAfter(scenario([visible('heading', 'Request {{saved:number}}')], quotes))).toEqual({ steps: [SAVE, SHOWN, text('Request {{saved:number}}')],
+      adjustments: ['step 10: visible check of heading "Request {{saved:number}}" became a text check, because a target cannot hold a marker'] });
+    expect(reasonsOf(scenario([step('click', null, null, ['link', '{{saved:number}}'])]))).toContain('step 10: a target cannot hold a marker');
+  });
+
+  it('S3 moves a save before the first check that uses it, over checks of the same actor only', () => {
+    const early = 'step 8: {{saved:number}} is used before a step saves number';
+    const heading = visible('heading', 'My requests');
+    const quotes = [quote('SD-008', 'the heading "My requests"')];
+    expect(stepsAfter(scenario([], quotes, { sent: [SHOWN, heading, SAVE] }))).toEqual({ steps: [SAVE, SHOWN, heading], adjustments: ['step 10 moved before step 8, which uses the value it saves'] });
+    expect(reasonsOf(scenario([], quotes, { sent: [SHOWN, heading, step('click', null, null, ['link', 'Home']), SAVE] }))).toEqual([early]);
+    expect(reasonsOf(scenario([], quotes, { sent: [SHOWN, { ...heading, wait: true }, SAVE] }))).toContain(early);
+    const goto = step('goto', '/customer/requests/{{saved:number}}');
+    expect(reasonsOf(scenario([], quotes, { sent: [goto, heading, SAVE, SHOWN] }))).toContain(early);
+  });
+
+  const DENIED = quote('SD-018', '"Access denied"');
+  const opens = step('goto', '/worker/jobs/{{saved:number}}', null, null, 'worker2');
+  const denied = text('Access denied', 'worker2');
+  it('S4 moves the denied text directly after the address it is about', () => {
+    const job = text('Job {{saved:number}}', 'worker2');
+    const { steps, adjustments } = stepsAfter(scenario([...signIn('worker2'), opens, job, denied], [DENIED, quote('SD-017', 'the heading "Job <number>"')]));
+    expect(steps.slice(6)).toEqual([opens, denied, job]);
+    expect(adjustments).toEqual(['step 16 moved directly after step 14, whose address it checks as denied']);
+  });
+
+  it('S4 leaves the text alone behind a click, and the reason says how to fix it', () => {
+    const s = scenario([...signIn('worker2'), opens, step('click', null, null, ['link', 'Home'], 'worker2'), denied], [DENIED]);
+    expect(reasonsOf(s)).toEqual(['step 14: {{saved:number}} is used in an address before actor worker2 has seen it; check the denied text directly after the goto, or check a text that holds the value first']);
+  });
+
+  it('S5 empties the value of a hidden and an order check', () => {
+    const row = { role: 'row', containing: '{{saved:number}}' };
+    const [hidden, order] = [step('expect', 'Submitted', 'hidden', null, 'customer1', { within: row }), step('expect', 'x', 'order', null, 'customer1', { within: { role: 'row', containing: '' }, items: ['Number', 'Title'] })];
+    const columns = [quote('SD-008', 'the table with the columns "Number", "Title" and "Status"')];
+    expect(stepsAfter(scenario([hidden, order], columns))).toEqual({ steps: [SAVE, SHOWN, { ...hidden, value: null }, { ...order, value: null }],
+      adjustments: ['step 10: value "Submitted" removed, because the check hidden takes none', 'step 11: value "x" removed, because the check order takes none'] });
+  });
+
+  it('S6 checks a heading its actor never saw as text', () => {
+    const s = scenario([visible('heading', 'All requests')], [quote('SD-011', '"All requests"')]);
+    expect(stepsAfter(s)).toEqual({ steps: [SAVE, SHOWN, text('All requests')], adjustments: ['step 10: visible check of heading "All requests" became a text check, because actor customer1 never saw it'] });
+  });
+
+  it('S6 rejects any other step whose locator its actor never saw, by its own number after S1 removed a step', () => {
+    const unseen = (n: number, words: string) => `step ${n}: actor customer1 never saw ${words}`;
+    const s = scenario([
+      visible('option', 'worker1'), step('click', null, null, ['button', 'Approve']), step('fill', '10:00', null, ['textbox', 'Booking time']), step('select', 'worker1', null, ['combobox', 'Worker']),
+      step('expect', null, 'disabled', ['button', 'Approve']), step('expect', null, 'hidden', ['button', 'Notifications']),
+    ], [quote('SD-012', '"Approve"'), quote('SD-021', '"Notifications"')]);
+    expect(reasonsOf(s)).toEqual([
+      unseen(11, 'button "Approve"; use a locator this actor saw'), unseen(12, 'textbox "Booking time"; use a locator this actor saw'), unseen(13, 'combobox "Worker"; use a locator this actor saw'),
+      unseen(14, 'button "Approve"; use a locator this actor saw, or check its text'), unseen(15, 'button "Notifications"; use a locator this actor saw, or check its text'),
+    ]);
+  });
+
+  it('stores no adjustments when nothing changed', () => {
+    expect(keptOf(scenario([CUSTOMER], [quote('SD-003', SIGNED_IN)]))).not.toHaveProperty('adjustments');
+  });
+
+  it('changes nothing in a plan without a journey', () => {
+    const s = scenario([visible('option', 'worker1'), step('click', null, null, ['button', 'Approve'])], [quote('SD-013', '"worker1"')], { journeyPath: null });
+    const kept = keptOf(s, { plain: true });
+    expect(kept).not.toHaveProperty('adjustments');
+    expect(asModel({ ...kept, journey: {} }).steps).toEqual(s.steps);
+    const slips = scenario([...signIn('worker2'), opens, visible('heading', 'Job {{saved:number}}', 'worker2'), denied], [quote('SD-018', SIGNED_IN), quote('SD-011', 'All requests')], { journeyPath: null });
+    expect(reasonsOf(slips, { plain: true })).toEqual(expect.arrayContaining([
+      `expected result "${SIGNED_IN}" is not quoted from SD-018`, 'step 14: {{saved:number}} is used in an address before actor worker2 has seen it', 'step 15: a target cannot hold a marker', 'expected result "All requests" has no expect step',
+    ]));
+  });
+});
+
+describe('the commands', { timeout: 60_000 }, () => {
+  const TURNS: Record<string, Array<[number, number, number]>> = {
+    customer1: [[1, 1, 4], [5, 20, 23]], admin1: [[2, 5, 8], [4, 15, 19]], worker1: [[3, 9, 14]], worker2: [[6, 24, 27]], auditor1: [[7, 28, 30]],
+  };
+  let workspace: string;
+  let configPath: string;
+  let requests: string[][];
+  const planDir = () => join(workspace, 'specs', 'candidates');
+  const writeBudget = (maxTotalRequests: number) => writeFileSync(join(root, 'config', 'ai-budget.json'), JSON.stringify({
+    maxTotalRequests, maxInputTokensPerRequest: 200_000, maxOutputTokensPerRequest: 4_000, maxCumulativeInputTokens: 500_000, maxCumulativeOutputTokens: 20_000, window: { type: 'rolling', durationHours: 24 },
+  }));
+
+  beforeEach(() => {
+    workspace = join(root, 'project');
+    configPath = join(workspace, 'project.config.json');
+    for (const dir of ['project/requirements', 'project/specs/candidates', 'project/tests/approved', 'config']) mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(configPath, JSON.stringify({ ...CONFIG, signInPages: ['/login'] }));
+    for (const file of ['registry.json', 'sections.json']) copyFileSync(join(FIXTURES, 'journey-planning', file), join(workspace, 'requirements', file));
+    copyFileSync(join(FIXTURES, 'journey-exploration', 'journeys.json'), join(workspace, 'requirements', 'journeys.json'));
+    copyFileSync(join(process.cwd(), 'config', 'ai-providers.json'), join(root, 'config', 'ai-providers.json'));
+    writeBudget(5);
+    writeFileSync(join(root, '.env'), 'AI_ENABLED=true\nOPENAI_API_KEY=sk-test-p16\n');
+    for (const [actor, own] of Object.entries(TURNS)) {
+      const dir = join(workspace, 'observations', `exp-${actor}`);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'ev-001.txt'), ['textbox "Username"', 'textbox "Password"', 'button "Sign in"', 'link "New request"', 'textbox "Title"', 'button "Submit request"'].map((e) => `- ${e}`).join('\n'));
+      const turns = own.map(([turn, from, to]) => ({ turn, steps: Array.from({ length: to - from + 1 }, (_, i) => from + i), stopReason: 'completed' }));
+      writeFileSync(join(dir, 'observations.json'), JSON.stringify({
+        schemaVersion: 3, explorationId: `exp-${actor}`, actor, startUrl: 'http://localhost:4320', pagesVisited: [], summary: null, stopReason: 'completed',
+        journey: { runId: 'jrn-1', key: KEY, journeyId: 'J01', contentVersion: 1, turns }, evidence: [{ id: 'ev-001', toolName: 'browser_snapshot', file: 'ev-001.txt' }],
+      }));
+    }
+  });
+
+  it('generates every kept answer of the live run', () => {
+    const config = loadPhase2ProjectConfig(configPath);
+    const ctx: GenerateContext = { config, requirements: REGISTRY, sections: SECTIONS, journeys: { [KEY]: J01 }, credentialValues: new Map() };
+    const { tries: _t, repair: _r, ...plan } = LIVE_PLANS['7fc0aa'];
+    const scenarios = RECORDED.map(([from, , model], i) => ({ scenarioId: `SCN-01${String(i).padStart(2, '0')}`, ...keptOf(model, { from }) }) as TestScenario);
+    for (const s of scenarios) {
+      const rendered = renderScenario(s, plan as ScenarioSet, ctx);
+      expect(rendered).toHaveProperty('code');
+      expect(forbiddenCode((rendered as { code: string }).code)).toEqual([]);
+    }
+    // The command adds the remaining code checks and tsc.
+    writeFileSync(join(planDir(), `${plan.planId}.json`), JSON.stringify({ ...plan, scenarios }));
+    expect(executeGenerateCommand({ configPath, planId: plan.planId, replace: false, rootDir: root }), logs).toBe(0);
+    expect(logs).toContain(`Candidates: ${RECORDED.length} written, 0 skipped`);
+  });
+
+  /** customer1 sends a request; each of the `wrong` typed values, which are in no requirement text, is one reason. */
+  const request = (wrong: number, title = 'Main', changes: Loose = {}) => scenario(Array.from({ length: wrong }, (_, i) => step('fill', `Buy gate ${i}`, null, ['textbox', 'Title'])), [], { title, ...changes });
+  const badValues = (wrong: number) => Array.from({ length: wrong }, (_, i) => `step ${10 + i}: value "Buy gate ${i}" is not in the text of SD-009 or the journey`);
+  /** Plan J01; request n gets answer n, and an Error is thrown. */
+  async function plan(answers: Array<Loose[] | Error>, options: Loose = { journeyId: 'J01' }): Promise<Loose> {
+    requests = [];
+    const adapter = createOpenAIAdapter(() => ({ responses: { create: async (body) => {
+      const { input } = JSON.parse(JSON.stringify(body)) as { input: Array<{ content: Array<{ text: string }> | string }> };
+      requests.push(input.map((m) => (typeof m.content === 'string' ? m.content : m.content.map((c) => c.text).join(''))));
+      const next = answers[requests.length - 1];
+      if (!next) throw new Error('no more answers');
+      if (next instanceof Error) throw next;
+      const answer = JSON.stringify({ scenarios: next, conflicts: [], questions: [] });
+      return { id: 'r', status: 'completed', output: [{ type: 'message', id: 'm', role: 'assistant', status: 'completed', content: [{ type: 'output_text', text: answer, annotations: [] }] }], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } } as never;
+    } } }));
+    await executePlanCommand({ configPath, rootDir: root, adapter, explorationIds: Object.keys(TURNS).map((a) => `exp-${a}`), ...options });
+    expect(requests.length, logs).toBeLessThanOrEqual(answers.length);
+    return JSON.parse(readFileSync(join(planDir(), readdirSync(planDir())[0]), 'utf-8'));
+  }
+
+  it('repairs a journey plan until its scenario is kept in the third repair round', async () => {
+    const set = await plan([3, 2, 1, 0].map((wrong) => [request(wrong)]));
+    expect(set.scenarios).toHaveLength(1);
+    expect(set).toMatchObject({ rejected: [], limits: { maxAiRequests: 4 }, usage: { aiRequests: 4 }, stopReason: 'completed' });
+    expect(set.repair).toEqual({ status: 'done', detail: null, sent: 3, kept: 1, rounds: 3 });
+    expect(set.tries.map((t: Loose) => [t.round, t.reasons])).toEqual([[1, badValues(3)], [2, badValues(2)], [3, badValues(1)]]);
+    expect(logs).toContain('  Repair:       sent 3 rejected scenario(s) back in 3 rounds; kept 1\n');
+    // Each request holds the first message, the last answer only, and the reasons still left.
+    expect(requests[3]).toHaveLength(3);
+    expect(requests[3][0]).toBe(requests[0][0]);
+    expect(JSON.parse(requests[3][1]).scenarios).toEqual([request(1)]);
+    expect(requests[3][2].split('\n').slice(1)).toEqual([`- Main: ${badValues(1)[0]}`]);
+  });
+
+  it('sends only the scenarios that are still rejected', async () => {
+    const b = (wrong: number) => request(wrong, 'B', { journeyPath: 'J01-B' });
+    const set = await plan([[request(1), b(2)], [request(0), b(2)], [b(0)]], { journeyId: 'J01', pathIds: ['J01-B'] });
+    expect(requests[2][2].split('\n').slice(1)).toEqual([`- B: ${badValues(2).join('; ')}`]);
+    expect(set).toMatchObject({ rejected: [], repair: { status: 'done', sent: 3, kept: 2, rounds: 2 } });
+  });
+
+  it.each<[string, Loose[]]>([['the same answer', [request(2)]], ['as many reasons', [request(2, 'Main', { priority: 'low' })]]])('stops when a round brings %s', async (_name, second) => {
+    const set = await plan([[request(2)], second]);
+    expect(requests).toHaveLength(2);
+    expect(set.repair).toEqual({ status: 'done', detail: null, sent: 1, kept: 0 });
+    expect(logs).toContain('  Repair:       sent 1 rejected scenario(s) back; kept 0\n');
+  });
+
+  it('stops after three repair rounds', async () => {
+    const set = await plan([5, 4, 3, 2].map((wrong) => [request(wrong)]));
+    expect(set).toMatchObject({ rejected: [{ title: 'Main', reasons: badValues(2) }], repair: { sent: 3, kept: 0, rounds: 3 }, usage: { aiRequests: 4 } });
+    expect(set.tries.at(-1).round).toBe(4);
+  });
+
+  it.each<[string, number, Error | undefined, RegExp]>([
+    ['the budget refuses it', 3, undefined, /^QUOTA_EXCEEDED: /], ['its request fails', 5, new Error('boom'), /^[A-Z_]+: /],
+  ])('keeps the rounds that ran when %s later', async (_name, budget, fourth, detail) => {
+    writeBudget(budget);
+    const set = await plan([[request(3)], [request(2)], [request(1)], ...(fourth ? [fourth] : [])]);
+    expect(set.repair).toEqual({ status: 'done', detail: expect.stringMatching(detail), sent: 2, kept: 0, rounds: 2 });
+    expect(set).toMatchObject({ stopReason: 'completed', rejected: [{ reasons: badValues(1) }] });
+  });
+
+  it('makes one repair request in a plan without a journey', async () => {
+    const plain = (wrong: number) => [request(wrong, 'Main', { journeyPath: null })];
+    const set = await plan([plain(3), plain(2)], { requirementIds: ['SD-009'] });
+    expect(requests).toHaveLength(2);
+    expect(set).toMatchObject({ limits: { maxAiRequests: 2 }, repair: { status: 'done', detail: null, sent: 1, kept: 0 } });
+    expect(set.repair).not.toHaveProperty('rounds');
+  });
+
+  it("prints and stores the adjustments after the quotes added, and keeps the model's own version in tries", async () => {
+    const slip = (wrong: number) => {
+      const s = request(wrong);
+      s.steps.push(visible('option', 'worker1'), CUSTOMER);
+      s.requirementIds.push('SD-003');
+      s.expectedResults.push(quote('SD-003', '"Sign out"'));
+      return s;
+    };
+    const set = await plan([[slip(1)], [slip(0)]]);
+    expect(set.tries).toEqual([{ round: 1, title: 'Main', reasons: [badValues(1)[0].replace('SD-009', 'SD-009, SD-003')], scenario: slip(1) }]);
+    const adjustments = ['quote ""Sign out"" of SD-003 dropped: no step checks it', 'step 10 removed: the option "worker1" can\'t be checked as visible'];
+    expect(set.scenarios[0].adjustments).toEqual(adjustments);
+    expect(logs).toContain(`      quotes added from step 2\n${adjustments.map((line) => `      ${line}\n`).join('')}  Repair:`);
+  });
+
+  it('finds a plan by its ID with or without plan- and .json, in generate and validate', async () => {
+    const { planId } = await plan([[request(0)]]);
+    const short = planId.slice('plan-'.length);
+    const folders = loadPhase2ProjectConfig(configPath);
+    for (const given of [planId, `${planId}.json`, short, `${short}.json`]) expect(loadPlan(folders, given).set.planId).toBe(planId);
+    expect(executeGenerateCommand({ configPath, planId: short, replace: false, rootDir: root }), logs).toBe(0);
+    logs = '';
+    await executeValidateCommand({ configPath, planId: `${short}.json`, scenarioIds: ['SCN-0099'], rootDir: root });
+    expect(logs).toContain(`not in plan ${planId}: SCN-0099`);
+    for (const given of ['20261226T000000Z-ffffff', `../candidates/${planId}`, `..\\${planId}.json`]) expect(() => loadPlan(folders, given)).toThrow(`no plan file "${given}" in ${planDir()}`);
+  });
+});

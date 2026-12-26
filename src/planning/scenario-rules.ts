@@ -21,7 +21,7 @@ export const PLACEHOLDER = /^\{\{credential:([\w-]+)\.([\w-]+)\}\}$/;
 const NAME = '[A-Za-z][A-Za-z0-9_-]*';
 const MARKER = new RegExp(`(\\{\\{(?:saved:${NAME}|run)\\}\\})`);
 /** Also finds a marker with a wrong name, so it is refused and not typed as it stands. */
-const hasMarker = (s: string) => /\{\{(?:saved:|run\}\})/.test(s);
+export const hasMarker = (s: string) => /\{\{(?:saved:|run\}\})/.test(s);
 
 /** A piece of a typed value or an expected text: literal text, a saved value (`text` is its name) or the run marker. */
 export interface ValuePart { readonly kind: 'text' | 'saved' | 'run'; readonly text: string }
@@ -120,19 +120,38 @@ function shapeReasons({ action, target, value, assertion, within, items, wait }:
   return reasons;
 }
 
+/** The name a save template saves; undefined unless it has exactly one slot. */
+export function savedNameOf(template: string | null): string | undefined {
+  const slots = templateSlots(template ?? '');
+  return slots.length === 1 ? slots[0].name : undefined;
+}
+
+/** Whether a text is a denied outcome: from a negative case, or from a criterion's sentence, which holds its negative clauses. */
+export const isDeniedOutcome = (text: string, ids: readonly string[], lookup: RequirementLookup): boolean => ids.some((id) => {
+  const r = lookup(id);
+  const outcomes = r ? [...r.negativeCases.map((n) => n.expectedOutcome), ...(r.sectionId ? [r.expectedResult ?? ''] : [])] : [];
+  return r !== undefined && outcomes.some((o) => comparable(r, o).includes(comparable(r, text)));
+});
+
 /**
  * What only `plan` passes for a journey scenario (P16 fix 2): the parts of its path, the chosen path first. The rules fill
- * in the quotes that the model left out, at most one per part, and the texts of its quotes that no step checks.
+ * in the quotes that the model left out, at most one per part, and where they found what journey-adjust.ts can repair
+ * (P16 fix 3); each finding is also a reason. Quotes and steps are given by their index.
  */
 export interface QuoteSupply {
   readonly parts: readonly JourneyPart[];
   readonly added: Array<{ requirementId: string; quote: string; part: string }>;
-  readonly dropped: string[];
+  /** The quotes that no step checks. */
+  readonly unchecked: number[];
+  /** Each use of a saved value before its save. */
+  readonly usedEarly: Array<{ step: number; name: string }>;
+  /** The steps with an address that holds a value the actor has not seen. */
+  readonly unseenAddress: number[];
 }
 
 /**
  * Why the scenario breaks the actor, marker, save, text, row, address or check rules; empty when it does not. With
- * `supply`, an expected text without a quote may come from a citing journey part, and an unchecked quote may be dropped.
+ * `supply`, an expected text without a quote may come from a citing journey part.
  */
 export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>, sections?: SectionRecords, journeyTexts?: readonly string[], supply?: QuoteSupply): string[] {
   const reasons: string[] = [];
@@ -178,12 +197,6 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
   /** `<actor> <name>` of each saved value that an actor has seen on its own screen (DEC-051 item 10). */
   const seen = new Set<string>();
   const savedNames = (text: string) => valueParts(text).flatMap((p) => (p.kind === 'saved' ? [p.text] : []));
-  /** Whether a text is a denied outcome: from a negative case, or from a criterion's sentence, which holds its negative clauses. */
-  const isDeniedOutcome = (text: string) => s.requirementIds.some((id) => {
-    const r = lookup(id);
-    const outcomes = r ? [...r.negativeCases.map((n) => n.expectedOutcome), ...(r.sectionId ? [r.expectedResult ?? ''] : [])] : [];
-    return r !== undefined && outcomes.some((o) => comparable(r, o).includes(comparable(r, text)));
-  });
 
   s.steps.forEach((step, i) => {
     const { actor, action, target, value, assertion, within, items } = step;
@@ -205,7 +218,11 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       if (quotes.some(holds) || !supplied(holds)) cover(expected, holds);
     };
     const needSaved = (text: string) => {
-      for (const name of savedNames(text)) if (!saved.has(name)) refuse(`{{saved:${name}}} is used before a step saves ${name}`);
+      for (const name of savedNames(text)) {
+        if (saved.has(name)) continue;
+        refuse(`{{saved:${name}}} is used before a step saves ${name}`);
+        supply?.usedEarly.push({ step: i, name });
+      }
     };
     /** The literal parts of a typed value or a row's text are requirement text. */
     const needSource = (text: string) => {
@@ -276,8 +293,12 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       // Only a check that access is denied may open the address of a record the actor has not seen.
       const next = s.steps[i + 1];
       const nextText = normalise(next?.value ?? '');
-      const denied = action === 'goto' && next?.actor === actor && next?.action === 'expect' && next.assertion === 'text' && nextText !== '' && isDeniedOutcome(nextText);
-      for (const name of denied ? [] : names) if (!seen.has(`${actor} ${name}`)) refuse(`{{saved:${name}}} is used in an address before actor ${actor} has seen it`);
+      const denied = action === 'goto' && next?.actor === actor && next?.action === 'expect' && next.assertion === 'text' && nextText !== '' && isDeniedOutcome(nextText, s.requirementIds, lookup);
+      for (const name of denied ? [] : names) {
+        if (seen.has(`${actor} ${name}`)) continue;
+        refuse(`{{saved:${name}}} is used in an address before actor ${actor} has seen it`);
+        supply?.unseenAddress.push(i);
+      }
       if (action === 'expect') trace(value);
       return;
     }
@@ -290,12 +311,10 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
     if (typed) needSource(value);
     else trace(value);
   });
-  const checkedIds = new Set([...[...covered].map((i) => s.expectedResults[i].requirementId), ...(supply?.added ?? []).map((a) => a.requirementId)]);
   quotes.forEach((q, i) => {
     if (covered.has(i)) return;
-    const { requirementId, quote } = s.expectedResults[i];
-    if (supply && checkedIds.has(requirementId)) supply.dropped.push(quote);
-    else reasons.push(`expected result "${q}" has no expect step`);
+    reasons.push(`expected result "${q}" has no expect step`);
+    supply?.unchecked.push(i);
   });
   return reasons;
 }

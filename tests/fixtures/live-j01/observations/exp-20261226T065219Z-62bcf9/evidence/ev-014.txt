@@ -1,0 +1,32 @@
+### Page
+- Page URL: http://localhost:4320/auditor/requests
+- Page Title: Request audit
+### Snapshot
+```yaml
+- generic [active] [ref=f12e1]:
+  - banner [ref=f12e2]:
+    - paragraph [ref=f12e3]: Signed in as auditor1
+    - navigation [ref=f12e4]:
+      - link "Home" [ref=f12e5] [cursor=pointer]:
+        - /url: /auditor/requests
+      - link "Notifications (0)" [ref=f12e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f12e8]
+  - main [ref=f12e9]:
+    - heading "Request audit" [level=1] [ref=f12e10]
+    - table [ref=f12e11]:
+      - rowgroup [ref=f12e12]:
+        - row [ref=f12e13]:
+          - columnheader "Number" [ref=f12e14]
+          - columnheader "Title" [ref=f12e15]
+          - columnheader "Customer" [ref=f12e16]
+          - columnheader "Status" [ref=f12e17]
+      - rowgroup [ref=f12e18]:
+        - row [ref=f12e19]:
+          - cell [ref=f12e20]:
+            - link "REQ-0001" [ref=f12e21] [cursor=pointer]:
+              - /url: /auditor/requests/REQ-0001
+          - cell "Fix kitchen tap" [ref=f12e22]
+          - cell "customer1" [ref=f12e23]
+          - cell "Booked" [ref=f12e24]
+```

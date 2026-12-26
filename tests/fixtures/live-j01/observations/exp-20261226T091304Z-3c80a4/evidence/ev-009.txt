@@ -1,0 +1,20 @@
+### Page
+- Page URL: http://localhost:4320/worker/jobs/REQ-9999
+- Page Title: Access denied
+- HTTP status: 403 Forbidden
+- Console: 1 errors, 0 warnings
+### Snapshot
+```yaml
+- generic [active] [ref=f8e1]:
+  - banner [ref=f8e2]:
+    - paragraph [ref=f8e3]: Signed in as worker2
+    - navigation [ref=f8e4]:
+      - link "Home" [ref=f8e5] [cursor=pointer]:
+        - /url: /worker/jobs
+      - link "Notifications (0)" [ref=f8e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f8e8]
+  - main [ref=f8e9]:
+    - heading "Access denied" [level=1] [ref=f8e10]
+    - paragraph [ref=f8e11]: You do not have permission to open this page.
+```

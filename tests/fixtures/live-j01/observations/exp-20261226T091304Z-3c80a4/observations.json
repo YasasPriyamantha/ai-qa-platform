@@ -1,0 +1,212 @@
+{
+ "schemaVersion": 3,
+ "explorationId": "exp-20261226T091304Z-3c80a4",
+ "actor": "worker2",
+ "startUrl": "http://localhost:4320",
+ "pagesVisited": [
+  "http://localhost:4320/login",
+  "http://localhost:4320/worker/jobs",
+  "http://localhost:4320/worker/jobs/REQ-9999"
+ ],
+ "summary": {
+  "pages": [
+   {
+    "url": "http://localhost:4320/worker/jobs",
+    "title": "My jobs",
+    "evidenceIds": [
+     "ev-014"
+    ],
+    "elements": [
+     {
+      "role": "banner",
+      "name": "",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": true
+     },
+     {
+      "role": "paragraph",
+      "name": "Signed in as worker2",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "navigation",
+      "name": "",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": true
+     },
+     {
+      "role": "main",
+      "name": "",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": true
+     },
+     {
+      "role": "heading",
+      "name": "My jobs",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "paragraph",
+      "name": "You have no jobs.",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [
+     {
+      "name": "Home",
+      "url": "/worker/jobs",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": false
+     },
+     {
+      "name": "Notifications (0)",
+      "url": "/notifications",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [
+     {
+      "role": "link",
+      "name": "Home",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "link",
+      "name": "Notifications (0)",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Sign out",
+      "evidenceIds": [
+       "ev-014"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/worker/jobs/REQ-9999",
+    "title": "Access denied",
+    "evidenceIds": [
+     "ev-013"
+    ],
+    "elements": [],
+    "forms": [],
+    "links": [],
+    "actions": [],
+    "unsupported": false
+   }
+  ],
+  "blockers": [
+   {
+    "description": "Signed in as worker2, the jobs page displayed “You have no jobs.” No assigned job was available to inspect, so the assigned-to-another-worker, Submitted, and Rejected cases and the accept-form behavior could not be explored. The direct example URL /worker/jobs/REQ-9999 returned HTTP 403 Forbidden with page title “Access denied”; details of the page body were not available in the retained snapshot output.",
+    "evidenceIds": [
+     "ev-014",
+     "ev-013"
+    ],
+    "unsupported": false
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "id": "ev-001",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-001.txt"
+  },
+  {
+   "id": "ev-002",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-002.txt"
+  },
+  {
+   "id": "ev-003",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-003.txt"
+  },
+  {
+   "id": "ev-004",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-004.txt"
+  },
+  {
+   "id": "ev-005",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-005.txt"
+  },
+  {
+   "id": "ev-006",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-006.txt"
+  },
+  {
+   "id": "ev-007",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-007.txt"
+  },
+  {
+   "id": "ev-008",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-008.txt"
+  },
+  {
+   "id": "ev-009",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-009.txt"
+  },
+  {
+   "id": "ev-010",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-010.txt"
+  },
+  {
+   "id": "ev-011",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-011.txt"
+  },
+  {
+   "id": "ev-012",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-012.txt"
+  },
+  {
+   "id": "ev-013",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-013.txt"
+  },
+  {
+   "id": "ev-014",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-014.txt"
+  }
+ ]
+}
