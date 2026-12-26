@@ -11,6 +11,7 @@ import type { ActorProfile } from '../projects/index.js';
 import type { RequirementWithHistory, SectionRecords } from '../requirements/index.js';
 import { foldTypography } from '../requirements/screen-parser.js';
 import { documentSectionId } from '../requirements/sections.js';
+import type { JourneyPart } from './journey-text.js';
 import type { PlannedScenario, TestScenario } from './scenario.js';
 
 /** Whitespace collapsed and Markdown inline-code backticks removed (§1, carry-over a). */
@@ -119,8 +120,21 @@ function shapeReasons({ action, target, value, assertion, within, items, wait }:
   return reasons;
 }
 
-/** Why the scenario breaks the actor, marker, save, text, row, address or check rules; empty when it does not. */
-export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>, sections?: SectionRecords, journeyTexts?: readonly string[]): string[] {
+/**
+ * What only `plan` passes for a journey scenario (P16 fix 2): the parts of its path, the chosen path first. The rules fill
+ * in the quotes that the model left out, at most one per part, and the texts of its quotes that no step checks.
+ */
+export interface QuoteSupply {
+  readonly parts: readonly JourneyPart[];
+  readonly added: Array<{ requirementId: string; quote: string; part: string }>;
+  readonly dropped: string[];
+}
+
+/**
+ * Why the scenario breaks the actor, marker, save, text, row, address or check rules; empty when it does not. With
+ * `supply`, an expected text without a quote may come from a citing journey part, and an unchecked quote may be dropped.
+ */
+export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>, sections?: SectionRecords, journeyTexts?: readonly string[], supply?: QuoteSupply): string[] {
   const reasons: string[] = [];
   const { actors } = s;
   if (!actors) {
@@ -148,6 +162,17 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
   const read = journeyTexts ? folded : normalise;
   const quotes = s.expectedResults.map((e) => read(e.quote));
   const covered = new Set<number>();
+  /** Adds the first citing journey part that holds an expected text as a quote; false when there is none. */
+  const supplied = (holds: (text: string) => boolean): boolean => {
+    const cited = (p: JourneyPart) => p.citedIds.find((id) => s.requirementIds.includes(id));
+    const part = supply?.parts.find((p) => holds(read(p.text)) && cited(p) !== undefined);
+    if (!supply || !part) return false;
+    const earlier = supply.added.find((a) => a.part === part.name);
+    if (!earlier) supply.added.push({ requirementId: cited(part)!, quote: part.expectedResult && holds(read(part.expectedResult)) ? part.expectedResult : part.text, part: part.name });
+    // The whole text holds every expected text of this part, so the later commands find each of them in the one quote.
+    else if (!holds(read(earlier.quote))) earlier.quote = part.text;
+    return true;
+  };
   const acted = new Set<string>();
   const saved = new Set<string>();
   /** `<actor> <name>` of each saved value that an actor has seen on its own screen (DEC-051 item 10). */
@@ -170,12 +195,14 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
     };
     /**
      * Covers every quote that holds all the literal parts of `expected` (§1); a text without any holds nothing. A placeholder
-     * in the requirement text, such as <number>, stands for the saved value of that name (DEC-051 item 6).
+     * in the requirement text, such as <number>, stands for the saved value of that name (DEC-051 item 6). Without such a
+     * quote, `plan` takes one from the journey.
      */
     const trace = (expected: string) => {
       const inStyle = (open: string, close: string) => valueParts(expected).map((p) => (p.kind === 'text' ? p.text : p.kind === 'saved' ? `${open}${p.text}${close}` : '\0')).join('').split('\0');
       const wanted = [inStyle('<', '>'), inStyle('{', '}')].map((parts) => parts.map(read).filter((p) => p !== '')).filter((parts) => parts.length > 0);
-      cover(expected, (q) => wanted.some((parts) => parts.every((p) => q.includes(p))));
+      const holds = (text: string) => wanted.some((parts) => parts.every((p) => text.includes(p)));
+      if (quotes.some(holds) || !supplied(holds)) cover(expected, holds);
     };
     const needSaved = (text: string) => {
       for (const name of savedNames(text)) if (!saved.has(name)) refuse(`{{saved:${name}}} is used before a step saves ${name}`);
@@ -263,7 +290,13 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
     if (typed) needSource(value);
     else trace(value);
   });
-  quotes.forEach((q, i) => { if (!covered.has(i)) reasons.push(`expected result "${q}" has no expect step`); });
+  const checkedIds = new Set([...[...covered].map((i) => s.expectedResults[i].requirementId), ...(supply?.added ?? []).map((a) => a.requirementId)]);
+  quotes.forEach((q, i) => {
+    if (covered.has(i)) return;
+    const { requirementId, quote } = s.expectedResults[i];
+    if (supply && checkedIds.has(requirementId)) supply.dropped.push(quote);
+    else reasons.push(`expected result "${q}" has no expect step`);
+  });
   return reasons;
 }
 

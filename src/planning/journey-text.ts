@@ -10,6 +10,8 @@ export interface JourneyPart {
   /** `step 3`, `the outcome` or `path J01-B`. */
   readonly name: string;
   readonly text: string;
+  /** The part of a step's text after its arrow, when it has one. */
+  readonly expectedResult?: string;
   readonly citedIds: readonly string[];
 }
 
@@ -22,7 +24,7 @@ export const pathName = (pathId: string | null): string => (pathId === null ? 'm
  */
 export function journeyParts(journey: Pick<JourneyRecord, 'steps' | 'outcome' | 'paths'>, pathId: string | null): JourneyPart[] {
   return [
-    ...journey.steps.map(({ number, text, citedIds }) => ({ name: `step ${number}`, text, citedIds })),
+    ...journey.steps.map(({ number, text, expectedResult, citedIds }) => ({ name: `step ${number}`, text, ...(expectedResult && { expectedResult }), citedIds })),
     ...(journey.outcome ? [{ name: 'the outcome', ...journey.outcome }] : []),
     ...journey.paths.filter((p) => pathId !== null && p.pathId === pathId).map(({ text, citedIds }) => ({ name: pathName(pathId), text, citedIds })),
   ];

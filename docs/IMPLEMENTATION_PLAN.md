@@ -1397,7 +1397,22 @@ The problem kinds:
 - "Never a null `journeyPath`" and signing in again are instructions only (a null path is still refused in code).
 - `tries` makes plan files larger.
 
-**Note for P16:** re-run the same `plan --journey J01 …` command with the same observation IDs. No new exploration is needed.
+**Phase 9 task P16 fix 2 (2026-12-26):** checks that come straight from journey step text. After the P16 fix, the live `plan --journey J01 --paths J01-B,J01-C,J01-E` kept J01-C and J01-E. The main path was refused 15 times: 14 times for a check of step text that no quote held (such as "Signed in as admin1", which stands in step 5), and once for the quote "Accepted", which no check held whole. J01-B was refused for quoting "worker1 receives no notification for this request.", which only a hidden check can check, and a hidden check on a row covers no quote. What changed, for journey scenarios in `plan` only: an expected text without a quote is accepted when a part of the scenario's path holds it and cites one of the scenario's IDs, and that part's text is stored as an expected result; a model quote that no check covers is dropped when its criterion keeps a covered quote; `plan` prints both under the scenario; and one more journey line says what covers a quote and how to check something absent. Counts, plans without a journey and the other rules are unchanged. Tests use a fake AI only. Unit tests went from 2,326 to 2,345.
+
+**Choices this task made (for P19):**
+- The platform supplies a missing journey quote from the first citing part that holds the text (the chosen path first), against the first of its IDs the scenario lists.
+- A part is added once. When two checks need different halves of one step, the added quote is the step's whole text, so that `generate` finds both in it.
+- An unchecked model quote in a journey scenario is dropped when its criterion keeps a covered quote.
+- `generate`, `validate` and `approve` neither add nor drop quotes. So that they accept what `plan` kept, `plan` applies the role sign-in rule to the added quotes too.
+- The own-sentence rule still needs a model quote for each listed criterion.
+- **For the Amends list:** DEC-041 §1 and DEC-051 item 5: in a journey scenario, an expect value held by a citing journey part is accepted, and the platform records that part as the quote; an unchecked journey quote is dropped when its criterion keeps a covered one.
+
+**Known limitations (P16 fix 2):**
+- An added quote is the whole expected part of the step (or the whole step text, with its "→" and "[SD-…]"), so the candidate file lists more text than the one check needs.
+- The first part that holds a text may not be the step the check belongs to (a hidden "Approve" gets step 6, where Approve is shown).
+- The plan file doesn't mark which quotes the platform added or dropped; only `plan`'s printed lines show it.
+
+**Note for P16:** keep J01-C and J01-E from the existing plan; re-plan J01 with `--paths J01-B` (the main path is always planned), with the same observation IDs.
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.

@@ -251,7 +251,7 @@ A curly quote or dash in an expected text matches every form of the same mark.
 **Journey planning (Phase 9 task P15):** `plan --journey` plans one stored journey, with one scenario for the main path and one for each path in `--paths`.
 
 - **Before the AI request:** `checkJourney` (`src/requirements/journeys.ts`) checks the journey again against the config and the registry, and `src/planning/journey-plan.ts` checks that the records are one complete run of its current version.
-- **Journey text:** the steps, the outcome and the scenario's own path count as requirement text. The planner and the generator take them from the same helper, `src/planning/journey-text.ts`. A quote from a journey part is recorded against an ID that part cites.
+- **Journey text:** the steps, the outcome and the scenario's own path count as requirement text. The planner and the generator take them from the same helper, `src/planning/journey-text.ts`. A quote from a journey part is recorded against an ID that part cites. When the model left a checked text unquoted, `plan` adds the citing part that holds it as the quote, and it drops an unchecked quote whose criterion keeps a checked one (P16 fix 2); the later commands do neither.
 - **Test data:** a number in expected text comes from a saved value, the run marker or a value typed earlier.
 - **The stored `journey`** (key, ID, path, content version) is filled in by the platform. `generate`, `validate` and `approve` refuse the scenario when the journey has another version, is retired or is gone.
 

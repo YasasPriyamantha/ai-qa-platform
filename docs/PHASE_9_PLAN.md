@@ -1,6 +1,6 @@
 # Phase 9 Plan: Client features (multi-actor journeys and the client's document format)
 
-**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents entered the repository with P10), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24), P10 (2026-12-24), P11 (2026-12-24), P12 (by you, 2026-12-24, at `618468c`), P13 (2026-12-24), P14 (2026-12-24), P15 (2026-12-24). In progress: P16 (live rehearsal); its coding-agent fix, P16 fix, done (2026-12-26).
+**Status:** In progress. Done: Demo task 1 (commit `a830a99`, 2026-12-20, for the demo on 2026-12-22), P2 (2026-12-23), P0 (DEC-051, approved 2026-12-23), P1 (2026-12-23), P3 (by my helpers, 2026-12-23; its customer2 account entered the repository with P4, and its documents entered the repository with P10), P4 (2026-12-24), P5 (2026-12-24), P6 (2026-12-24), P7+P8 (one task, 2026-12-24), P9 (2026-12-24), P10 (2026-12-24), P11 (2026-12-24), P12 (by you, 2026-12-24, at `618468c`), P13 (2026-12-24), P14 (2026-12-24), P15 (2026-12-24). In progress: P16 (live rehearsal); its coding-agent fixes, P16 fix (2026-12-26) and P16 fix 2 (2026-12-26), done.
 **Follows:** `docs/PHASE_8_PLAN.md` (Phase 8 done, 2026-12-19) and the Phase 9 proposal agreed with the user on 2026-12-20.
 **Rules:** `AGENTS.md` → *Scope discipline* and `docs/REVIEW_RULES.md` apply to every task: one task at a time, at most one correction round, and every prompt starts by reading the repository.
 **Client data:** the client's documents and project never enter this repository, CI, a coding-agent prompt or test evidence (DEC-044). This plan describes their format only in general terms.
@@ -300,6 +300,7 @@ Each of these gets full criteria and a prompt when we reach it.
   - Before P17, once the AI-planned Service Desk tests are approved, check that they include one access-denied check for each role and that each of the three bug switches makes them fail at the right actor's step.
   - Then move the four hand-written files (the three specs and `service-desk.ts`) from `tests/approved/` to `tests/retired/`, closing the Demo task 1 exception. You do this by hand, or as a short coding-agent step, and it is recorded in IMPLEMENTATION_PLAN.
   - P16 fix (coding agent, 2026-12-26): journey plans ask only for path scenarios; instruction fixes; one repair round.
+  - P16 fix 2 (coding agent, 2026-12-26): in journey scenarios the platform supplies a missing quote from the citing journey part that holds the checked text, and drops an unchecked quote when its criterion keeps another; one journey line.
 - **P17 Score against the secret bug list (you, me, a helper).**
   - In a fresh copy: first record a clean V1 release with the AI-planned approved tests, then a V2 release against V2, then `release report`. Only then is the bug list opened.
   - The V1 release holds only AI-planned approved tests; no hand-written test is in `tests/approved/`.

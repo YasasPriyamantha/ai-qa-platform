@@ -33,9 +33,9 @@ import type { ActorProfile } from '../projects/index.js';
 import type { RequirementWithHistory, SectionRecords } from '../requirements/index.js';
 import { explorationDirectory, OBSERVATION_RECORD_SCHEMA_VERSION, type ObservationRecord } from '../exploration/record.js';
 import { journeyLines, type JourneyPlan } from './journey-plan.js';
-import { journeyParts, partNames, partsWith, pathName } from './journey-text.js';
+import { journeyParts, partNames, partsWith, pathName, type JourneyPart } from './journey-text.js';
 import { listPlans, planPath, savePlan, type PlanFolders } from './plan-store.js';
-import { actorReasons, comparable, normalise, roleReasons, sectionsOf, testDataReasons } from './scenario-rules.js';
+import { actorReasons, comparable, normalise, roleReasons, sectionsOf, testDataReasons, type QuoteSupply } from './scenario-rules.js';
 import {
   SCENARIO_PLAN_SCHEMA,
   SCENARIO_SET_SCHEMA_VERSION,
@@ -208,6 +208,9 @@ const pathOf = (s: PlannedScenario): string | null => (s.journeyPath === 'main' 
 const citedByJourney = (plan: JourneyPlan | undefined, pathId: string | null, e: PlannedScenario['expectedResults'][number]): boolean =>
   plan !== undefined && partsWith(journeyParts(plan.journey, pathId), e.quote).some((p) => p.citedIds.includes(e.requirementId));
 
+/** The journey parts whose text was added to a kept scenario as quotes, and its own quotes that were dropped (P16 fix 2). */
+export interface QuoteChanges { readonly added: readonly JourneyPart[]; readonly dropped: readonly string[] }
+
 /** Deterministic checks of one model scenario: rejection reasons, or the stored scenario without its ID. */
 function checkScenario(
   s: PlannedScenario,
@@ -217,7 +220,7 @@ function checkScenario(
   sections: SectionRecords | undefined,
   journey: JourneyPlan | undefined,
   plannedPaths: ReadonlyArray<string | null>
-): { reasons: string[] } | { scenario: Omit<TestScenario, 'scenarioId'> } {
+): { reasons: string[] } | { scenario: Omit<TestScenario, 'scenarioId'>; quoteChanges: QuoteChanges } {
   const reasons: string[] = journeyReasons(s, journey, plannedPaths);
   const parts = journey && journeyParts(journey.journey, pathOf(s));
   if (s.requirementIds.length === 0) reasons.push('no requirement ID');
@@ -238,7 +241,12 @@ function checkScenario(
     if (r?.sectionId && !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && (comparable(r, r.expectedResult ?? '').includes(comparable(r, e.quote)) || citedByJourney(journey, pathOf(s), e)))) reasons.push(`quote at least one part of ${id}'s criterion`);
   }
   const lookup = (id: string) => planned.get(id);
-  reasons.push(...roleReasons(s, lookup, actors), ...actorReasons(s, lookup, actors ?? [], sections, parts?.map((p) => p.text)), ...(journey ? testDataReasons(s.steps) : []));
+  const chosen = pathName(pathOf(s));
+  const supply: QuoteSupply | undefined = parts && { parts: [...parts.filter((p) => p.name === chosen), ...parts.filter((p) => p.name !== chosen)], added: [], dropped: [] };
+  const ruleReasons = actorReasons(s, lookup, actors ?? [], sections, parts?.map((p) => p.text), supply);
+  const added = (supply?.added ?? []).map(({ requirementId, quote }) => ({ requirementId, quote }));
+  // The role rule reads the added quotes too, as it will in `generate`.
+  reasons.push(...roleReasons({ ...s, expectedResults: [...s.expectedResults, ...added] }, lookup, actors), ...ruleReasons, ...(journey ? testDataReasons(s.steps) : []));
   for (const role of new Set(s.steps.flatMap((st) => (st.target ? [st.target.role] : [])))) {
     if (!RELIABLE_ROLES.has(role)) reasons.push(`role ${role} has no reliable accessible name; use a text assertion`);
   }
@@ -261,7 +269,9 @@ function checkScenario(
   // Only the criteria's own sections: the document-level text changes with every edit of the document, so it would flag every test.
   const ownSections = s.requirementIds.flatMap((id) => sections?.[planned.get(id)!.sectionId ?? ''] ?? []);
   const sectionVersions = Object.fromEntries(ownSections.map((x) => [x.sectionId, x.contentVersion]));
-  return { scenario: { ...scenario, ...(scenarioActors ? { actors: scenarioActors } : {}), ...(stored && { journey: stored }), steps, requirementVersions, ...(ownSections.length > 0 && { sectionVersions }), status: 'draft' } };
+  const expectedResults = [...s.expectedResults.filter((e) => !supply?.dropped.includes(e.quote)), ...added];
+  const quoteChanges = { added: (parts ?? []).filter((p) => supply?.added.some((a) => a.part === p.name)), dropped: supply?.dropped ?? [] };
+  return { quoteChanges, scenario: { ...scenario, expectedResults, ...(scenarioActors ? { actors: scenarioActors } : {}), ...(stored && { journey: stored }), steps, requirementVersions, ...(ownSections.length > 0 && { sectionVersions }), status: 'draft' } };
 }
 
 /** An answer with each missing `actors`, `journeyPath` and step field of P5 and P6 added as null, so an older answer still parses. */
@@ -315,8 +325,8 @@ export interface PlanOptions {
   readonly budgetConfig: BudgetConfig;
 }
 
-/** Plan, check and save one scenario set; returns it with its path. */
-export async function planScenarios(options: PlanOptions, now: Date = new Date()): Promise<{ set: ScenarioSet; path: string }> {
+/** Plan, check and save one scenario set; returns it with its path and, by scenario ID, the quote changes that the plan file does not mark. */
+export async function planScenarios(options: PlanOptions, now: Date = new Date()): Promise<{ set: ScenarioSet; path: string; quoteChanges: ReadonlyMap<string, QuoteChanges> }> {
   const { budgetConfig, requirements, journey } = options;
   const planned = new Map(requirements.map((r) => [r.requirementId, r]));
   const firstNumber = lastScenarioNumber(options) + 1;
@@ -353,6 +363,7 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
   let stopReason: ScenarioSet['stopReason'] = 'completed';
   let error: string | null = null;
   const scenarios: TestScenario[] = [];
+  const quoteChanges = new Map<string, QuoteChanges>();
   let rejected: ScenarioSet['rejected'] = [];
   let conflicts: string[] = [];
   let questions: string[] = [];
@@ -366,7 +377,9 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
       stopReason = 'scenario_limit';
       return { kept: false };
     }
-    scenarios.push({ scenarioId: `SCN-${String(firstNumber + scenarios.length).padStart(4, '0')}`, ...checked.scenario });
+    const scenarioId = `SCN-${String(firstNumber + scenarios.length).padStart(4, '0')}`;
+    scenarios.push({ scenarioId, ...checked.scenario });
+    quoteChanges.set(scenarioId, checked.quoteChanges);
     return { kept: true };
   };
 
@@ -445,5 +458,5 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
   };
   const path = planPath(options.projectWorkspace, set.planId);
   savePlan(path, set);
-  return { set, path };
+  return { set, path, quoteChanges };
 }
