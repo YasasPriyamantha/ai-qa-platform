@@ -145,6 +145,10 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
     const unobserved = s.steps.filter((step) => step.locatorSource === 'needs-observation').length;
     console.log(`    - ${s.scenarioId}${s.journey ? ` (${pathName(s.journey.pathId)})` : ''} [${s.requirementIds.join(', ')}] ${s.title}${unobserved ? ` (needs-observation: ${unobserved} step(s))` : ''}`);
   }
+  if (set.repair) {
+    const { status, detail, sent, kept } = set.repair;
+    console.log(`  Repair:       ${status === 'done' ? `sent ${sent} rejected scenario(s) back; kept ${kept}` : `${status} (${detail})`}`);
+  }
   for (const r of set.rejected) console.log(`  Rejected:     ${r.title}: ${r.reasons.join('; ')}`);
   for (const n of set.notCovered) console.log(`  Not covered:  ${n.requirementId} ${n.case}`);
   for (const c of set.conflicts) console.log(`  Conflict:     ${c}`);

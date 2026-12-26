@@ -141,12 +141,16 @@ export const SCENARIO_SET = z.object({
   stopReason: z.enum(PLAN_STOP_REASONS),
   error: z.string().nullable(),
   scenarios: z.array(TEST_SCENARIO),
-  /** Model scenarios that failed a deterministic check; not given an ID. */
+  /** Model scenarios that failed a deterministic check and were not repaired, with the reasons of their last check; not given an ID. */
   rejected: z.array(z.object({ title: z.string(), reasons: z.array(z.string()) }).strict()),
   /** Expected results and negative cases of planned requirements that no kept scenario quotes, and planned journey paths without a scenario (by journey ID). */
   notCovered: z.array(z.object({ requirementId: z.string(), case: z.string() }).strict()),
   conflicts: z.array(z.string()),
   questions: z.array(z.string()),
+  /** The one repair round (P16 fix); absent when the first answer had no rejected scenario. `detail` says why it was skipped or failed. */
+  repair: z.object({ status: z.enum(['done', 'skipped', 'failed']), detail: z.string().nullable(), sent: z.number(), kept: z.number() }).strict().optional(),
+  /** Every scenario rejected in either round, as the model returned it, its `journeyPath` included; absent like `repair`. */
+  tries: z.array(z.object({ round: z.union([z.literal(1), z.literal(2)]), title: z.string(), reasons: z.array(z.string()), scenario: z.unknown() }).strict()).optional(),
 }).strict();
 
 export type ScenarioSet = z.infer<typeof SCENARIO_SET>;

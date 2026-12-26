@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "planId": "plan-20261226T065756Z-9e0b05",
+  "projectId": "service-desk",
+  "status": "draft",
+  "createdAt": "2026-12-26T06:57:56.513Z",
+  "requirementIds": [
+    "SD-001",
+    "SD-002",
+    "SD-003",
+    "SD-004",
+    "SD-005",
+    "SD-007",
+    "SD-008",
+    "SD-009",
+    "SD-010",
+    "SD-011",
+    "SD-012",
+    "SD-013",
+    "SD-014",
+    "SD-015",
+    "SD-016",
+    "SD-017",
+    "SD-018",
+    "SD-019",
+    "SD-020",
+    "SD-021",
+    "SD-022",
+    "SD-024",
+    "SD-025"
+  ],
+  "excluded": [],
+  "explorationIds": [
+    "exp-20261226T064639Z-588b34",
+    "exp-20261226T064639Z-9d97d6",
+    "exp-20261226T064639Z-332c79",
+    "exp-20261226T064639Z-ed0359",
+    "exp-20261226T064639Z-50e05c",
+    "exp-20261226T065219Z-62bcf9"
+  ],
+  "provider": {
+    "providerId": "openai",
+    "modelId": "gpt-6-luna"
+  },
+  "limits": {
+    "maxScenarios": 20,
+    "maxAiRequests": 1
+  },
+  "usage": {
+    "aiRequests": 1,
+    "inputTokens": 20981,
+    "outputTokens": 11010
+  },
+  "stopReason": "completed",
+  "error": null,
+  "scenarios": [],
+  "rejected": [
+    {
+      "title": "J01 main path: request approved, accepted and booked",
+      "reasons": [
+        "quote at least one part of SD-004's criterion",
+        "quote at least one part of SD-012's criterion",
+        "quote at least one part of SD-019's criterion",
+        "quote at least one part of SD-020's criterion",
+        "quote at least one part of SD-021's criterion",
+        "step 12: expected \"Request {{saved:number}} has been submitted.\" is not in an expected-result quote",
+        "step 19: {{saved:number}} is used in an address before actor admin1 has seen it",
+        "step 27: {{saved:number}} is used in an address before actor worker1 has seen it",
+        "step 34: expected \"Request {{saved:number}} has been booked for 2027-01-15 at 10:00.\" is not in an expected-result quote",
+        "expected result \"The page /login shows the heading \"Sign in to Service Desk\"\" has no expect step",
+        "expected result \"admin1 to /admin/requests with the heading \"All requests\"\" has no expect step",
+        "expected result \"a link \"Home\" that opens the home page of the user's role\" has no expect step",
+        "expected result \"a new request has status \"Submitted\"\" has no expect step",
+        "expected result \"creates a request with status \"Submitted\" owned by the signed-in customer\" has no expect step",
+        "expected result \"lists every request of every customer\" has no expect step",
+        "expected result \"lists every request assigned to the signed-in worker\" has no expect step",
+        "expected result \"Exactly one event is recorded for each successful action\" has no expect step",
+        "expected result \"Opening the page marks all of the signed-in user's notifications as read before the page is shown\" has no expect step",
+        "expected result \"exactly two notifications are created\" has no expect step",
+        "expected result \"exactly one notification is created\" has no expect step",
+        "expected result \"exactly one notification is created\" has no expect step"
+      ]
+    },
+    {
+      "title": "J01-B: Approve without choosing a worker",
+      "reasons": [
+        "expected result \"An approval attempt with \"Choose a worker\" selected creates no notification for anyone.\" is not quoted from SD-022",
+        "quote at least one part of SD-022's criterion",
+        "expected result \"shows \"Choose a worker to assign.\" and still shows \"Status: Submitted\"\" has no expect step",
+        "expected result \"An approval attempt with \"Choose a worker\" selected creates no notification for anyone.\" has no expect step"
+      ]
+    },
+    {
+      "title": "J01-C: Invalid booking values",
+      "reasons": [
+        "expected result \"a booking date that is empty, \"15/01/2027\" or \"2027-02-30\" shows \"Enter the booking date as YYYY-MM-DD.\"\" has no expect step"
+      ]
+    },
+    {
+      "title": "J01-E: Auditor opens an admin address",
+      "reasons": [
+        "quote at least one part of SD-005's criterion",
+        "step 7: expected \"You do not have permission to open this page.\" is not in an expected-result quote"
+      ]
+    },
+    {
+      "title": "Sign-in page, role homes, invalid credentials and sign-out",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "a journey scenario must set actors",
+        "expected result \"signing in with a wrong password (\"wrong-password\" for customer1) signs nobody in, keeps the page at `/login` and shows \"Invalid username or password.\"\" is not quoted from SD-002",
+        "quote at least one part of SD-002's criterion"
+      ]
+    },
+    {
+      "title": "Role access denials and signed-out redirects",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "a journey scenario must set actors"
+      ]
+    },
+    {
+      "title": "Customer request list and request details",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "a journey scenario must set actors",
+        "expected result \"A customer who opens the page of a request number that belongs to another customer or that does not exist gets HTTP status 403\" is not quoted from SD-010",
+        "quote at least one part of SD-010's criterion"
+      ]
+    },
+    {
+      "title": "Create request and validate required fields",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "a journey scenario must set actors",
+        "expected result \"one with an empty title or a title made only of spaces shows \"Enter a title.\"\" is not quoted from SD-009"
+      ]
+    },
+    {
+      "title": "Admin request list, details, approve and reject validation",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "a journey scenario must set actors"
+      ]
+    },
+    {
+      "title": "Worker jobs, job acceptance, and inaccessible jobs",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "a journey scenario must set actors",
+        "expected result \"a worker who opens the job page of a request with status \"Submitted\", of a request with status \"Rejected\", of a request assigned to the other worker, or of a request number that does not exist gets the same HTTP status 403 \"Access denied\" page\" is not quoted from SD-018",
+        "quote at least one part of SD-018's criterion"
+      ]
+    },
+    {
+      "title": "Auditor list and read-only audit details",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "a journey scenario must set actors"
+      ]
+    },
+    {
+      "title": "Header identity, home, notification link, and sign-out",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "a journey scenario must set actors"
+      ]
+    },
+    {
+      "title": "Notification ownership, read marking, ordering, and delivery",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "expected result \"Opening the page marks all of the user's notifications as read before it is shown\" is not quoted from SD-021",
+        "quote at least one part of SD-021's criterion",
+        "step 6: expected \"Notifications\" is not in an expected-result quote",
+        "expected result \"Opening the page marks all of the user's notifications as read before it is shown\" has no expect step",
+        "expected result \"customer1 receives \"Your request <number> has been approved.\"\" has no expect step",
+        "expected result \"admin1 receives \"Job <number> has been accepted by worker1.\"\" has no expect step",
+        "expected result \"customer1 receives \"Your request <number> has been booked for 2027-01-15 at 10:00.\"\" has no expect step"
+      ]
+    },
+    {
+      "title": "Cross-screen status rules and stale action submissions",
+      "reasons": [
+        "journeyPath null is not one of the planned paths: main, J01-B, J01-C, J01-E",
+        "a journey scenario must set actors",
+        "expected result \"an action form posted after the status no longer allows the action changes nothing, creates no notification or history event, and shows the same page again with the message \"This action is not available for this request.\"\" is not quoted from SD-007",
+        "quote at least one part of SD-007's criterion"
+      ]
+    }
+  ],
+  "notCovered": [
+    {
+      "requirementId": "SD-001",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-002",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-003",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-004",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-005",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-007",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-008",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-009",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-010",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-011",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-012",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-013",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-014",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-015",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-016",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-017",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-018",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-019",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-020",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-021",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-022",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-024",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "SD-025",
+      "case": "expected result"
+    },
+    {
+      "requirementId": "J01",
+      "case": "main path"
+    },
+    {
+      "requirementId": "J01",
+      "case": "path J01-B"
+    },
+    {
+      "requirementId": "J01",
+      "case": "path J01-C"
+    },
+    {
+      "requirementId": "J01",
+      "case": "path J01-E"
+    }
+  ],
+  "conflicts": [
+    "J01 main path requires customer1 and admin1 to sign out and later sign in again, while the test rules say each actor signs in once through its own browser. These directions cannot both be followed for those actors without clarifying whether a separate actor/browser instance for the same account is permitted."
+  ],
+  "questions": [
+    "SD-006 and SD-023 are absent from the supplied requirements; confirm whether these IDs are intentionally omitted.",
+    "Several requirements require checking HTTP status codes, POST behavior, and absence of data changes. The supplied browser observations show page content and navigation but do not expose status codes or POST payload behavior. What browser-test mechanism is available for those checks?"
+  ]
+}

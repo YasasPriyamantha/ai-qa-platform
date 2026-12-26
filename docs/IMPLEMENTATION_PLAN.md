@@ -1380,6 +1380,25 @@ The problem kinds:
 - J01-D needs a second tab, which the action set can't do; expect a question.
 - Exit criterion 4 needs one access-denied check per role. The journeys give customer (J03-A) and auditor (J01-E); admin and worker come from a plain plan of the screen criteria, for example `plan --requirements SD-005,SD-006,… --observations …`.
 
+**Phase 9 task P16 fix (2026-12-26):** journey planning fixes found in the live rehearsal. P16 explored J01 with the real AI without problems, but `plan --journey J01 --paths J01-B,J01-C,J01-E` kept 0 of 14 scenarios. Ten were extra scenarios outside the journey, refused for their null `journeyPath`: the journey block's closing line and the instruction to plan every requirement's cases invited them. The model also quoted criterion sentences that no browser step can check (such as "exactly one notification is created"), and wasn't told that every quote needs an expect step. The screen-text header contradicted the rule that a journey quote counts for the criterion its part cites. The model reported a third contradiction itself: "each actor signs in once", while J01 and J03 have actors who sign out and come back. Small mistakes rejected whole path scenarios (J01-C for one reason, J01-E for two), with no second chance and no record of what the model wrote. What changed: journey plans ask only for the main path and the chosen paths, and say how journey quotes count and how to open another actor's record or a link with a changing number; for all plans, an actor that signs out signs in again in its own browser, and every quote needs an expect step; rejected scenarios are sent back once with their reasons, and the corrected ones that pass the same checks are kept; the plan file stores the repair round (`repair`) and the model's own version of every rejected scenario (`tries`). No check accepts or refuses anything different, and exploration and observation records are unchanged. Tests use a fake AI only. Unit tests went from 2,309 to 2,326.
+
+**Choices this task made that DEC-051 doesn't settle (for P19):**
+- The repair round: one extra AI request, the same checks, matched by title. Both requests share the command's budget.
+- The plan file gains the optional fields `tries` and `repair`.
+- When the budget refuses the repair request, `repair.sent` is 0, because nothing was sent.
+- The instructions now allow an actor to sign in again after signing out.
+- Journey plans ask only for path scenarios, and are told how to open another actor's record and a link with a changing number.
+- `tries` keeps the model's `journeyPath`; P15's "never stored" applies to kept scenarios.
+- **For the Amends list:** DEC-051 Consequences, "Signing in once": each actor keeps one browser for the whole test; an actor that the journey signs out signs in again in that browser.
+
+**Known limitations (P16 fix):**
+- There is one repair round only, matched by title.
+- The repair request resends the whole first message and answer, so a plan with rejections uses about twice the input tokens.
+- "Never a null `journeyPath`" and signing in again are instructions only (a null path is still refused in code).
+- `tries` makes plan files larger.
+
+**Note for P16:** re-run the same `plan --journey J01 …` command with the same observation IDs. No new exploration is needed.
+
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
 - **Phase 10 — Handover:** a plain-language QA report; packaging for a company's own pipeline; the client features Service Desk can't prove (file upload and download, printing, another language, tablet sizes, hover, map pins, sums of several numbers, a person invited during a journey, two sessions of one account, and a result that says the prepared data a journey needs is missing); a reset command; and the Anthropic adapter (DEC-045 item 4).

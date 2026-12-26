@@ -59,9 +59,10 @@ export function journeyLines({ journey, pathIds }: JourneyPlan): string[] {
     'Plan exactly one scenario for the main path and one for each listed path. Set journeyPath to "main" or to the path ID.',
     "In a journey scenario, set actors and each step's actor, even when only one actor takes part.",
     "A path's scenario follows the main path up to the step the path names, then the path.",
-    'Journey step text counts as requirement text for typed values and checks. Record a quote taken from a step against one of the IDs that step cites; it then also counts as a quote from that criterion.',
+    "A target can't hold a saved value. To open a record that another actor created (for example 'click the request number from step 3'), the actor first checks, on its own screen, a text or a row that holds {{saved:<name>}}, then uses goto with that address. Open a link whose name holds a changing number, such as 'Notifications (<count>)', with goto to its address; never check a fixed count such as 'Notifications (0)'.",
+    "Journey step, outcome and path text counts as requirement text for typed values and checks. Record a quote taken from a step, the outcome or a path against one of the IDs that part cites; it then also counts as the quote from that criterion's own sentence that each cited criterion of a scenario needs.",
     'The agents performed only the main path; plan a path only with elements the observations show, otherwise add a question.',
-    'Plan only these path scenarios; cases outside the journey are planned without a journey.',
+    "Plan only the scenarios of the main path and the listed paths, and no other scenario: never set journeyPath to null in this plan. This replaces the instruction to plan every requirement's expected result and negative case; cases outside the journey are planned later, in a separate plan.",
     "Never plan a step that acts on an email or SMS; add a question that starts with 'Manual step:' instead.",
   ];
 }

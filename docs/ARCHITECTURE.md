@@ -255,6 +255,8 @@ A curly quote or dash in an expected text matches every form of the same mark.
 - **Test data:** a number in expected text comes from a saved value, the run marker or a value typed earlier.
 - **The stored `journey`** (key, ID, path, content version) is filled in by the platform. `generate`, `validate` and `approve` refuse the scenario when the journey has another version, is retired or is gone.
 
+**Repair round (Phase 9 task P16 fix):** in every plan, scenarios that fail a check are sent back to the AI once with their reasons, within the same budget; corrected versions with the same titles go through the same checks, and the plan file keeps the round's result in `repair` and the model's rejected versions in `tries`.
+
 Testing categories are labels, not separate execution engines. MVP categories are functional, end-to-end, black-box, and regression. A scenario can have multiple labels. Categories belong to test scenarios, not to the underlying business requirement record.
 
 ### 3.8 Test validation and execution service
