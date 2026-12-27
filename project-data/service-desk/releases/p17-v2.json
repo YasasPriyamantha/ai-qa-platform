@@ -1,0 +1,635 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "p17-v2",
+  "projectId": "service-desk",
+  "createdAt": "2026-12-27T15:59:41.680Z",
+  "previousReleaseId": "p17-v1",
+  "target": {
+    "baseUrl": "http://localhost:4320",
+    "environment": "local"
+  },
+  "documents": [
+    {
+      "documentId": "service-desk-requirements",
+      "contentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "documentId": "service-desk-journeys",
+      "contentHash": "7813bf9486eb38c9340b59827af045d76ecf2d23d34b77c09cb99c02d0d21832"
+    }
+  ],
+  "requirements": [
+    {
+      "requirementId": "SD-001",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-002",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-003",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-004",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-005",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-006",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-007",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-008",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-009",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-010",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-011",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-012",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-013",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-014",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-015",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-016",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-017",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-018",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-019",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-020",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-021",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-022",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-023",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-024",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    },
+    {
+      "requirementId": "SD-025",
+      "status": "active",
+      "unresolved": false,
+      "contentVersion": 2,
+      "sourceContentHash": "1cb447b80fd62fc38b37511d6b404fed9d8c169904a212a2e329854366527b27"
+    }
+  ],
+  "sections": [
+    {
+      "sectionId": "service-desk-requirements#document",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S1",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S2",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S3",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S4",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S5",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S6",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S7",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S8",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S9",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S10",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S11",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S12",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#S13",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "sectionId": "service-desk-requirements#appendix-A",
+      "contentVersion": 1,
+      "status": "active"
+    }
+  ],
+  "journeys": [
+    {
+      "journeyKey": "service-desk-journeys#J01",
+      "journeyId": "J01",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "journeyKey": "service-desk-journeys#J02",
+      "journeyId": "J02",
+      "contentVersion": 1,
+      "status": "active"
+    },
+    {
+      "journeyKey": "service-desk-journeys#J03",
+      "journeyId": "J03",
+      "contentVersion": 1,
+      "status": "active"
+    }
+  ],
+  "comparison": [
+    {
+      "requirementId": "SD-001",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-002",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-003",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-004",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-005",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-006",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-007",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-008",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-009",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-010",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-011",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-012",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-013",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-014",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-015",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-016",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-017",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-018",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-019",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-020",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-021",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-022",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-023",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-024",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    },
+    {
+      "requirementId": "SD-025",
+      "classification": "unchanged",
+      "previousContentVersion": 2,
+      "currentContentVersion": 2,
+      "review": null
+    }
+  ],
+  "affectedTests": [],
+  "needsTests": [
+    "SD-006",
+    "SD-023",
+    "SD-024"
+  ],
+  "reviews": [],
+  "runs": [
+    {
+      "runId": "2026-12-27T15-59-44-523Z",
+      "finishedAt": "2026-12-27T16:00:01.940Z",
+      "runStatus": "failed",
+      "reportStatus": "complete",
+      "tests": [
+        {
+          "file": "SCN-0001.spec.ts",
+          "title": "SCN-0001.spec.ts > SCN-0001: J01-C — Invalid booking values",
+          "scenarioId": "SCN-0001",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0002.spec.ts",
+          "title": "SCN-0002.spec.ts > SCN-0002: J01-E — Auditor opens an admin request address",
+          "scenarioId": "SCN-0002",
+          "status": "failed",
+          "failedStep": "auditor1: expect text \"Access denied\""
+        },
+        {
+          "file": "SCN-0005.spec.ts",
+          "title": "SCN-0005.spec.ts > SCN-0005: J01 main: Submit, approve, accept, book, and verify the request",
+          "scenarioId": "SCN-0005",
+          "status": "failed",
+          "failedStep": "admin1: expect text \"Job {{saved:number}} has been accepted by worker1.\" in listitem containing \"{{saved:number}}\""
+        },
+        {
+          "file": "SCN-0007.spec.ts",
+          "title": "SCN-0007.spec.ts > SCN-0007: J02-A — Reject with a reason made only of spaces",
+          "scenarioId": "SCN-0007",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0008.spec.ts",
+          "title": "SCN-0008.spec.ts > SCN-0008: J02-B — Submit an incomplete request and an invalid preferred date",
+          "scenarioId": "SCN-0008",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0010.spec.ts",
+          "title": "SCN-0010.spec.ts > SCN-0010: J02 main — Reject a request and verify its visibility, notification, and history",
+          "scenarioId": "SCN-0010",
+          "status": "failed",
+          "failedStep": "customer1: expect text \"Your request {{saved:number}} has been rejected. Reason: We do not cover your area.\" in listitem containing \"{{saved:number}}\", opening the page again while waiting"
+        },
+        {
+          "file": "SCN-0011.spec.ts",
+          "title": "SCN-0011.spec.ts > SCN-0011: Customer is denied access to the admin area",
+          "scenarioId": "SCN-0011",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0012.spec.ts",
+          "title": "SCN-0012.spec.ts > SCN-0012: Admin is denied access to the worker area",
+          "scenarioId": "SCN-0012",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0013.spec.ts",
+          "title": "SCN-0013.spec.ts > SCN-0013: Worker is denied access to the customer area",
+          "scenarioId": "SCN-0013",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0015.spec.ts",
+          "title": "SCN-0015.spec.ts > SCN-0015: Signed-out visitor opening a non-login address is redirected to sign-in",
+          "scenarioId": "SCN-0015",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0017.spec.ts",
+          "title": "SCN-0017.spec.ts > SCN-0017: Customer is denied access to a request number that does not exist",
+          "scenarioId": "SCN-0017",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "runId": "2026-12-27T16-00-53-267Z",
+      "finishedAt": "2026-12-27T16:01:11.055Z",
+      "runStatus": "failed",
+      "reportStatus": "complete",
+      "tests": [
+        {
+          "file": "SCN-0001.spec.ts",
+          "title": "SCN-0001.spec.ts > SCN-0001: J01-C — Invalid booking values",
+          "scenarioId": "SCN-0001",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0002.spec.ts",
+          "title": "SCN-0002.spec.ts > SCN-0002: J01-E — Auditor opens an admin request address",
+          "scenarioId": "SCN-0002",
+          "status": "failed",
+          "failedStep": "auditor1: expect text \"Access denied\""
+        },
+        {
+          "file": "SCN-0005.spec.ts",
+          "title": "SCN-0005.spec.ts > SCN-0005: J01 main: Submit, approve, accept, book, and verify the request",
+          "scenarioId": "SCN-0005",
+          "status": "failed",
+          "failedStep": "admin1: expect text \"Job {{saved:number}} has been accepted by worker1.\" in listitem containing \"{{saved:number}}\""
+        },
+        {
+          "file": "SCN-0007.spec.ts",
+          "title": "SCN-0007.spec.ts > SCN-0007: J02-A — Reject with a reason made only of spaces",
+          "scenarioId": "SCN-0007",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0008.spec.ts",
+          "title": "SCN-0008.spec.ts > SCN-0008: J02-B — Submit an incomplete request and an invalid preferred date",
+          "scenarioId": "SCN-0008",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0010.spec.ts",
+          "title": "SCN-0010.spec.ts > SCN-0010: J02 main — Reject a request and verify its visibility, notification, and history",
+          "scenarioId": "SCN-0010",
+          "status": "failed",
+          "failedStep": "customer1: expect text \"Your request {{saved:number}} has been rejected. Reason: We do not cover your area.\" in listitem containing \"{{saved:number}}\", opening the page again while waiting"
+        },
+        {
+          "file": "SCN-0011.spec.ts",
+          "title": "SCN-0011.spec.ts > SCN-0011: Customer is denied access to the admin area",
+          "scenarioId": "SCN-0011",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0012.spec.ts",
+          "title": "SCN-0012.spec.ts > SCN-0012: Admin is denied access to the worker area",
+          "scenarioId": "SCN-0012",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0013.spec.ts",
+          "title": "SCN-0013.spec.ts > SCN-0013: Worker is denied access to the customer area",
+          "scenarioId": "SCN-0013",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0015.spec.ts",
+          "title": "SCN-0015.spec.ts > SCN-0015: Signed-out visitor opening a non-login address is redirected to sign-in",
+          "scenarioId": "SCN-0015",
+          "status": "passed"
+        },
+        {
+          "file": "SCN-0017.spec.ts",
+          "title": "SCN-0017.spec.ts > SCN-0017: Customer is denied access to a request number that does not exist",
+          "scenarioId": "SCN-0017",
+          "status": "passed"
+        }
+      ]
+    }
+  ]
+}

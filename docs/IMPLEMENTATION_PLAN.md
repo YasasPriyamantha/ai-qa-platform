@@ -1551,9 +1551,19 @@ J01's recorded answers of plans 27d5ed, 85cfd0, 7e4e21 and 9c1a01 type no `{{run
 - J03 needs a second saved value of one kind and customer2's record; its journey exploration stopped at turn 1 (15/15 AI requests).
 - Two items left for "P15 or P16" move to P19: the typography decision (the P6 limitations) and narrowing P10's denied-outcome rule (the P10 limitations).
 
-For P17: the release IDs `v1` and `v2` already exist and are never overwritten, so P17 records its V1 and V2 releases under new IDs (for example `p17-v1` and `p17-v2`). `tests/approved/` now holds only the 11 AI-planned tests.
+P17 recorded its releases as `p17-v1` and `p17-v2`, with only the 11 AI-planned tests in `tests/approved/`.
 
 P16 done: see the paragraph above and `docs/demo/P16_REHEARSAL_NOTES.md`.
+
+**Phase 9 task P17 done (2026-12-27).** The 11 AI-planned Service Desk tests were scored against V2, a version with ten secretly planted bugs, at commit `6d3841b` in a fresh clone. Release `p17-v1` against V1: 11 passed. Release `p17-v2` against V2: two runs on a freshly started V2, each with 8 passed and 3 failed. The tests found 1 of 10 bugs (BUG-01) against a pass mark of 7, so exit criterion 6 is not met. No failure counts against the platform, and 2 bugs were caught but not traced (BUG-04, BUG-05). The score is low for three reasons. The platform's journey adjustments removed two right requirements (SD-024 from SCN-0005 and SD-023 from SCN-0010), so the two bugs those tests caught were not traced. SCN-0005 is one long test that stops at its first failure, which hides its later checks for BUG-03 and BUG-09. Five bugs sit in behaviour that no approved test checks, even where the requirement is listed. Cost: USD 0. V2 is in `demo-apps/service-desk-v2/`, and the bug list and the score are in `docs/demo/p17/`: see [`docs/demo/p17/SCORE.md`](demo/p17/SCORE.md). P19 decides what follows.
+
+**Known limitations (P17):**
+- Exit criterion 6 is not met. Rule 6 of the P17 scoring rules applies: no test was changed after the list was opened, and P19 decides.
+- The journey adjustments removed two right requirements. In plan 11e24e, SD-024's quote "Job `<number>` has been accepted by `<worker>`." was dropped as "no step checks it", although SCN-0005 checks it with `worker1` in place of `<worker>`. In plan b1d581, SD-023's quote with `{{saved:number}}` was dropped, as P16 already recorded. So these two checks credit SD-021, and the two bugs they caught were not traced. P19 also weighs this when it confirms that adjusted scenarios count as AI-planned.
+- SCN-0005 is one long test: a failure early in it hides its later checks (BUG-03, BUG-09). One failing test credits at most one bug, so they could count only if the journey were split.
+- Five bugs sit in behaviour no approved test checks, although the requirement is listed: another customer's request (SD-010), a stale "Approve" (SD-007, J01-D), J01's "worker1 accepted the job." history event (SD-020; SCN-0005 checks only the "History" heading), the worker's page of a Booked job (SD-017), and "Assigned worker" once booked (SD-012).
+- `p17-v2` is now the newest Service Desk release. `release create` always takes the newest release by creation time as the previous one; there is no option to choose another (`src/cli/release-command.ts`). So the next Service Desk release is compared with a run made against V2. Also, `run --release` refuses every release that has a newer one (`src/cli/run-command.ts`), so only `p17-v2` still takes runs, and a run there would change the committed P17 evidence: record no further runs in `p17-v2`. P19 decides how to handle this.
+- One unit test depends on the clone's folder name: `tests/unit/projects/service.test.ts` ("should point to platform-root/project-data") expects the path to contain `ai-qa-platform`, so it fails in a clone with another name, such as `D:\p17-fresh`.
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
@@ -1576,7 +1586,7 @@ P16 done: see the paragraph above and `docs/demo/P16_REHEARSAL_NOTES.md`.
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P17, score against the secret bug list (the user, with me and a helper).
+1. Phase 9 (`docs/PHASE_9_PLAN.md`): P19, the Phase 9 close review, which decides what follows exit criterion 6 and Phase 10's scope. P18 (client rehearsal) is optional.
 
 ## References
 
