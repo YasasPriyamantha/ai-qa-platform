@@ -1,6 +1,6 @@
 # Implementation Plan — AI-Powered QA Automation Platform
 
-**Document status:** Phase 9 (client features) in progress, plan `docs/PHASE_9_PLAN.md`; Phase 8 complete (2026-12-19); then Phase 10 (handover) and Phase 11 (local UI) (DEC-051)
+**Document status:** Phase 9 (client features) closed (2026-12-27, exit criterion 6 not met), close review `docs/PHASE_9_CLOSE_REVIEW.md`; Phase 8 complete (2026-12-19); Phase 10 (handover) is not yet planned, then Phase 11 (local UI) (DEC-051)
 **Planning style:** Small, verifiable increments
 **Estimated focused effort:** Approximately 113–196 hours, including the separate hosted-provider/MCP feasibility spike; re-estimate after each phase
 **Actual Phase 1 effort:** To be filled in by the user
@@ -1141,7 +1141,7 @@ Tasks:
 
 **Known limitations (Demo task 1):**
 - worker1 and worker2 are separate roles (`worker1`, `worker2`) only because a config role holds one account today; DEC-051 (Phase 9) separates actors from roles. (fixed in P4)
-- The hand-written tests have no DEC-049 browser guard (the app is on localhost only).
+- The hand-written tests have no DEC-049 browser guard (the app is on localhost only). (moot after P16: the files are in `tests/retired/`)
 - The Service Desk project is not in CI yet; it joins in Phase 9 task P8. (fixed in P7+P8)
 - The hand-written tests have no plan or scenario, so `release create` and `release report` list SD-001 to SD-025 under "Needs tests", and a missing test file is found only against the baseline run (T18). (fixed in P16: the files are in `tests/retired/`)
 - README "Project Structure" still describes `demo-apps/` as the Release Demo app only. (fixed in P1)
@@ -1156,7 +1156,7 @@ Tasks:
 **Phase 9 task P4 (2026-12-24):** actors and roles in the config (DEC-051 items 1 and 2, D2d). A config lists any number of `roles` (labels) and `actors` (accounts, each with one role, optional `aliases`, `credentials`, optional `publicKeys` and `storageStatePath`). After loading, every reader uses one list, `config.actors`; an old-shape config, whose roles hold the credentials, gets one actor per role with the same ID, and all of its credentials stay secret. A config that mixes both shapes is refused. Placeholders are `{{credential:<actorId>.<key>}}`. With `actors`, `username` is public by default: `generate` no longer refuses it, the exploration gateway types it without scrubbing it, and `validate` does not redact it; `publicKeys: []` keeps it secret, and a password, secret or token can never be public. The planner is told each actor's ID, role, aliases and placeholder names, and accepts a sign-in by any actor with the requirement's role. `run` and `run --release` name the actor of a missing variable. `requirements import` warns about a `Role:` that is not a configured role. Service Desk has four roles and six actors, with the new account customer2 in the demo app. The SauceDemo config moved to the new shape too, with the same IDs, variables and `storageStatePath`, approved by the user: its role ID `standard_user` is spelled like the username, so `generate` refused every SauceDemo sign-in scenario while usernames were secret, and DEC-051 item 2 makes them public only in the new shape. The release-demo and the-internet configs are unchanged. Unit tests went from 1,883 to 1,923.
 
 **Known limitations (P4):**
-- The Service Desk registry still holds the requirements of the five-account document; it is refreshed in P10 (DEC-051 item 15).
+- The Service Desk registry still holds the requirements of the five-account document; it is refreshed in P10 (DEC-051 item 15). (done in P10)
 - `createProject` (`src/projects/service.ts`) still writes only old-shape configs.
 - The planner is not told the actors' public values yet. (fixed in P5)
 - The explorer is not told the actors' public values yet. (done in P13)
@@ -1205,7 +1205,7 @@ Existing tests changed in P10 (for exit criterion 7): `multi-actor.test.ts` and 
 
 Unit tests went from 2,086 to 2,131.
 
-**Choices this task made that DEC-051 doesn't settle (for P19):**
+**Choices this task made that DEC-051 doesn't settle (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - A partial import exits 0: criteria with a problem are listed, the others are imported.
 - An ID defined twice: none of its definitions is imported, and the registry keeps an earlier record.
 - An item with an ID but no sentence is a criterion problem. A screen number used twice is a document problem, and the texts are kept as one section.
@@ -1250,7 +1250,7 @@ The problem kinds:
 - `j9`: no actor line;
 - `document`: a level-2 heading, or text after a journey's `---`, that belongs to no journey.
 
-**Choices this task made that DEC-051 doesn't settle (for P19):**
+**Choices this task made that DEC-051 doesn't settle (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - A journey with problems is stored with them, and the import exits 0. P15 refuses to plan it. (done in P15)
 - A journey ID used twice: no occurrence is stored, and an earlier record is kept as it is, not retired.
 - An actor name matches an actor's ID, name or alias, ignoring case.
@@ -1293,7 +1293,7 @@ The problem kinds:
 
 **Phase 9 task P13 (2026-12-24):** explore as one actor (DEC-051 items 1, 2 and 7). `explore` has the option `--actor <actorId>`: a project with one actor uses it by default, and a project with several must name one. `explorationSetup` (`src/cli/exploration-setup.ts`) builds what one actor's exploration may type, what is scrubbed and what the agent is told; P14 calls it once per agent. The gateway types only the exploring actor's values, refuses any other placeholder before a browser call, and scrubs every actor's secret values. A requirement-guided agent is told its actor, role, public values and own placeholders. The observation record is version 3 and names its actor; version 2 is still read, and the planner's per-actor rule from P5 is unchanged. Exit criterion 5's evidence: the exploration half is the test "refuses actor A's placeholder in actor B's exploration, types B's, and scrubs A's password from what the AI reads" (`tests/unit/exploration/explore-actor.test.ts`), run through the real `explore` command with a fake AI and a fake browser connection; the generated-test half is P5's test that actor B can never type actor A's placeholder (`tests/unit/planning/multi-actor.test.ts`, refused case "another actor's placeholder"). Unit tests went from 2,185 to 2,200.
 
-**Choices this task made that DEC-051 doesn't settle (for P19):**
+**Choices this task made that DEC-051 doesn't settle (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - `--actor` is required when a project has several actors, which changes SauceDemo's and Service Desk's `explore`.
 - Such a project can't explore anonymously.
 - A project with no actors writes a version 3 record without `actor`.
@@ -1309,7 +1309,7 @@ The problem kinds:
 
 **Phase 9 task P14 (2026-12-24):** journey exploration, one AI agent per actor (DEC-051 items 1, 2, 7 and 10; D14b). `explore --journey <journeyId>` explores one imported journey. The actors take turns in journey order; each has its own AI conversation, browser (its own MCP connection), gateway and temporary output folder, all kept when its turn comes again. An agent is offered only its own actor's placeholders, and every goal message is scrubbed of all actors' secret values. The runner (`src/exploration/journey.ts`) sets the order and the limits, saves one version 3 record per agent and removes every browser's folder on success, failure or Ctrl+C; it calls no browser tool itself. The request–tool loop moved from `loop.ts` to the resumable `ExplorationAgent` (`src/exploration/agent.ts`), and `runExploration` is a thin wrapper over it, with the same messages and instructions. An integration test with real Playwright MCP servers and the local Service Desk app shows customer1's request in admin1's browser, and customer1 still signed in on return. Unit tests went from 2,200 to 2,250.
 
-**Choices this task made that DEC-051 doesn't settle (for P19):**
+**Choices this task made that DEC-051 doesn't settle (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - A turn is a run of consecutive steps by one actor.
 - Each turn ends with a full summary that stays in the agent's conversation, and the last one is the record's.
 - The journey stops at the first turn that doesn't complete.
@@ -1327,7 +1327,7 @@ The problem kinds:
 - **For the Amends list:** the observation record (DEC-040 §8) gains the optional `journey` field and new stop reasons.
 
 **Known limitations (P14):**
-- The committed `config/ai-budget.json` (20 requests) can't complete J01, which needs roughly 60–80 requests and 400k+ input tokens.
+- The committed `config/ai-budget.json` (20 requests) can't complete J01, which needs roughly 60–80 requests and 400k+ input tokens. (P16 raised it to 160 requests, as `config/ai-budget.json` now says)
 - Exploration creates data without a run marker, so repeated runs leave rows with the same title.
 - Evidence IDs start at `ev-001` in every agent's record.
 - The time limit doesn't cut off an AI request that is already running, as in a single exploration.
@@ -1346,7 +1346,7 @@ The problem kinds:
 
 **Phase 9 task P15 (2026-12-24):** journey planning (DEC-051 items 5, 6, 7, 12 and 17). `plan --journey <journeyId> --observations <IDs>` plans one imported journey from the records of one complete `explore --journey` run, and keeps exactly one scenario per path: the main path, and the alternative paths chosen with `--paths`. The requirements are those the journey's steps, its outcome and the chosen paths cite. Before any AI request, the journey is checked again against today's config and registry (`checkJourney` in `src/requirements/journeys.ts`, the same checks as the import), and the records must be of this journey, of one run and of its current version, with every turn completed (`src/planning/journey-plan.ts`). The journey's text counts as requirement text for typed values, templates, rows and expected text, through one helper that the planner and the generator share (`src/planning/journey-text.ts`), so `generate`, `validate` and `approve` accept exactly what `plan` accepted. A number in expected text must come from a saved value, the run marker or a value typed earlier. Each scenario stores its `journey` (key, ID, path, content version), its test names it in the header, and `generate`, `validate` and `approve` refuse it once the journey changed. The planner message names each observation's actor. Tests use a fake AI only; live runs are P16. Unit tests went from 2,250 to 2,309.
 
-**Choices this task made that DEC-051 doesn't settle (for P19):**
+**Choices this task made that DEC-051 doesn't settle (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - A quote from a journey part counts toward the own-sentence rule, and toward `notCovered`, for the IDs that part cites.
 - Exactly one scenario per path. The main path is always planned; other paths only with `--paths`. A path without an accepted scenario is listed as not covered.
 - The AI returns `journeyPath` ("main" or a path ID). It is never stored; the platform stores `journey`, including the key.
@@ -1363,7 +1363,7 @@ The problem kinds:
   - DEC-041 §1: journey quotes trace to the IDs of the part they come from;
   - DEC-051 item 12: checked in code for journey scenarios.
 
-**Question for P19:** `release create` lists a changed journey as information only (DEC-051 item 14), while a changed screen section flags its tests (P11). Should approved tests planned from a changed journey be flagged too?
+**Question for P19:** `release create` lists a changed journey as information only (DEC-051 item 14), while a changed screen section flags its tests (P11). Should approved tests planned from a changed journey be flagged too? (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 
 **Known limitations (P15):**
 - P10's denied-outcome rule is wider in journey plans, where about 20 criteria are planned together. P16's reviewer checks that every `goto` with a saved value the actor hasn't seen is followed by an access-denied text.
@@ -1382,7 +1382,7 @@ The problem kinds:
 
 **Phase 9 task P16 fix (2026-12-26):** journey planning fixes found in the live rehearsal. P16 explored J01 with the real AI without problems, but `plan --journey J01 --paths J01-B,J01-C,J01-E` kept 0 of 14 scenarios. Ten were extra scenarios outside the journey, refused for their null `journeyPath`: the journey block's closing line and the instruction to plan every requirement's cases invited them. The model also quoted criterion sentences that no browser step can check (such as "exactly one notification is created"), and wasn't told that every quote needs an expect step. The screen-text header contradicted the rule that a journey quote counts for the criterion its part cites. The model reported a third contradiction itself: "each actor signs in once", while J01 and J03 have actors who sign out and come back. Small mistakes rejected whole path scenarios (J01-C for one reason, J01-E for two), with no second chance and no record of what the model wrote. What changed: journey plans ask only for the main path and the chosen paths, and say how journey quotes count and how to open another actor's record or a link with a changing number; for all plans, an actor that signs out signs in again in its own browser, and every quote needs an expect step; rejected scenarios are sent back once with their reasons, and the corrected ones that pass the same checks are kept; the plan file stores the repair round (`repair`) and the model's own version of every rejected scenario (`tries`). No check accepts or refuses anything different, and exploration and observation records are unchanged. Tests use a fake AI only. Unit tests went from 2,309 to 2,326.
 
-**Choices this task made that DEC-051 doesn't settle (for P19):**
+**Choices this task made that DEC-051 doesn't settle (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - The repair round: one extra AI request, the same checks, matched by title. Both requests share the command's budget.
 - The plan file gains the optional fields `tries` and `repair`.
 - When the budget refuses the repair request, `repair.sent` is 0, because nothing was sent.
@@ -1399,7 +1399,7 @@ The problem kinds:
 
 **Phase 9 task P16 fix 2 (2026-12-26):** checks that come straight from journey step text. After the P16 fix, the live `plan --journey J01 --paths J01-B,J01-C,J01-E` kept J01-C and J01-E. The main path was refused 15 times: 14 times for a check of step text that no quote held (such as "Signed in as admin1", which stands in step 5), and once for the quote "Accepted", which no check held whole. J01-B was refused for quoting "worker1 receives no notification for this request.", which only a hidden check can check, and a hidden check on a row covers no quote. What changed, for journey scenarios in `plan` only: an expected text without a quote is accepted when a part of the scenario's path holds it and cites one of the scenario's IDs, and that part's text is stored as an expected result; a model quote that no check covers is dropped when its criterion keeps a covered quote; `plan` prints both under the scenario; and one more journey line says what covers a quote and how to check something absent. Counts, plans without a journey and the other rules are unchanged. Tests use a fake AI only. Unit tests went from 2,326 to 2,345.
 
-**Choices this task made (for P19):**
+**Choices this task made (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - The platform supplies a missing journey quote from the first citing part that holds the text (the chosen path first), against the first of its IDs the scenario lists.
 - A part is added once. When two checks need different halves of one step, the added quote is the step's whole text, so that `generate` finds both in it.
 - An unchecked model quote in a journey scenario is dropped when its criterion keeps a covered quote.
@@ -1433,13 +1433,13 @@ One run of the ten generated tests against the local demo app, outside the test 
 
 The recorded answers and observation records are in `tests/fixtures/live-j01/`. They are demo data and are committed on purpose, although `.gitignore` keeps live `observations/` out of Git (DEC-040 §3.8). The records' tool calls, usage and provider, and the plans' `approval` entries, are left out.
 
-**Choices this task made (for P19):**
+**Choices this task made (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - Quotes. Q1: a quote refused for its ID moves to the first listed ID of the journey parts that hold it, else to the first listed ID whose own text holds it. Q2: a quote in no text is split into its quoted fragments when one ID holds them all; they stay with the ID the model named when it is one of those. Q3: a quote that still traces to nothing is dropped. Q4: so is a quote no check covers, also when its criterion has no other. Q5: a criterion with no quote left is removed from the scenario and listed as not covered.
 - Steps. S1: a visible or hidden check of an option is removed. S2: a visible check whose name holds a marker becomes a text check. S3: a save moves before the first check, fill or select that uses its value, over checks and saves of the same actor only. S4: a denied text moves directly after the `goto` it is about, over the same actor's checks only. S5: a value on `hidden` or `order` is emptied. S6: a visible check of an element its actor never saw becomes a text check; any other step with such a locator is a reason.
 - S3 doesn't move a save before a check that waits, because that check opens the page again.
 - A quote the platform added from a citing journey part now also satisfies the own-sentence rule. This replaces P16 fix 2's choice that the rule needs a model quote. Without it, three of the five first answers stay rejected for SD-007, whose own quote moved away.
 - Up to three repair rounds for journey plans (four AI requests); one round otherwise. The rounds stop when all scenarios are kept, or when a round keeps nothing new and leaves as many reasons. A later round that the budget refuses or that fails leaves `repair.status` at `done`, with the cause in `detail`; `sent`, `kept` and `rounds` count only the rounds that ran.
-- The kept scenario gains the optional `adjustments`; `tries` keeps the model's own version. Reasons and adjustments name steps by the model's numbers.
+- The kept scenario gains the optional `adjustments`; `tries` keeps the model's own version. Reasons and adjustments name steps by the model's numbers. (Corrected in P19: `tries` holds only the rejected answers of earlier rounds (`src/planning/planner.ts`). The kept scenario is the model's answer plus its `adjustments` lines, apart from the quotes the platform supplied, which aren't marked.)
 - `--plan` tries the value as given, then without `.json`, then with `plan-` in front.
 - **For the Amends list:**
   - DEC-041 §1: in journey scenarios, `plan` re-attributes, splits or drops the model's quotes, and removes a criterion left with no quote.
@@ -1476,7 +1476,7 @@ The J02 answers: SCN-0006 is kept with nine S7 lines, and SCN-0009 with seven S7
 
 J02's plans and records are in `tests/fixtures/live-j02/`, and SCN-0005's plan is in `tests/fixtures/live-j01/approved/`. Like `live-j01`, they are demo data and are committed on purpose, although `.gitignore` keeps live `observations/` out of Git (DEC-040 §3.8). The same fields and the `approval` entries are left out.
 
-**Choices this task made (for P19):**
+**Choices this task made (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - The heading fallback is for headings only: they are page text, and validation shows whether this actor sees one. S6 now fires only for a heading that no record shows, and S7 only for one that some record shows, so neither can undo the other.
 - S7 needs a text check with no scope, no target and no marker. It skips a check on the page of a `goto` to an address with a saved value, with only that actor's non-waiting checks in between (the window guard), because the denied-address rule and S4 read those steps as text. It names the other actor when only another actor's record shows the heading.
 - S8 needs a list-item scope with the marker alone. It leaves the scope when the same actor later opens an address with that value, because the scope may be how the actor saw it. It never changes rows, or `hidden` and `count` checks.
@@ -1488,7 +1488,7 @@ J02's plans and records are in `tests/fixtures/live-j02/`, and SCN-0005's plan i
 - A heading seen only in another actor's record is accepted with no adjustment line, unless S7 made it.
 - S8 assumes a list item's checked text holds the value that identifies it. In a list that keeps growing, such as notifications, an unscoped partial text can match another run's item. Reviewers should check S8 lines.
 - S7 and S8 don't apply to plans without a journey.
-- `isDeniedOutcome` is broad: for a screen-requirements criterion it holds for any text of its sentence, heading names included. This also weakens the address rule (for P19).
+- `isDeniedOutcome` is broad: for a screen-requirements criterion it holds for any text of its sentence, heading names included. This also weakens the address rule (for P19). (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 
 **Phase 9 task P16 fix 5 (2026-12-27):** the last correction round of P16. After fix 4, the live `plan --journey J02` (main path, plan 6c7a4d) kept nothing in three rounds. Three independent reviews replayed all 27 recorded live answers through the real `checkScenario`, then generated and validated them against the demo app, three runs each. They found four causes:
 - **Quotes only a listed criterion holds.** "Sign in to Service Desk" (SD-004), "All requests" (SD-011) and "Request audit" (SD-019) are checked but not quoted, and J02's text names none of them. About 4 in 5 of the "is not in an expected-result quote" refusals of the live run were of this kind.
@@ -1504,7 +1504,7 @@ What changed:
 5. **Heading fallback:** a heading counts as seen in any record for actor scenarios in plans without a journey too.
 6. **Proof:** plan 6c7a4d is a test fixture (`tests/fixtures/live-j02/`), and two browser tests validate live J02 answers 3 of 3 against the demo app.
 
-**Decision: the adjustments stay.** Reverting S1 to S8 was prototyped. It is possible, but it keeps 8 of 27 answers on the first check, needs at least 8 criteria, rewrites about 43 tests and adds one AI request per plan, so it is deferred to P19 with that evidence.
+**Decision: the adjustments stay.** Reverting S1 to S8 was prototyped. It is possible, but it keeps 8 of 27 answers on the first check, needs at least 8 criteria, rewrites about 43 tests and adds one AI request per plan, so it is deferred to P19 with that evidence. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 
 The recorded J02 answers, checked with today's code. "With the marker" is a simulated repair in the tests, not a live answer: `{{run}}` is added to the typed title and to the checks of exactly that title.
 
@@ -1519,7 +1519,7 @@ The recorded J02 answers, checked with today's code. "With the marker" is a simu
 
 J01's recorded answers of plans 27d5ed, 85cfd0, 7e4e21 and 9c1a01 type no `{{run}}` either: each is refused only for that, and with the marker each is kept with the same adjustments as after fix 4. Tests use a fake AI only. Unit tests went from 2,413 to 2,442.
 
-**Choices this task made (for P19):**
+**Choices this task made (for P19):** (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - QC: journey parts first; then, of the listed criteria's cases that hold the text, the shortest one, because it is the most specific (SD-011 wins over SD-002). Never a criterion the scenario doesn't list, screen or document text, or a count.
 - S9 needs a text check with no scope, no target and no marker, and a row check with the saved marker alone, with only the same actor's unscoped checks in between. It reads the steps as the model wrote them, so a text that S8 took out of a list item, or that S6 made from a heading, is not put into a row. S9 comes before S7.
 - The run-marker rule refuses and never edits, because the platform doesn't change typed values. It runs only in `plan` for journey scenarios.
@@ -1529,45 +1529,69 @@ J01's recorded answers of plans 27d5ed, 85cfd0, 7e4e21 and 9c1a01 type no `{{run
 - **For the Amends list:**
   - DEC-041 §1 and DEC-051 item 5: in a journey scenario, an expect value that no quote and no citing journey part holds is accepted when a case of a listed criterion holds it, and the platform records that whole case text as its quote.
   - DEC-051 item 12: in `plan`, a journey scenario that saves a value must type `{{run}}`.
-  - Exit criteria 3 and 6: a scenario the platform adjusted still counts as planned by the AI; the model's own version stays in `tries`, and every change is in `adjustments`. This is for P19 to confirm.
+  - Exit criteria 3 and 6: a scenario the platform adjusted still counts as planned by the AI; the model's own version stays in `tries`, and every change is in `adjustments`. This is for P19 to confirm. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`) (Corrected in P19: `tries` holds only the rejected answers of earlier rounds (`src/planning/planner.ts`). The kept scenario is the model's answer plus its `adjustments` lines, apart from the quotes the platform supplied, which aren't marked.)
 
 **Known limitations (P16 fix 5):**
-- SCN-0001 and SCN-0002, approved on 2026-12-26, type their title without the run marker (DEC-051 item 12). Their row checks are scoped by the saved number; P19 accepts them or plans J01-C and J01-E again.
+- SCN-0001 and SCN-0002, approved on 2026-12-26, type their title without the run marker (DEC-051 item 12). Their row checks are scoped by the saved number; P19 accepts them or plans J01-C and J01-E again. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - The added quote is the whole case text.
 - S9 relies on the step before.
 - Plain plans get no adjustments or quote supply.
 - J03 needs a second saved value of one kind and customer2's credentials; it is deferred.
 
-**Phase 9 task P16 done (2026-12-27).** The live AI rehearsal on Service Desk V1 ran on 2026-12-26 and 2026-12-27. Eleven AI-planned tests are approved, each after 3 passing validation runs and a review: SCN-0001, SCN-0002, SCN-0005, SCN-0007, SCN-0008, SCN-0010, SCN-0011, SCN-0012, SCN-0013, SCN-0015 and SCN-0017. Exit criterion 3 is met with real AI by SCN-0005 (J01's main path: five actors, the work comes back to admin1 and customer1, and the saved request number finds the same record) and SCN-0010 (J02, the rejection path). Exit criterion 4 is met by the notification and status checks in each actor's own screens and one access-denied check per role: customer SCN-0011 and SCN-0017, admin SCN-0012, worker SCN-0005, SCN-0010 and SCN-0013, auditor SCN-0002. Two caveats: P19 still has to confirm that a scenario the platform adjusted counts as AI-planned (P16 fix 5's Amends list), and SCN-0001 and SCN-0002 lack the run marker. Each bug switch makes the right AI-planned test fail at the right actor's step: `no-worker-notification` SCN-0005 at worker1, `rejected-visible-to-worker` SCN-0010 at worker1, and `wrong-booking-time` SCN-0005 at customer1. The notes are in [`docs/demo/P16_REHEARSAL_NOTES.md`](demo/P16_REHEARSAL_NOTES.md). The four hand-written files (`J01-approved-and-booked.spec.ts`, `J02-rejected.spec.ts`, `access-rules.spec.ts` and `service-desk.ts`) moved unchanged from `tests/approved/` to `tests/retired/`, which closes the Demo task 1 exception. AGENTS.md says that only `approve` and `release review` change `tests/approved/`; this move is the exception that `docs/PHASE_9_PLAN.md` P16 makes: "You do this by hand, or as a short coding-agent step, and it is recorded in IMPLEMENTATION_PLAN." The stop rule of at most two J02 main plans after fix 5 ended in success with plan b1d581; a fix 6 prompt was prepared but not used. P15's Notes for P16 that plan J03 are superseded: J03 is deferred.
+**Phase 9 task P16 done (2026-12-27).** The live AI rehearsal on Service Desk V1 ran on 2026-12-26 and 2026-12-27. Eleven AI-planned tests are approved, each after 3 passing validation runs and a review: SCN-0001, SCN-0002, SCN-0005, SCN-0007, SCN-0008, SCN-0010, SCN-0011, SCN-0012, SCN-0013, SCN-0015 and SCN-0017. Exit criterion 3 is met with real AI by SCN-0005 (J01's main path: five actors, the work comes back to admin1 and customer1, and the saved request number finds the same record) and SCN-0010 (J02, the rejection path). Exit criterion 4 is met by the notification and status checks in each actor's own screens and one access-denied check per role: customer SCN-0011 and SCN-0017, admin SCN-0012, worker SCN-0005, SCN-0010 and SCN-0013, auditor SCN-0002. Two caveats: P19 still has to confirm that a scenario the platform adjusted counts as AI-planned (P16 fix 5's Amends list), and SCN-0001 and SCN-0002 lack the run marker. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`) Each bug switch makes the right AI-planned test fail at the right actor's step: `no-worker-notification` SCN-0005 at worker1, `rejected-visible-to-worker` SCN-0010 at worker1, and `wrong-booking-time` SCN-0005 at customer1. The notes are in [`docs/demo/P16_REHEARSAL_NOTES.md`](demo/P16_REHEARSAL_NOTES.md). The four hand-written files (`J01-approved-and-booked.spec.ts`, `J02-rejected.spec.ts`, `access-rules.spec.ts` and `service-desk.ts`) moved unchanged from `tests/approved/` to `tests/retired/`, which closes the Demo task 1 exception. AGENTS.md says that only `approve` and `release review` change `tests/approved/`; this move is the exception that `docs/PHASE_9_PLAN.md` P16 makes: "You do this by hand, or as a short coding-agent step, and it is recorded in IMPLEMENTATION_PLAN." The stop rule of at most two J02 main plans after fix 5 ended in success with plan b1d581; a fix 6 prompt was prepared but not used. P15's Notes for P16 that plan J03 are superseded: J03 is deferred.
 
 **Known limitations (P16 live run):**
-- All known limitations of P16 fix to P16 fix 5 stay open for P19.
-- SCN-0001 and SCN-0002 type their title without the run marker (DEC-051 item 12); their row checks are scoped by the saved number. P19 accepts them or plans J01-C and J01-E again.
+- All known limitations of P16 fix to P16 fix 5 stay open for P19. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
+- SCN-0001 and SCN-0002 type their title without the run marker (DEC-051 item 12); their row checks are scoped by the saved number. P19 accepts them or plans J01-C and J01-E again. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - SCN-0010's checks include texts of SD-009, SD-010 and SD-023. The AI listed those IDs, but its quotes held `{{saved:number}}` or `{{run}}`, so the platform dropped the quotes and removed the IDs, and they are reported as not covered.
-- A hidden check of an element that no record shows is refused with "use a locator this actor saw, or check its text", which a hidden check can't follow; the AI then returns only a question (plan a6b16d). P19 weighs removing such checks and recording it, or a reason that can be followed. Removing them drops permission-absence checks that could catch a V2 permission bug.
+- A hidden check of an element that no record shows is refused with "use a locator this actor saw, or check its text", which a hidden check can't follow; the AI then returns only a question (plan a6b16d). P19 weighs removing such checks and recording it, or a reason that can be followed. Removing them drops permission-absence checks that could catch a V2 permission bug. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - The model is sent only named snapshot elements, not unnamed rows and list items, so it may say it saw no rows.
 - The generator renders a text check as an unanchored pattern; strict-mode collisions are handled by scoping, not anchoring.
 - Plain plans get one repair round and no adjustments or quote supply, and the AI can use a fixed number seen during exploration (SCN-0014, SCN-0016; rejected at review).
 - J03 needs a second saved value of one kind and customer2's record; its journey exploration stopped at turn 1 (15/15 AI requests).
-- Two items left for "P15 or P16" move to P19: the typography decision (the P6 limitations) and narrowing P10's denied-outcome rule (the P10 limitations).
-
-P17 recorded its releases as `p17-v1` and `p17-v2`, with only the 11 AI-planned tests in `tests/approved/`.
+- Two items left for "P15 or P16" move to P19: the typography decision (the P6 limitations) and narrowing P10's denied-outcome rule (the P10 limitations). (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 
 P16 done: see the paragraph above and `docs/demo/P16_REHEARSAL_NOTES.md`.
 
-**Phase 9 task P17 done (2026-12-27).** The 11 AI-planned Service Desk tests were scored against V2, a version with ten secretly planted bugs, at commit `6d3841b` in a fresh clone. Release `p17-v1` against V1: 11 passed. Release `p17-v2` against V2: two runs on a freshly started V2, each with 8 passed and 3 failed. The tests found 1 of 10 bugs (BUG-01) against a pass mark of 7, so exit criterion 6 is not met. No failure counts against the platform, and 2 bugs were caught but not traced (BUG-04, BUG-05). The score is low for three reasons. The platform's journey adjustments removed two right requirements (SD-024 from SCN-0005 and SD-023 from SCN-0010), so the two bugs those tests caught were not traced. SCN-0005 is one long test that stops at its first failure, which hides its later checks for BUG-03 and BUG-09. Five bugs sit in behaviour that no approved test checks, even where the requirement is listed. Cost: USD 0. V2 is in `demo-apps/service-desk-v2/`, and the bug list and the score are in `docs/demo/p17/`: see [`docs/demo/p17/SCORE.md`](demo/p17/SCORE.md). P19 decides what follows.
+P17 recorded its releases as `p17-v1` and `p17-v2`, with only the 11 AI-planned tests in `tests/approved/`.
+
+**Phase 9 task P17 done (2026-12-27).** The 11 AI-planned Service Desk tests were scored against V2, a version with ten secretly planted bugs, at commit `6d3841b` in a fresh clone. Release `p17-v1` against V1: 11 passed. Release `p17-v2` against V2: two runs on a freshly started V2, each with 8 passed and 3 failed. The tests found 1 of 10 bugs (BUG-01) against a pass mark of 7, so exit criterion 6 is not met. No failure counts against the platform, and 2 bugs were caught but not traced (BUG-04, BUG-05). The score is low for three reasons. The platform's journey adjustments removed two right requirements (SD-024 from SCN-0005 and SD-023 from SCN-0010), so the two bugs those tests caught were not traced. SCN-0005 is one long test that stops at its first failure, which hides its later checks for BUG-03 and BUG-09. Five bugs sit in behaviour that no approved test checks, even where the requirement is listed. Cost: USD 0. V2 is in `demo-apps/service-desk-v2/`, and the bug list and the score are in `docs/demo/p17/`: see [`docs/demo/p17/SCORE.md`](demo/p17/SCORE.md). P19 decides what follows. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 
 **Known limitations (P17):**
-- Exit criterion 6 is not met. Rule 6 of the P17 scoring rules applies: no test was changed after the list was opened, and P19 decides.
-- The journey adjustments removed two right requirements. In plan 11e24e, SD-024's quote "Job `<number>` has been accepted by `<worker>`." was dropped as "no step checks it", although SCN-0005 checks it with `worker1` in place of `<worker>`. In plan b1d581, SD-023's quote with `{{saved:number}}` was dropped, as P16 already recorded. So these two checks credit SD-021, and the two bugs they caught were not traced. P19 also weighs this when it confirms that adjusted scenarios count as AI-planned.
+- Exit criterion 6 is not met. Rule 6 of the P17 scoring rules applies: no test was changed after the list was opened, and P19 decides. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
+- The journey adjustments removed two right requirements. In plan 11e24e, SD-024's quote "Job `<number>` has been accepted by `<worker>`." was dropped as "no step checks it", although SCN-0005 checks it with `worker1` in place of `<worker>`. In plan b1d581, SD-023's quote with `{{saved:number}}` was dropped, as P16 already recorded. So these two checks credit SD-021, and the two bugs they caught were not traced. P19 also weighs this when it confirms that adjusted scenarios count as AI-planned. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
 - SCN-0005 is one long test: a failure early in it hides its later checks (BUG-03, BUG-09). One failing test credits at most one bug, so they could count only if the journey were split.
 - Five bugs sit in behaviour no approved test checks, although the requirement is listed: another customer's request (SD-010), a stale "Approve" (SD-007, J01-D), J01's "worker1 accepted the job." history event (SD-020; SCN-0005 checks only the "History" heading), the worker's page of a Booked job (SD-017), and "Assigned worker" once booked (SD-012).
-- `p17-v2` is now the newest Service Desk release. `release create` always takes the newest release by creation time as the previous one; there is no option to choose another (`src/cli/release-command.ts`). So the next Service Desk release is compared with a run made against V2. Also, `run --release` refuses every release that has a newer one (`src/cli/run-command.ts`), so only `p17-v2` still takes runs, and a run there would change the committed P17 evidence: record no further runs in `p17-v2`. P19 decides how to handle this.
-- One unit test depends on the clone's folder name: `tests/unit/projects/service.test.ts` ("should point to platform-root/project-data") expects the path to contain `ai-qa-platform`, so it fails in a clone with another name, such as `D:\p17-fresh`.
+- `p17-v2` is now the newest Service Desk release. `release create` always takes the newest release by creation time as the previous one; there is no option to choose another (`src/cli/release-command.ts`). So the next Service Desk release is compared with a run made against V2. Also, `run --release` refuses every release that has a newer one (`src/cli/run-command.ts`), so only `p17-v2` still takes runs, and a run there would change the committed P17 evidence: record no further runs in `p17-v2`. P19 decides how to handle this. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
+- One unit test depends on the clone's folder name: `tests/unit/projects/service.test.ts` ("should point to platform-root/project-data") expects the path to contain `ai-qa-platform`, so it fails in a clone with another name, such as `D:\p17-fresh`. (decided in P19: see `docs/PHASE_9_CLOSE_REVIEW.md`)
+
+**Phase 9 task P19 done (2026-12-27). Phase 9 is closed, with exit criterion 6 not met.** The close review is [`docs/PHASE_9_CLOSE_REVIEW.md`](PHASE_9_CLOSE_REVIEW.md). Exit criteria 1 to 4 and 8 are met; 5 is partly met (a secret inside a document's text is not removed by `plan`); 7 is met with recorded exceptions, and 16 of its 22 other-project tests were checked; 6 is not met. The user decided to close Phase 9; criterion 6's causes and a retest against a new secret version come first in the next phase, which is planned only when the user asks. DEC-051's Amends list is complete, with the "Amended in part by DEC-051" lines of DEC-040, DEC-041 and DEC-043.
+
+Fixed in P19:
+- `README.md`: the bug-switch walkthrough says how `p17-v2` changes the `REGRESSION:` lines.
+- `README.md`: the P17 score is a link.
+- `README.md`: the project structure names Service Desk V2.
+- `README.md`: the status links to the close review.
+- `docs/ARCHITECTURE.md`: the layout lists both Service Desk apps and the `service-desk` project.
+- `docs/ARCHITECTURE.md`: the exploration loop is in `src/exploration/agent.ts`, which `loop.ts` wraps.
+- `docs/REQUIREMENTS_AUTHORING_CONVENTION.md`: `requirements import` warns about a `Role:` that is not a configured role.
+- `docs/demo/DEMO_RUNBOOK.md`: configs list `actors`, and placeholders use the actor ID.
+- `AGENTS.md`: the project structure lists `config/`, `demo-apps/` and `.github/`.
+- `docs/PHASE_9_PLAN.md`: the customer's access-denied checks are SCN-0011 and SCN-0017; the "If P16 did not happen" line is marked as not needed.
+- This document: the request budget (160), the hand-written tests' missing guard (moot), the registry refresh (done in P10), what `tries` holds, and the order of the P16 and P17 lines.
+- `AGENTS.md`, `README.md`, `docs/PHASE_9_PLAN.md` and this document: Phase 9 is closed, and Phase 10 is not yet planned.
+- `tests/unit/projects/service.test.ts`: "should point to platform-root/project-data" no longer depends on the clone's folder name.
+
+Checks on Windows, before the commit: `npm run typecheck` and `npm run build` passed; unit tests 2,442 of 2,442 passed; integration tests (serial) 74 of 75 passed, 1 failed.
+
+CI on the P19 commit: to be confirmed by the user.
+
+**Known limitations (P19):**
+- The leftover-process check in `tests/integration/mcp/tool-gateway.test.ts` failed intermittently on Windows. In the full run, "returns prompt-injection page text only as tool-result data, and nothing acts on it" failed with 162 processes "still alive". The file alone then failed once in another test ("withholds the message of an alert from an off-site iframe", 7 processes) and passed once (8 of 8). P19 changed nothing under `src/` or `tests/integration/`. Likely cause of the first failure: `descendants()` (`tests/integration/mcp/process-tree.ts`) follows parent process IDs, which Windows reuses, so it counted Windows' own processes. The cause of the second is not known. Not fixed in P19.
 
 **Later phases (DEC-051):**
-- **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
-- **Phase 10 — Handover:** a plain-language QA report; packaging for a company's own pipeline; the client features Service Desk can't prove (file upload and download, printing, another language, tablet sizes, hover, map pins, sums of several numbers, a person invited during a journey, two sessions of one account, and a result that says the prepared data a journey needs is missing); a reset command; and the Anthropic adapter (DEC-045 item 4).
+- **Phase 9 — Client features (closed 2026-12-27, with exit criterion 6 not met; `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
+- **Phase 10 — Handover:** a plain-language QA report; packaging for a company's own pipeline; the client features Service Desk can't prove (file upload and download, printing, another language, tablet sizes, hover, map pins, sums of several numbers, a person invited during a journey, two sessions of one account, and a result that says the prepared data a journey needs is missing); a reset command; and the Anthropic adapter (DEC-045 item 4). Its scope is decided when the user asks; section 6 of `docs/PHASE_9_CLOSE_REVIEW.md` lists what is carried to it.
 - **Phase 11 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows (DEC-045's Phase 10, including group K and T18's C2, C5, C7–C9 and A16), and free exploration by AI agents.
 
 ## 13. Development rules for every phase
@@ -1586,7 +1610,7 @@ P16 done: see the paragraph above and `docs/demo/P16_REHEARSAL_NOTES.md`.
 
 ## 14. Immediate next actions
 
-1. Phase 9 (`docs/PHASE_9_PLAN.md`): P19, the Phase 9 close review, which decides what follows exit criterion 6 and Phase 10's scope. P18 (client rehearsal) is optional.
+1. Phase 10: planned only when the user asks. It starts with exit criterion 6's causes and a retest against a new secret version (`docs/PHASE_9_CLOSE_REVIEW.md` sections 5 and 6).
 
 ## References
 

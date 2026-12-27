@@ -21,8 +21,9 @@ import {
   existsSync,
   readFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import {
   createProject,
   loadProject,
@@ -1381,8 +1382,9 @@ describe('default project-data root', () => {
     const root = getDefaultProjectDataRoot();
     // The root should end with 'project-data'
     expect(root.endsWith('project-data')).toBe(true);
-    // And be within the platform repository
-    expect(root).toContain('ai-qa-platform');
+    // And be directly in the platform repository, found from this file's own location (tests/unit/projects/)
+    const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+    expect(root).toBe(join(repositoryRoot, 'project-data'));
   });
 });
 

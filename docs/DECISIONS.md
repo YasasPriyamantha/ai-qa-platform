@@ -1104,6 +1104,8 @@ Diagnostics never contain:
 
 **Amended in part by DEC-049** (§3: `--allowed-origins` is the exploration browser's request boundary; §4: element targets; §5: what the model never receives).
 
+**Amended in part by DEC-051** (§8: the optional `journey` field and new stop reasons of the observation record) (P14).
+
 **Date:** 2026-11-26
 
 **Context:** Phase 4 lets the configured AI model explore an approved website read-only through Playwright MCP. The design choices below are fixed for the whole phase (`docs/PHASE_4_PLAN.md` §3) so that P1–P4 and Phases 5–7 stay compatible. Package versions and APIs were verified in the installed packages (type definitions, `--help` output and source), not from memory.
@@ -1136,7 +1138,7 @@ Diagnostics never contain:
 
 **Amended in part by DEC-049** (§6–7: element targets, and credentials only on sign-in pages).
 
-**Amended in part by DEC-051** (§1: screen text and journey text count as requirement text for quotes and values; §2: the action and check set; §3: row targets; §7: actor placeholders and non-secret values).
+**Amended in part by DEC-051** (§1: screen text and journey text count as requirement text for quotes and values, and in journey scenarios `plan` supplies, moves, splits or drops quotes and edits steps; §2: the action and check set; §3: row targets; §4: optional screen section versions in scenarios; §7: actor placeholders and non-secret values) (P11, P15, P16 fix 2, P16 fix 3, P16 fix 5).
 
 **Date:** 2026-11-26
 
@@ -1199,7 +1201,7 @@ Diagnostics never contain:
 
 **Status:** Accepted
 
-**Amended in part by DEC-051** (§1: optional journey versions in release records).
+**Amended in part by DEC-051** (§1: optional screen section and journey versions in release records; §3: tests flagged by changed screen sections; §6: how the report classes such tests) (P11).
 
 **Date:** 2026-11-28
 
@@ -1485,6 +1487,10 @@ Demo task 1 (2026-12-20) did this by hand on the Service Desk demo website. The 
    - **From P13, each exploration record names its one actor.** The record gets a new version, and the older version is still read.
    - **A step's locator** must have been observed in an exploration by that step's actor.
    - **Older records,** with no actor, count as seen by every actor until they are replaced. That is how P5 and P7 work before P13.
+   - **Exception for hidden elements:** a hidden element's locator may have been observed by any actor, not only the step's own, because it is hidden for that actor by design (P6).
+   - **Exception for headings:** a heading counts as seen when any record of the plan shows it, in journey plans (P16 fix 4) and for scenarios with actors in other plans (P16 fix 5).
+   - **Heading checks:** in journey plans, a standalone text check whose whole text is an observed heading's name becomes a heading check (P16 fix 4).
+   - **Unseen locators:** in journey plans, an unseen locator on a visible check becomes a text check; elsewhere it is a repair reason (P16 fix 3).
    - **Rows and list items.** A row or list item is located through the observed element inside it, plus the saved value or marker it contains.
 8. **New actions and checks:**
    - **actions:** the Back button and `save` (item 6);
@@ -1513,7 +1519,7 @@ Demo task 1 (2026-12-20) did this by hand on the Service Desk demo website. The 
       - D5, query order and trailing slashes: path-only checks cover the record-ID case;
       - D13a: the client's documents are in English;
       - D1b, D18b and D20: the client's documents need none of them;
-      - D10: the client's documents describe confirmations on the page itself. This is an assumption, checked in P18;
+      - D10: the client's documents describe confirmations on the page itself. This is an assumption; P18 did not run, so it is checked at the first client rehearsal (P19);
     - **moved to Phase 10:** D11 (upload), D22 (hover and similar), and the language and time-zone part of D13b.
 14. **Journeys at release time.** Journeys are stored with a content version. Release records hold journey versions as an optional field, so old records stay valid. `release create` lists a changed journey as information, not as a gate. This is a cut candidate.
 15. **The Service Desk documents.** In P10 the client-format Service Desk documents replace the current ones in `project-data/service-desk`, keeping the SD-001 to SD-025 IDs, so its registry and release history carry on.
@@ -1523,6 +1529,7 @@ Demo task 1 (2026-12-20) did this by hand on the Service Desk demo website. The 
       - packaging for a company's own pipeline;
       - the client features Service Desk can't prove: file upload and download, printing, another language, tablet sizes, hover, map pins, sums of several numbers, a person invited during a journey, two sessions of one account, and a result that says the prepared data a journey needs is missing;
       - a reset command;
+      - B1's reworded-text part: an AI requirement whose source text changed stays missing until a retire or replace command exists (P19);
       - the Anthropic adapter (DEC-045 item 4).
     - **Phase 11:** the local UI and its application-service layer (DEC-045's Phase 10, including group K and T18's C2, C5, C7–C9 and A16), and free exploration by AI agents.
 17. **Also decided for Phase 9:**
@@ -1532,21 +1539,35 @@ Demo task 1 (2026-12-20) did this by hand on the Service Desk demo website. The 
 
 **Amends:**
 - **DEC-033:** actor IDs follow the role ID rules.
+- **DEC-040 §8:** the observation record gains the optional `journey` field and new stop reasons (P14).
 - **DEC-041:**
   - §1: screen text and journey text count as requirement text for quotes and values;
+  - §1: a journey quote traces to the criterion IDs of the journey part it comes from (P15);
+  - §1: in a journey scenario, an expect value held by a citing journey part is accepted, and the platform records that part as the quote; an unchecked journey quote is dropped when its criterion keeps a covered one (P16 fix 2);
+  - §1: in journey scenarios, `plan` re-attributes, splits or drops the model's quotes, and removes a criterion left with no quote (P16 fix 3);
+  - §1: the steps the platform edits in journey scenarios are S1 to S9; none adds an expected value or changes an address, a typed value, an actor or a credential placeholder (P16 fix 3);
+  - §1: in a journey scenario, an expect value that no quote and no citing journey part holds is accepted when a case of a listed criterion holds it, and the platform records that whole case text as its quote (P16 fix 5);
   - §2: the action and check set;
   - §3: row targets;
+  - §4: scenarios gain the optional field `sectionVersions` (P11);
   - §7: actor placeholders and non-secret values.
 - **DEC-042 §2 and §9:** role credentials become actor credentials, in runs and in CI.
-- **DEC-043 §1:** optional journey versions in release records.
+- **DEC-043 §1:** optional screen section and journey versions in release records (P11).
+- **DEC-043 §3:** approved tests are also flagged when one of their screen sections changed or was removed (P11).
+- **DEC-043 §6:** a test that newly fails after such a change is affected by a requirement change, not a regression (P11).
 - **DEC-045 item 3:** the phase order.
 - **DEC-049 §7:** non-secret values.
+- **DEC-051 item 5:** in journey scenarios the platform records quotes itself, from a citing journey part (P16 fix 2) or a listed criterion's case (P16 fix 5), as under DEC-041 §1 (P16 fix 2, P16 fix 5).
+- **DEC-051 item 6:** the stored `journey` gains `key`; the planner output gains `journeyPath`, and the platform fills `journey` (P15).
+- **DEC-051 item 12:** the rule for numbers in expected text is checked in code for journey scenarios (P15).
+- **DEC-051 item 12:** in `plan`, a journey scenario that saves a value must type `{{run}}` (P16 fix 5).
 
 **Consequences:**
 
 - **Nothing existing breaks.** Existing projects, plans and approved tests keep working unchanged. A project gains actors by listing them, and old role configs keep loading.
 - **Usernames.** Tests may check or choose usernames shown on screen, and a role may be named like its username.
-- **Signing in once.** Multi-actor tests sign each actor in once and keep its browser until the test ends. That is new behaviour: the Demo task 1 tests sign in again for every step.
+- **Signing in once.** Multi-actor tests sign each actor in once and keep its browser until the test ends. That is new behaviour: the Demo task 1 tests sign in again for every step. An actor that the journey signs out signs in again in the same browser (P16 fix).
 - **Test data in documents.** Typed data must come from requirement or journey text, the run marker or saved values, so documents that need specific test data must state it.
+- **Per-actor locators:** when a project has several actors, `explore` needs `--actor`, and a version 3 observation record without `actor` counts for every actor (P13).
 - **Growing data.** Data grows with every run. Checks scoped to the run's own records keep tests stable without a reset.
 - **Client data stays local.** The client's documents and project stay local (DEC-044). Only the synthetic Service Desk material is committed.

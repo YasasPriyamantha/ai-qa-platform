@@ -433,7 +433,7 @@ The ID format uses the regular expression `^[A-Z][A-Z0-9]*-\d+$` as specified in
 
 ### 12.2 Role field
 
-The `Role` field remains optional and free text in Phase 2. Role values are not validated against `project.config.json` role profile IDs at this stage. Any mapping or validation against configured role profiles may be considered in a later task when the role profile implementation is addressed.
+The `Role` field remains optional and free text. Since P4 (Phase 9), `requirements import` warns about a `Role:` that isn't one of the role IDs in `project.config.json`; the requirement is still imported.
 
 ### 12.3 Custom fields
 

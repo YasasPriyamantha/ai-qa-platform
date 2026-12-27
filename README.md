@@ -4,7 +4,7 @@ An AI-powered QA automation platform for browser-based web applications. Combine
 
 ## Current Status
 
-**Phase 9, client features**: in progress; see [`docs/PHASE_9_PLAN.md`](docs/PHASE_9_PLAN.md). Phase 10 (handover) and Phase 11 (local UI) follow (DEC-051). Phases 1–8 are complete (Phase 8 on 2026-12-19); Phase 7.5 closed after S7 (2026-12-11).
+**Phase 9, client features**: closed (2026-12-27), with exit criterion 6 not met; see [`docs/PHASE_9_PLAN.md`](docs/PHASE_9_PLAN.md) and the close review, [`docs/PHASE_9_CLOSE_REVIEW.md`](docs/PHASE_9_CLOSE_REVIEW.md). Phase 10 (handover) is not yet planned; Phase 11 (local UI) follows it (DEC-051). Phases 1–8 are complete (Phase 8 on 2026-12-19); Phase 7.5 closed after S7 (2026-12-11).
 
 - Works today, through the CLI: requirement import, AI exploration and planning, template-based candidate tests, three-run validation, human approval, runs of the approved tests with trustworthy pass/fail reporting, and release records with regression reports (see [Commands](#commands)).
 - Detailed progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
@@ -22,7 +22,7 @@ Complete project specifications and architecture are maintained in the `docs/` d
 - **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** — System design and component responsibilities
 - **[IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)** — Phased task breakdown with acceptance criteria
 - **[DECISIONS.md](docs/DECISIONS.md)** — Architecture and implementation decision record
-- **[PHASE_9_PLAN.md](docs/PHASE_9_PLAN.md)** — Phase 9 plan (current)
+- **[PHASE_9_PLAN.md](docs/PHASE_9_PLAN.md)** — Phase 9 plan (closed 2026-12-27, exit criterion 6 not met; Phase 10 is not yet planned)
 - **[PHASE_8_PLAN.md](docs/PHASE_8_PLAN.md)** — Phase 8 plan (complete)
 - **[PHASE_7_PLAN.md](docs/PHASE_7_PLAN.md)** — Phase 7 task list (complete)
 - **[PHASE_7_5_PLAN.md](docs/PHASE_7_5_PLAN.md)** — Phase 7.5 stabilisation plan (closed after S7)
@@ -229,7 +229,7 @@ The workflow uses the same GitHub Actions secrets as CI: `RELEASE_DEMO_USERNAME`
 
 `demo-apps/service-desk/` is a small local website with four roles and six accounts (customer1, customer2, admin1, worker1, worker2, auditor1). The project `project-data/service-desk` runs AI-planned tests against it (Phase 9 task P16): each actor signs in in its own browser context, and the request number is carried from one actor to the next (journeys J01 and J02 and the access rules). The earlier hand-written tests are in `tests/retired/`. CI runs the AI-planned approved tests, and the Release run workflow accepts the project `service-desk`. A separate pipeline test, `tests/integration/pipeline/service-desk-pipeline.test.ts`, plans the same journeys with a fake AI and shows that each bug switch below fails at the right actor's step.
 
-Phase 9 task P17 ran the AI-planned approved tests against a version with ten planted bugs (`demo-apps/service-desk-v2/`). They found 1 of 10, so exit criterion 6 is not met; the score is in `docs/demo/p17/SCORE.md`.
+Phase 9 task P17 ran the AI-planned approved tests against a version with ten planted bugs (`demo-apps/service-desk-v2/`). They found 1 of 10, so exit criterion 6 is not met; the score is in [`docs/demo/p17/SCORE.md`](docs/demo/p17/SCORE.md).
 
 1. **Start the app** in its own terminal: `npm run demo:service-desk` (or `node demo-apps/service-desk/server.mjs`). It prints `Service Desk listening on http://localhost:4320`, keeps its data in memory and starts empty each time.
 2. **Add twelve lines to `.env`**, one username and one password per account, with the values from the "Demo accounts" table in [`demo-apps/service-desk/README.md`](demo-apps/service-desk/README.md):
@@ -254,6 +254,8 @@ Phase 9 task P17 ran the AI-planned approved tests against a version with ten pl
    ```
    It prints `WARNING: demo bug 'no-worker-notification' is active …`. In a second terminal, run the project as in step 3: the run fails, and its "Failed tests:" list names the actor's step that failed, for example `failed at step: worker1: expect text "New job {{saved:number}} has been assigned to you." in listitem containing "{{saved:number}}"`. With `run --release <id>`, `release report` shows the same step on its `REGRESSION:` line. Afterwards stop the app, clear the switch with `Remove-Item Env:SERVICE_DESK_BUG` and start it again.
 
+   **Before you use `run --release` here:** the newest Service Desk release is now `p17-v2`, and its latest run already failed SCN-0002, SCN-0005 and SCN-0010. `release create` always compares with the newest release, so a bug switch that fails SCN-0005 or SCN-0010 shows as "still failing", not on a `REGRESSION:` line. Record no runs in `p17-v2` (see [`docs/PHASE_9_CLOSE_REVIEW.md`](docs/PHASE_9_CLOSE_REVIEW.md) section 3). To see `REGRESSION:` lines again, first record a release with a clean V1 run, then the bug-switch release after it.
+
 | `SERVICE_DESK_BUG` | Failing test | Failing step |
 |---|---|---|
 | `no-worker-notification` | SCN-0005 | `worker1: expect text "New job {{saved:number}} has been assigned to you." in listitem containing "{{saved:number}}"` |
@@ -270,7 +272,7 @@ ai-qa-platform/
 │   ├── integration/  # Platform integration tests
 │   └── fixtures/     # Runner test fixtures
 ├── config/           # AI provider and budget files (ai-providers.json, ai-budget.json)
-├── demo-apps/        # The local demo apps: the Release Demo and Service Desk
+├── demo-apps/        # The local demo apps: the Release Demo, Service Desk, and Service Desk V2 (demo-apps/service-desk-v2/, used only in P17)
 ├── project-data/     # Target application projects
 ├── dist/             # Compiled output (excluded from Git)
 └── docs/             # Project documentation

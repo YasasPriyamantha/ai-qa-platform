@@ -169,7 +169,7 @@ A separate configurable adapter supports providers implementing the OpenAI-compa
 - **Platform credential boundary (Task 3.3):** Resolves the selected provider secret from the root `.env` only, never from the process environment, and passes it explicitly to the adapter. Credentials never leak outside this boundary.
 - **Shared request lifecycle (Task 3.3a):** Owns timeout enforcement, cancellation handling, retry execution, and usage budgets. Decides whether and when to retry based on error metadata, Retry-After headers, and budget constraints.
 - **Provider adapters:** Translate provider-specific requests, responses, errors, and continuation state. Perform capability checks and safe diagnostic extraction. Underlying SDK automatic retries are disabled.
-- **Tool execution:** the exploration loop runs the model's tool calls through the MCP tool gateway, which authorizes each one (`src/exploration/loop.ts`, `src/mcp/tool-gateway.ts`). Tool calls are translated but not executed by provider adapters.
+- **Tool execution:** the exploration loop runs the model's tool calls through the MCP tool gateway, which authorizes each one (`src/exploration/agent.ts`, which `src/exploration/loop.ts` wraps for a single exploration; `src/mcp/tool-gateway.ts`). Tool calls are translated but not executed by provider adapters.
 
 **Request lifecycle:**
 
@@ -466,7 +466,9 @@ ai-qa-platform/
 │   └── release.yml         # manual Release run (DEC-050)
 ├── config/                 # ai-providers.json, ai-budget.json
 ├── demo-apps/
-│   └── release-demo/       # the local Release Demo app
+│   ├── release-demo/       # the local Release Demo app
+│   ├── service-desk/       # the local Service Desk app (several actors)
+│   └── service-desk-v2/    # Service Desk with planted bugs, used only in P17
 ├── docs/
 ├── src/
 │   ├── application/        # only version.ts; not a service layer
@@ -493,7 +495,7 @@ ai-qa-platform/
 │           ├── failing/
 │           ├── no-tests/
 │           └── hanging/
-├── project-data/           # saucedemo/, release-demo/, the-internet/
+├── project-data/           # saucedemo/, release-demo/, the-internet/, service-desk/
 │   └── <project-folder>/
 │       ├── project.config.json
 │       ├── docs/                       # source documents, at the paths the documents list names

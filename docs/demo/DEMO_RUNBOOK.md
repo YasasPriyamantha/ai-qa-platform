@@ -45,7 +45,8 @@ There is no project-creation command. Copy the shape of `project-data/the-intern
      - `environment`: `staging` or `demo`, and only if question 2 confirms it is not production;
      - `allowedDomains`: every host from questions 1 and 5, exact names, no wildcards, no ports;
      - `documents`: one entry pointing to `docs/requirements.md`;
-     - `roles`: one role per kind of user from question 4; each `roleId` must equal the document's `Role:` value exactly, in lowercase, because the planner shows the model that value next to the `{{credential:<roleId>.…}}` placeholders (a `roleId` can't contain spaces or dots);
+     - `roles`: one role per kind of user from question 4; each `roleId` must equal the document's `Role:` value exactly, in lowercase (a `roleId` can't contain spaces or dots);
+     - `actors` (since P4): one actor per account, with its `actorId`, `name`, `roleId` and `credentials`; the placeholders are `{{credential:<actorId>.<key>}}`. See README's [Roles and actors](../../README.md#roles-and-actors). The old shape, with `credentials` on the roles, still loads;
      - `exploration.mode`: `interactive`.
      - `signInPages`: only if the sign-in page is not `baseUrl`, for example `["/login"]`. Credentials are typed only on these pages, during exploration and in generated tests (DEC-049).
      - `exploration.requestHosts`: only if the site loads scripts, styles or API calls from other hosts (find them in a normal browser's network panel); exact host names, no wildcards, no ports.
