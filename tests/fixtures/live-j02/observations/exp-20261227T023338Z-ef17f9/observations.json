@@ -1,0 +1,166 @@
+{
+ "schemaVersion": 3,
+ "explorationId": "exp-20261227T023338Z-ef17f9",
+ "actor": "auditor1",
+ "startUrl": "http://localhost:4320",
+ "pagesVisited": [
+  "http://localhost:4320/login",
+  "http://localhost:4320/auditor/requests",
+  "http://localhost:4320/auditor/requests/REQ-0004"
+ ],
+ "summary": {
+  "pages": [
+   {
+    "url": "http://localhost:4320/auditor/requests",
+    "title": "Request audit",
+    "evidenceIds": [
+     "ev-002"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Request audit",
+      "evidenceIds": [
+       "ev-002"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [
+     {
+      "name": "REQ-0004",
+      "url": "http://localhost:4320/auditor/requests/REQ-0004",
+      "evidenceIds": [
+       "ev-002",
+       "ev-003"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/auditor/requests/REQ-0004",
+    "title": "Audit of REQ-0004",
+    "evidenceIds": [
+     "ev-003"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Audit of REQ-0004",
+      "evidenceIds": [
+       "ev-003"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Sign out",
+      "evidenceIds": [
+       "ev-003"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/login",
+    "title": "Sign in to Service Desk",
+    "evidenceIds": [
+     "ev-004"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Sign in to Service Desk",
+      "evidenceIds": [
+       "ev-004"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "You have been signed out.",
+      "evidenceIds": [
+       "ev-004"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [
+     {
+      "name": "Sign in",
+      "fields": [
+       {
+        "role": "textbox",
+        "name": "Username",
+        "unsupported": false
+       },
+       {
+        "role": "textbox",
+        "name": "Password",
+        "unsupported": false
+       }
+      ],
+      "evidenceIds": [
+       "ev-004"
+      ],
+      "unsupported": false
+     }
+    ],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-004"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   }
+  ],
+  "blockers": [
+   {
+    "description": "The snapshots for the auditor request list and audit detail were omitted from the returned output. REQ-0004 was opened, but I could not verify its Status: Rejected line or the exact History events from the visible snapshot content.",
+    "evidenceIds": [
+     "ev-002",
+     "ev-003"
+    ],
+    "unsupported": false
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "id": "ev-001",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-001.txt"
+  },
+  {
+   "id": "ev-002",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-002.txt"
+  },
+  {
+   "id": "ev-003",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-003.txt"
+  },
+  {
+   "id": "ev-004",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-004.txt"
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+### Page
+- Page URL: http://localhost:4320/customer/requests
+- Page Title: My requests
+### Snapshot
+```yaml
+- generic [active] [ref=f5e1]:
+  - banner [ref=f5e2]:
+    - paragraph [ref=f5e3]: Signed in as customer1
+    - navigation [ref=f5e4]:
+      - link "Home" [ref=f5e5] [cursor=pointer]:
+        - /url: /customer/requests
+      - link "Notifications (1)" [ref=f5e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f5e8]
+  - main [ref=f5e9]:
+    - heading "My requests" [level=1] [ref=f5e10]
+    - paragraph [ref=f5e11]:
+      - link "New request" [ref=f5e12] [cursor=pointer]:
+        - /url: /customer/requests/new
+    - table [ref=f5e13]:
+      - rowgroup [ref=f5e14]:
+        - row [ref=f5e15]:
+          - columnheader "Number" [ref=f5e16]
+          - columnheader "Title" [ref=f5e17]
+          - columnheader "Status" [ref=f5e18]
+      - rowgroup [ref=f5e19]:
+        - row [ref=f5e20]:
+          - cell [ref=f5e21]:
+            - link "REQ-0001" [ref=f5e22] [cursor=pointer]:
+              - /url: /customer/requests/REQ-0001
+          - cell "Fix kitchen tap qa-run-my580qll-9w53uu" [ref=f5e23]
+          - cell "Booked" [ref=f5e24]
+        - row [ref=f5e25]:
+          - cell [ref=f5e26]:
+            - link "REQ-0002" [ref=f5e27] [cursor=pointer]:
+              - /url: /customer/requests/REQ-0002
+          - cell "Fix kitchen tap qa-run-my580voy-vou55f" [ref=f5e28]
+          - cell "Booked" [ref=f5e29]
+        - row [ref=f5e30]:
+          - cell [ref=f5e31]:
+            - link "REQ-0003" [ref=f5e32] [cursor=pointer]:
+              - /url: /customer/requests/REQ-0003
+          - cell "Fix kitchen tap qa-run-my5810jb-rk1ryq" [ref=f5e33]
+          - cell "Booked" [ref=f5e34]
+        - row [ref=f5e35]:
+          - cell [ref=f5e36]:
+            - link "REQ-0004" [ref=f5e37] [cursor=pointer]:
+              - /url: /customer/requests/REQ-0004
+          - cell "Repair garden fence" [ref=f5e38]
+          - cell "Rejected" [ref=f5e39]
+```

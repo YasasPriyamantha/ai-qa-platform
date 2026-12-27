@@ -132,6 +132,7 @@ const INSTRUCTIONS = [
   'To act on or check one row or list item, set within on the step: role "row" or "listitem", and containing: a {{saved:<name>}} or {{run}} marker, alone or with words copied from the requirement text, never words alone. The target, or the text of a "text" assertion, is then looked for only inside that row or list item. within is allowed on a step with a target and on "text", "hidden", "count" and "order" assertions.',
   'An address may hold {{saved:<name>}} after a literal path, for example /orders/{{saved:number}}, only after the same actor has seen that value on its own screen: in a "text" assertion that holds it, in a within that contains it, or in its own save. The only exception is a check that access is denied: a goto whose next step, by the same actor, is a "text" assertion with text from a negative case outcome. A "url" assertion compares the path only.',
   'Assertion "hidden": with a target, the element is not shown to this actor; without a target and without a value, no row or list item of the within is shown. First check something that shows the right page is open, because an unopened page hides everything too. Assertion "disabled": the target is disabled. Assertion "value": the target field holds the value, which is copied from a quote like expected text. To check a heading that holds a saved value, use a "text" assertion.',
+  'A page heading whose name holds no marker is the exception: check it with a "visible" check of role heading and its observed name, not a "text" check, because a short text such as "Notifications" also appears in links. In a "text" or "order" check inside a list item, set containing to a {{saved:<name>}} marker only when the checked text, or one of the items, holds that value; otherwise leave within out of a "text" check, or set containing "" on an "order" check. A "hidden" check of a row or list item keeps its marker.',
   'Assertion "count": value is a whole number, only without a target and for the rows or list items of a within, or "at most <N>" for a target or a within. Except for 0 or 1 of the rows of a within, the number must stand in a quote. Assertion "order": items lists two or more texts copied from quotes, in the order in which the rows or list items show them, with within role "row" or "listitem" and containing ""; others may stand between them. Assertion "order": value null.',
   'The action back (target, value and assertion null) presses the browser\'s Back button. Set wait to true on an expect step only when it checks a change that another actor made in an earlier step: the page is then opened again every second, for up to 10 seconds. Opening it again removes a message that is shown only once.',
   'Set journeyPath to null unless the message has a journey block.',
@@ -245,11 +246,21 @@ export function checkScenario(
     if (!target) return null;
     // A record that names its actor counts only for that actor's steps; scenarios without actors use every record (DEC-051
     // item 7). A hidden element is looked for in every record too, because this actor cannot have seen it (P6).
-    const id = assertion === 'hidden' ? null : actor;
-    const locators = locatorsOf.get(id) ?? observedLocators(id === null ? observations : observations.filter(({ record }) => record.actor === undefined || record.actor === id));
-    locatorsOf.set(id, locators);
-    const k = key(target.role, target.name);
-    return locators.summary.has(k) ? 'summary' as const : locators.evidence.has(k) ? 'evidence' as const : 'needs-observation' as const;
+    const sourceFor = (id: string | null) => {
+      const locators = locatorsOf.get(id) ?? observedLocators(id === null ? observations : observations.filter(({ record }) => record.actor === undefined || record.actor === id));
+      locatorsOf.set(id, locators);
+      const k = key(target.role, target.name);
+      return locators.summary.has(k) ? 'summary' as const : locators.evidence.has(k) ? 'evidence' as const : 'needs-observation' as const;
+    };
+    const own = sourceFor(assertion === 'hidden' ? null : actor);
+    // A heading is page text, so in a journey plan any record counts; validation shows whether this actor sees it (P16 fix 4).
+    return own === 'needs-observation' && journey && target.role === 'heading' ? sourceFor(null) : own;
+  };
+  const recordLocators = journey ? observations.map((o) => ({ actor: o.record.actor, ...observedLocators([o]) })) : [];
+  const headingSeenBy = (name: string, actor: string | null): string | null | undefined => {
+    const k = key('heading', name);
+    const shown = recordLocators.filter(({ summary, evidence }) => summary.has(k) || evidence.has(k));
+    return shown.some((r) => r.actor === undefined || r.actor === actor) ? null : shown[0]?.actor;
   };
 
   const check = (s: PlannedScenario) => {
@@ -295,7 +306,7 @@ export function checkScenario(
   let draft: JourneyDraft = { scenario: model, numbers: model.steps.map((_, i) => i + 1), adjustments: [] };
   let found = check(model);
   for (let pass = 1; parts && found.supply && pass < MAX_PASSES; pass++) {
-    const next = adjustJourney(draft, { ...found, supply: found.supply }, { parts, plannedIds: [...planned.keys()], holds, lookup });
+    const next = adjustJourney(draft, { ...found, supply: found.supply }, { parts, plannedIds: [...planned.keys()], holds, lookup, headingSeenBy });
     if (next.adjustments.length === draft.adjustments.length) break;
     draft = next;
     found = check(draft.scenario);

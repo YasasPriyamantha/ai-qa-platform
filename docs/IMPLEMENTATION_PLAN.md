@@ -1444,7 +1444,7 @@ The recorded answers and observation records are in `tests/fixtures/live-j01/`. 
 - **For the Amends list:**
   - DEC-041 §1: in journey scenarios, `plan` re-attributes, splits or drops the model's quotes, and removes a criterion left with no quote.
   - DEC-051 item 7: an unseen locator on a visible check becomes a text check; elsewhere it is a repair reason.
-  - The platform now edits the model's steps (S1 to S6). These are the first changes to model steps; none adds an expected value or changes an address, a typed value, an actor or a credential placeholder.
+  - The steps the platform edits are now S1 to S8; none adds an expected value or changes an address, a typed value, an actor or a credential placeholder.
 
 **Known limitations (P16 fix 3):**
 - S2 and S6 check the text without its role.
@@ -1455,7 +1455,42 @@ The recorded answers and observation records are in `tests/fixtures/live-j01/`. 
 - A repair round sends only the last answer. A scenario the model left out of that answer is listed with its reasons, but its last version is not in the message.
 - The live odds are estimated from five runs.
 
-**Note for P16:** plan J01 again (main path), with the same seven observation IDs; then generate and validate.
+**Phase 9 task P16 fix 4 (2026-12-27):** heading checks and list-item scopes. After fix 3, J01's main path was planned, generated, validated 3 of 3 and approved (SCN-0005), and so were J02's two path scenarios (SCN-0007, SCN-0008). J02's main path failed validation 3 of 3 twice (SCN-0006 in plan 9f6ec2, SCN-0009 in plan b6a7ad), for two platform gaps. The text "Notifications" matches both the nav link "Notifications (0)" and the page's heading, so strict mode fails. And auditor1 checked history lines inside a list item containing the request number, which history lines don't hold. What changed, for journey scenarios in `plan` only:
+- **Heading fallback:** a heading counts as seen when any record of the plan shows it, not only the actor's own.
+- **S7:** a standalone text check whose whole text is the name of such a heading becomes a visible check of that heading.
+- **S8:** a list-item scope with a saved value that the checked text doesn't hold is removed; on an `order` check it becomes any list item.
+
+Each S7 and S8 change is a line in `adjustments`. For all plans, one instruction line asks the AI to write both checks this way itself. Otherwise plans without a journey are checked and stored as before. The proof is a browser test in `tests/integration/pipeline/service-desk-pipeline.test.ts`: it repairs the live SCN-0009, generates it and validates it 3 of 3 against the demo app. Tests use a fake AI only. Unit tests went from 2,397 to 2,413.
+
+The recorded answers of fix 3 whose adjustments changed; the other five are as before:
+
+| Plan | Answer | After fix 3 | After fix 4 | Cause |
+|---|---|---|---|---|
+| 27d5ed | round 1 | Q1; S5 three times | Q1; S5 three times; S7 nine times | S7 |
+| 27d5ed | round 2 | Q4 | Q4; S7 nine times | S7 |
+| 85cfd0 | round 1 | Q1; Q2 twice; S2; S3; S6 | Q1; Q2 twice; S2; S3; S4 | worker2's "Access denied" heading stays, so S4 moves the permission text |
+| 85cfd0 | SCN-0003 | S6 | none | the same heading stays |
+| 7e4e21 | round 1 | Q2; S2 four times; S3; S4; S5 four times | the same, and S8 (step 146, `order`) | S8 |
+
+The J02 answers: SCN-0006 is kept with nine S7 lines, and SCN-0009 with seven S7 and two S8 lines; every heading is in the actor's own record. The first answer of plan b6a7ad stays rejected for its two recorded reasons: it checks "All requests" and "Request audit", which none of its quotes and no part of the journey hold, and the platform adds no such quote. SCN-0005 is kept with exactly its stored steps.
+
+J02's plans and records are in `tests/fixtures/live-j02/`, and SCN-0005's plan is in `tests/fixtures/live-j01/approved/`. Like `live-j01`, they are demo data and are committed on purpose, although `.gitignore` keeps live `observations/` out of Git (DEC-040 §3.8). The same fields and the `approval` entries are left out.
+
+**Choices this task made (for P19):**
+- The heading fallback is for headings only: they are page text, and validation shows whether this actor sees one. S6 now fires only for a heading that no record shows, and S7 only for one that some record shows, so neither can undo the other.
+- S7 needs a text check with no scope, no target and no marker. It skips a check on the page of a `goto` to an address with a saved value, with only that actor's non-waiting checks in between (the window guard), because the denied-address rule and S4 read those steps as text. It names the other actor when only another actor's record shows the heading.
+- S8 needs a list-item scope with the marker alone. It leaves the scope when the same actor later opens an address with that value, because the scope may be how the actor saw it. It never changes rows, or `hidden` and `count` checks.
+- **For the Amends list:**
+  - DEC-051 item 7: in journey plans a heading counts as seen when any record of the plan shows it; a standalone text check whose whole text is an observed heading's name becomes a heading check.
+
+**Known limitations (P16 fix 4):**
+- S7 needs an exact heading name, and skips checks inside the window guard.
+- A heading seen only in another actor's record is accepted with no adjustment line, unless S7 made it.
+- S8 assumes a list item's checked text holds the value that identifies it. In a list that keeps growing, such as notifications, an unscoped partial text can match another run's item. Reviewers should check S8 lines.
+- S7 and S8 don't apply to plans without a journey.
+- `isDeniedOutcome` is broad: for a screen-requirements criterion it holds for any text of its sentence, heading names included. This also weakens the address rule (for P19).
+
+**Note for P16:** plan J02 again (main path only), with the same five observation IDs; then generate and validate.
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.

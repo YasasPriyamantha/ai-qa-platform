@@ -1,0 +1,36 @@
+### Page
+- Page URL: http://localhost:4320/admin/requests/REQ-0004
+- Page Title: Request REQ-0004
+### Snapshot
+```yaml
+- generic [active] [ref=f3e1]:
+  - banner [ref=f3e2]:
+    - paragraph [ref=f3e3]: Signed in as admin1
+    - navigation [ref=f3e4]:
+      - link "Home" [ref=f3e5] [cursor=pointer]:
+        - /url: /admin/requests
+      - link "Notifications (0)" [ref=f3e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f3e8]
+  - main [ref=f3e9]:
+    - heading "Request REQ-0004" [level=1] [ref=f3e10]
+    - paragraph [ref=f3e11]: Enter a reason for rejecting the request.
+    - paragraph [ref=f3e12]: "Title: Repair garden fence"
+    - paragraph [ref=f3e13]: "Description: Two fence panels are broken."
+    - paragraph [ref=f3e14]: "Preferred date: 2027-02-01"
+    - paragraph [ref=f3e15]: "Customer: customer1"
+    - paragraph [ref=f3e16]: "Status: Submitted"
+    - generic [ref=f3e17]:
+      - generic [ref=f3e18]:
+        - generic [ref=f3e19]: Worker
+        - combobox "Worker" [ref=f3e20]:
+          - option "Choose a worker" [selected]
+          - option "worker1"
+          - option "worker2"
+      - button "Approve" [ref=f3e22]
+    - generic [ref=f3e23]:
+      - generic [ref=f3e24]:
+        - generic [ref=f3e25]: Reason
+        - textbox "Reason" [ref=f3e26]
+      - button "Reject" [ref=f3e28]
+```

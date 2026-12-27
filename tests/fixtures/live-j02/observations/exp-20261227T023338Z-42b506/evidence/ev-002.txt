@@ -1,0 +1,53 @@
+### Page
+- Page URL: http://localhost:4320/admin/requests
+- Page Title: All requests
+### Snapshot
+```yaml
+- generic [active] [ref=f1e1]:
+  - banner [ref=f1e2]:
+    - paragraph [ref=f1e3]: Signed in as admin1
+    - navigation [ref=f1e4]:
+      - link "Home" [ref=f1e5] [cursor=pointer]:
+        - /url: /admin/requests
+      - link "Notifications (0)" [ref=f1e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f1e8]
+  - main [ref=f1e9]:
+    - heading "All requests" [level=1] [ref=f1e10]
+    - table [ref=f1e11]:
+      - rowgroup [ref=f1e12]:
+        - row [ref=f1e13]:
+          - columnheader "Number" [ref=f1e14]
+          - columnheader "Title" [ref=f1e15]
+          - columnheader "Customer" [ref=f1e16]
+          - columnheader "Status" [ref=f1e17]
+      - rowgroup [ref=f1e18]:
+        - row [ref=f1e19]:
+          - cell [ref=f1e20]:
+            - link "REQ-0001" [ref=f1e21] [cursor=pointer]:
+              - /url: /admin/requests/REQ-0001
+          - cell "Fix kitchen tap qa-run-my580qll-9w53uu" [ref=f1e22]
+          - cell "customer1" [ref=f1e23]
+          - cell "Booked" [ref=f1e24]
+        - row [ref=f1e25]:
+          - cell [ref=f1e26]:
+            - link "REQ-0002" [ref=f1e27] [cursor=pointer]:
+              - /url: /admin/requests/REQ-0002
+          - cell "Fix kitchen tap qa-run-my580voy-vou55f" [ref=f1e28]
+          - cell "customer1" [ref=f1e29]
+          - cell "Booked" [ref=f1e30]
+        - row [ref=f1e31]:
+          - cell [ref=f1e32]:
+            - link "REQ-0003" [ref=f1e33] [cursor=pointer]:
+              - /url: /admin/requests/REQ-0003
+          - cell "Fix kitchen tap qa-run-my5810jb-rk1ryq" [ref=f1e34]
+          - cell "customer1" [ref=f1e35]
+          - cell "Booked" [ref=f1e36]
+        - row [ref=f1e37]:
+          - cell [ref=f1e38]:
+            - link "REQ-0004" [ref=f1e39] [cursor=pointer]:
+              - /url: /admin/requests/REQ-0004
+          - cell "Repair garden fence" [ref=f1e40]
+          - cell "customer1" [ref=f1e41]
+          - cell "Submitted" [ref=f1e42]
+```

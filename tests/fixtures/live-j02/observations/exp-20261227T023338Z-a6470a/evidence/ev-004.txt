@@ -1,0 +1,21 @@
+### Page
+- Page URL: http://localhost:4320/notifications
+- Page Title: Notifications
+### Snapshot
+```yaml
+- generic [active] [ref=f3e1]:
+  - banner [ref=f3e2]:
+    - paragraph [ref=f3e3]: Signed in as worker1
+    - navigation [ref=f3e4]:
+      - link "Home" [ref=f3e5] [cursor=pointer]:
+        - /url: /worker/jobs
+      - link "Notifications (0)" [ref=f3e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f3e8]
+  - main [ref=f3e9]:
+    - heading "Notifications" [level=1] [ref=f3e10]
+    - list [ref=f3e11]:
+      - listitem [ref=f3e12]: New job REQ-0003 has been assigned to you.
+      - listitem [ref=f3e13]: New job REQ-0002 has been assigned to you.
+      - listitem [ref=f3e14]: New job REQ-0001 has been assigned to you.
+```

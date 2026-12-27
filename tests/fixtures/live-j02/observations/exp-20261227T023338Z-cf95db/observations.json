@@ -1,0 +1,181 @@
+{
+ "schemaVersion": 3,
+ "explorationId": "exp-20261227T023338Z-cf95db",
+ "actor": "worker2",
+ "startUrl": "http://localhost:4320",
+ "pagesVisited": [
+  "http://localhost:4320/login",
+  "http://localhost:4320/worker/jobs",
+  "http://localhost:4320/notifications",
+  "http://localhost:4320/worker/jobs/REQ-0001"
+ ],
+ "summary": {
+  "pages": [
+   {
+    "url": "http://localhost:4320/worker/jobs",
+    "title": "My jobs",
+    "evidenceIds": [
+     "ev-002"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "My jobs",
+      "evidenceIds": [
+       "ev-002"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [],
+    "actions": [],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/worker/jobs/REQ-0001",
+    "title": "Access denied",
+    "evidenceIds": [
+     "ev-004"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Access denied",
+      "evidenceIds": [
+       "ev-004"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [],
+    "actions": [],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/notifications",
+    "title": "Notifications",
+    "evidenceIds": [
+     "ev-003"
+    ],
+    "elements": [],
+    "forms": [],
+    "links": [],
+    "actions": [],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/login",
+    "title": "Sign in to Service Desk",
+    "evidenceIds": [
+     "ev-005"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Sign in to Service Desk",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "You have been signed out.",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Username",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Password",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [
+     {
+      "name": "Sign in",
+      "fields": [
+       {
+        "role": "textbox",
+        "name": "Username",
+        "unsupported": false
+       },
+       {
+        "role": "textbox",
+        "name": "Password",
+        "unsupported": false
+       }
+      ],
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     }
+    ],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   }
+  ],
+  "blockers": [
+   {
+    "description": "The request number from step 2 was not available in the provided journey context. I opened /worker/jobs/REQ-0001 as an unconfirmed substitute; the page returned HTTP 403 and showed the title \"Access denied\". Therefore, this does not confirm the result for the intended request. The Notifications page was opened with the header link \"Notifications (0)\", but the surfaced snapshot did not expose its listed content, so I cannot confirm whether it contained a notification for the intended request.",
+    "evidenceIds": [
+     "ev-003",
+     "ev-004"
+    ],
+    "unsupported": false
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "id": "ev-001",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-001.txt"
+  },
+  {
+   "id": "ev-002",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-002.txt"
+  },
+  {
+   "id": "ev-003",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-003.txt"
+  },
+  {
+   "id": "ev-004",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-004.txt"
+  },
+  {
+   "id": "ev-005",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-005.txt"
+  }
+ ]
+}

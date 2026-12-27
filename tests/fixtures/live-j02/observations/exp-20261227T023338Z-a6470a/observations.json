@@ -1,0 +1,189 @@
+{
+ "schemaVersion": 3,
+ "explorationId": "exp-20261227T023338Z-a6470a",
+ "actor": "worker1",
+ "startUrl": "http://localhost:4320",
+ "pagesVisited": [
+  "http://localhost:4320/login",
+  "http://localhost:4320/worker/jobs",
+  "http://localhost:4320/worker/jobs/REQ-0004",
+  "http://localhost:4320/notifications"
+ ],
+ "summary": {
+  "pages": [
+   {
+    "url": "http://localhost:4320/worker/jobs",
+    "title": "My jobs",
+    "evidenceIds": [
+     "ev-002"
+    ],
+    "elements": [],
+    "forms": [],
+    "links": [],
+    "actions": [],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/worker/jobs/REQ-0004",
+    "title": "Access denied",
+    "evidenceIds": [
+     "ev-003"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Access denied",
+      "evidenceIds": [
+       "ev-003"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "text",
+      "name": "You do not have permission to open this page.",
+      "evidenceIds": [
+       "ev-003"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [],
+    "actions": [],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/notifications",
+    "title": "Notifications",
+    "evidenceIds": [
+     "ev-004"
+    ],
+    "elements": [],
+    "forms": [],
+    "links": [],
+    "actions": [],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/login",
+    "title": "Sign in to Service Desk",
+    "evidenceIds": [
+     "ev-005"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Sign in to Service Desk",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "You have been signed out.",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Username",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Password",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [
+     {
+      "name": "Sign in",
+      "fields": [
+       {
+        "role": "textbox",
+        "name": "Username",
+        "unsupported": false
+       },
+       {
+        "role": "textbox",
+        "name": "Password",
+        "unsupported": false
+       }
+      ],
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     }
+    ],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   }
+  ],
+  "blockers": [
+   {
+    "description": "The request number from the earlier customer step was not provided in the visible journey context. I used REQ-0004 as the likely number; its job URL returned HTTP 403, but I could not verify that REQ-0004 was the rejected request from that earlier step. The available snapshots for the jobs and notifications pages did not expose their contents in the returned text, so I cannot confirm the request-row or notification-list details.",
+    "evidenceIds": [
+     "ev-002",
+     "ev-003",
+     "ev-004"
+    ],
+    "unsupported": false
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "id": "ev-001",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-001.txt"
+  },
+  {
+   "id": "ev-002",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-002.txt"
+  },
+  {
+   "id": "ev-003",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-003.txt"
+  },
+  {
+   "id": "ev-004",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-004.txt"
+  },
+  {
+   "id": "ev-005",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-005.txt"
+  }
+ ]
+}

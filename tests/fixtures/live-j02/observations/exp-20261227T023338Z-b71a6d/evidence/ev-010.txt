@@ -1,0 +1,21 @@
+### Page
+- Page URL: http://localhost:4320/customer/requests/REQ-0004
+- Page Title: Request REQ-0004
+### Snapshot
+```yaml
+- generic [active] [ref=f8e1]:
+  - banner [ref=f8e2]:
+    - paragraph [ref=f8e3]: Signed in as customer1
+    - navigation [ref=f8e4]:
+      - link "Home" [ref=f8e5] [cursor=pointer]:
+        - /url: /customer/requests
+      - link "Notifications (0)" [ref=f8e6] [cursor=pointer]:
+        - /url: /notifications
+    - button "Sign out" [ref=f8e8]
+  - main [ref=f8e9]:
+    - heading "Request REQ-0004" [level=1] [ref=f8e10]
+    - paragraph [ref=f8e11]: "Title: Repair garden fence"
+    - paragraph [ref=f8e12]: "Description: Two fence panels are broken."
+    - paragraph [ref=f8e13]: "Preferred date: 2027-02-01"
+    - paragraph [ref=f8e14]: "Status: Rejected"
+```

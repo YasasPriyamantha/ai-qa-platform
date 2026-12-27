@@ -7,7 +7,7 @@
  * approved and rejected journeys and the access rules), so there is no live AI. The requirements are a fixed copy in the
  * same folder, and the exploration record there holds snapshots of the running app. Works only in os.tmpdir(). The app runs
  * in this process on one random localhost port; switching the served handler stands in for restarting it with a bug
- * switch. Needs the Playwright browser.
+ * switch. Needs the Playwright browser. One more test runs a live J02 answer after its repairs (P16 fix 4) in a project of its own.
  */
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -26,11 +26,14 @@ import { executeApproveCommand } from '../../../src/cli/approve-command.js';
 import { executeRunCommand } from '../../../src/cli/run-command.js';
 import { executeReleaseCreateCommand, executeReleaseReportCommand } from '../../../src/cli/release-command.js';
 import { createOpenAIAdapter } from '../../../src/model-providers/index.js';
+import { checkScenario, loadObservation } from '../../../src/planning/planner.js';
+import type { PlannedScenario } from '../../../src/planning/scenario.js';
 
 const REPO = process.cwd();
 const SOURCE_PROJECT = join(REPO, 'project-data', 'service-desk');
 const DEMO_APP = join(REPO, 'demo-apps', 'service-desk');
 const FIXTURES = join(REPO, 'tests', 'fixtures', 'service-desk-pipeline');
+const LIVE_J02 = join(REPO, 'tests', 'fixtures', 'live-j02');
 const DOCUMENT_ID = 'service-desk-requirements';
 const BUDGET = {
   maxTotalRequests: 5, maxInputTokensPerRequest: 30_000, maxOutputTokensPerRequest: 4_000,
@@ -94,7 +97,7 @@ describe('Service Desk whole pipeline with several actors (P7+P8)', () => {
   const servers: Server[] = [];
   const modelRequests: string[] = [];
 
-  const repositoryState = () => [SOURCE_PROJECT, DEMO_APP, FIXTURES].flatMap(fingerprint);
+  const repositoryState = () => [SOURCE_PROJECT, DEMO_APP, FIXTURES, LIVE_J02].flatMap(fingerprint);
   const read = (path: string) => JSON.parse(readFileSync(join(workspace, path), 'utf-8'));
   const listen = async (host: string, port: number) => {
     const server = createServer((req, res) => app(req, res));
@@ -245,6 +248,42 @@ describe('Service Desk whole pipeline with several actors (P7+P8)', () => {
   it('wrong-booking-time fails only J01, where customer1 reads the booked time', async () => {
     await expectOnlyFailure('wrong-booking-time', J01, BOOKED_TIME_STEP);
   }, RUN_TIMEOUT);
+
+  it('the live J02 main path, which failed 3 of 3, passes 3 of 3 after its heading and list-item repairs (P16 fix 4)', async () => {
+    app = createServiceDeskHandler();
+    const json = (...path: string[]) => JSON.parse(readFileSync(join(...path), 'utf-8'));
+    const project = join(root, 'service-desk-j02');
+    for (const dir of [['requirements'], ['specs', 'candidates'], ['tests', 'approved']]) mkdirSync(join(project, ...dir), { recursive: true });
+    const j02Config = join(project, 'project.config.json');
+    writeFileSync(j02Config, readFileSync(configPath));
+    const planning = join(REPO, 'tests', 'fixtures', 'journey-planning');
+    for (const file of ['registry.json', 'sections.json']) copyFileSync(join(planning, file), join(project, 'requirements', file));
+    const key = 'service-desk-journeys#J02';
+    const journey = json(LIVE_J02, 'journeys.json').journeys[key];
+    writeFileSync(join(project, 'requirements', 'journeys.json'), JSON.stringify({ schemaVersion: '1.0', journeys: { [key]: journey } }));
+
+    const { tries: _t, repair: _r, ...plan } = json(LIVE_J02, 'plans', 'plan-20261227T025025Z-b6a7ad.json');
+    // The scenario as the model wrote it: without the platform's fields, and with every step field.
+    const { scenarioId, requirementVersions: _rv, sectionVersions: _sv, status: _s, candidateFile: _c, validation: _v, adjustments: _a, journey: _j, steps, ...rest } = plan.scenarios[0];
+    const model = { ...rest, journeyPath: 'main', steps: steps.map(({ locatorSource: _l, ...step }: Record<string, unknown>) => ({ within: null, items: null, wait: null, ...step })) } as PlannedScenario;
+    const requirements = json(planning, 'registry.json').requirements;
+    const checked = checkScenario(model, new Map(plan.requirementIds.map((id: string) => [id, requirements[id]])), plan.explorationIds.map((id: string) => loadObservation(LIVE_J02, id)),
+      json(configPath).actors, json(planning, 'sections.json').sections, { journey, pathIds: ['J02-A', 'J02-B'] }, []);
+    if ('reasons' in checked) throw new Error(checked.reasons.join('\n'));
+    const kept = checked.scenario;
+    expect(kept.adjustments).toEqual(expect.arrayContaining([expect.stringMatching(/^step 65: text "Notifications" checked as heading /), expect.stringMatching(/^step 93: list item containing .* removed/)]));
+    writeFileSync(join(project, 'specs', 'candidates', `${plan.planId}.json`), JSON.stringify({ ...plan, status: 'draft', scenarios: [{ scenarioId, ...kept }] }));
+
+    const generated = await cli(() => executeGenerateCommand({ configPath: j02Config, planId: plan.planId, replace: false, rootDir: root }));
+    expect(generated.code, generated.out).toBe(0);
+    expect(generated.out).toContain('Candidates: 1 written, 0 skipped');
+    const validated = await cli(() => executeValidateCommand({ configPath: j02Config, planId: plan.planId, rootDir: root }));
+    const { validation } = json(project, 'specs', 'candidates', `${plan.planId}.json`).scenarios[0];
+    const statuses = validation.runs.map((r: { testStatus: string }) => r.testStatus);
+    console.log(`J02 ${scenarioId}: ${validation.verdict} (${statuses.join(', ')})\n${kept.adjustments?.join('\n')}`);
+    expect(validated.code, validated.out).toBe(0);
+    expect(statuses).toEqual(['passed', 'passed', 'passed']);
+  }, 120_000);
 
   it('used no live AI and left the repository unchanged', () => {
     expect(modelRequests).toHaveLength(1);

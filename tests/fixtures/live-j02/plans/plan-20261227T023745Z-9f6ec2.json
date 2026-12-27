@@ -1,0 +1,1733 @@
+{
+ "schemaVersion": 1,
+ "planId": "plan-20261227T023745Z-9f6ec2",
+ "projectId": "service-desk",
+ "status": "generated",
+ "createdAt": "2026-12-27T02:37:45.484Z",
+ "requirementIds": [
+  "SD-002",
+  "SD-003",
+  "SD-004",
+  "SD-007",
+  "SD-008",
+  "SD-009",
+  "SD-010",
+  "SD-011",
+  "SD-012",
+  "SD-014",
+  "SD-016",
+  "SD-018",
+  "SD-019",
+  "SD-020",
+  "SD-021",
+  "SD-023"
+ ],
+ "excluded": [],
+ "explorationIds": [
+  "exp-20261227T023338Z-b71a6d",
+  "exp-20261227T023338Z-42b506",
+  "exp-20261227T023338Z-a6470a",
+  "exp-20261227T023338Z-cf95db",
+  "exp-20261227T023338Z-ef17f9"
+ ],
+ "provider": {
+  "providerId": "openai",
+  "modelId": "gpt-6-luna"
+ },
+ "limits": {
+  "maxScenarios": 20,
+  "maxAiRequests": 4
+ },
+ "usage": {
+  "aiRequests": 1,
+  "inputTokens": 17662,
+  "outputTokens": 10806
+ },
+ "stopReason": "completed",
+ "error": null,
+ "scenarios": [
+  {
+   "title": "J02 main — Reject a request and verify its effects across roles",
+   "requirementIds": [
+    "SD-002",
+    "SD-003",
+    "SD-004",
+    "SD-007",
+    "SD-008",
+    "SD-009",
+    "SD-011",
+    "SD-012",
+    "SD-014",
+    "SD-016",
+    "SD-018",
+    "SD-019",
+    "SD-020",
+    "SD-021",
+    "SD-023"
+   ],
+   "categories": [
+    "functional",
+    "end-to-end",
+    "black-box",
+    "regression"
+   ],
+   "priority": "medium",
+   "risk": "medium",
+   "role": null,
+   "actors": [
+    "customer1",
+    "admin1",
+    "worker1",
+    "worker2",
+    "auditor1"
+   ],
+   "preconditions": [
+    "Signed out."
+   ],
+   "testData": [
+    "Title: Repair garden fence {{run}}",
+    "Description: Two fence panels are broken.",
+    "Preferred date: 2027-02-01",
+    "Rejection reason: We do not cover your area."
+   ],
+   "steps": [
+    {
+     "actor": "customer1",
+     "action": "goto",
+     "target": null,
+     "value": "/login",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Username"
+     },
+     "value": "{{credential:customer1.username}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Password"
+     },
+     "value": "{{credential:customer1.password}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign in"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "My requests",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Signed in as customer1",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "link",
+      "name": "New request"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Title"
+     },
+     "value": "Repair garden fence {{run}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Description"
+     },
+     "value": "Two fence panels are broken.",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Preferred date"
+     },
+     "value": "2027-02-01",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Submit request"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "save",
+     "target": null,
+     "value": "Request <number> has been submitted.",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Request {{saved:number}} has been submitted.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Repair garden fence {{run}}",
+     "assertion": "text",
+     "within": {
+      "role": "row",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Submitted",
+     "assertion": "text",
+     "within": {
+      "role": "row",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign out"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "You have been signed out.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "goto",
+     "target": null,
+     "value": "/login",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Username"
+     },
+     "value": "{{credential:admin1.username}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Password"
+     },
+     "value": "{{credential:admin1.password}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign in"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "All requests",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Repair garden fence {{run}}",
+     "assertion": "text",
+     "within": {
+      "role": "row",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "goto",
+     "target": null,
+     "value": "/admin/requests/{{saved:number}}",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Title: Repair garden fence {{run}}",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Customer: customer1",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Status: Submitted",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": {
+      "role": "textbox",
+      "name": "Reason"
+     },
+     "value": null,
+     "assertion": "visible",
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": {
+      "role": "button",
+      "name": "Reject"
+     },
+     "value": null,
+     "assertion": "visible",
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Reject"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Enter a reason for rejecting the request.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Status: Submitted",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Reason"
+     },
+     "value": "We do not cover your area.",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Reject"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Request {{saved:number}} has been rejected.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Status: Rejected",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": {
+      "role": "button",
+      "name": "Reject"
+     },
+     "value": null,
+     "assertion": "hidden",
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": {
+      "role": "button",
+      "name": "Approve"
+     },
+     "value": null,
+     "assertion": "hidden",
+     "locatorSource": "evidence"
+    },
+    {
+     "actor": "admin1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign out"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "evidence"
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "You have been signed out.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "goto",
+     "target": null,
+     "value": "/login",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Username"
+     },
+     "value": "{{credential:customer1.username}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Password"
+     },
+     "value": "{{credential:customer1.password}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign in"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "My requests",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Rejected",
+     "assertion": "text",
+     "within": {
+      "role": "row",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "goto",
+     "target": null,
+     "value": "/notifications",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Notifications",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Your request {{saved:number}} has been rejected. Reason: We do not cover your area.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "link",
+      "name": "Home"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Rejected",
+     "assertion": "text",
+     "within": {
+      "role": "row",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "goto",
+     "target": null,
+     "value": "/customer/requests/{{saved:number}}",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Request {{saved:number}}",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Title: Repair garden fence {{run}}",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Status: Rejected",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign out"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "You have been signed out.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "worker1",
+     "action": "goto",
+     "target": null,
+     "value": "/login",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "worker1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Username"
+     },
+     "value": "{{credential:worker1.username}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "worker1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Password"
+     },
+     "value": "{{credential:worker1.password}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "worker1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign in"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "worker1",
+     "action": "expect",
+     "target": null,
+     "value": "My jobs",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "worker1",
+     "action": "expect",
+     "target": null,
+     "value": null,
+     "assertion": "hidden",
+     "within": {
+      "role": "row",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "worker1",
+     "action": "goto",
+     "target": null,
+     "value": "/worker/jobs/{{saved:number}}",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "worker1",
+     "action": "expect",
+     "target": null,
+     "value": "You do not have permission to open this page.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "worker1",
+     "action": "goto",
+     "target": null,
+     "value": "/notifications",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "worker1",
+     "action": "expect",
+     "target": null,
+     "value": "Notifications",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "worker1",
+     "action": "expect",
+     "target": null,
+     "value": null,
+     "assertion": "hidden",
+     "within": {
+      "role": "listitem",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "worker1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign out"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "evidence"
+    },
+    {
+     "actor": "worker1",
+     "action": "expect",
+     "target": null,
+     "value": "You have been signed out.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "worker2",
+     "action": "goto",
+     "target": null,
+     "value": "/login",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "worker2",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Username"
+     },
+     "value": "{{credential:worker2.username}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "worker2",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Password"
+     },
+     "value": "{{credential:worker2.password}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "worker2",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign in"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "worker2",
+     "action": "expect",
+     "target": null,
+     "value": "My jobs",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "worker2",
+     "action": "expect",
+     "target": null,
+     "value": null,
+     "assertion": "hidden",
+     "within": {
+      "role": "row",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "worker2",
+     "action": "goto",
+     "target": null,
+     "value": "/worker/jobs/{{saved:number}}",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "worker2",
+     "action": "expect",
+     "target": null,
+     "value": "You do not have permission to open this page.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "worker2",
+     "action": "goto",
+     "target": null,
+     "value": "/notifications",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "worker2",
+     "action": "expect",
+     "target": null,
+     "value": "Notifications",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "worker2",
+     "action": "expect",
+     "target": null,
+     "value": null,
+     "assertion": "hidden",
+     "within": {
+      "role": "listitem",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "worker2",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign out"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "evidence"
+    },
+    {
+     "actor": "worker2",
+     "action": "expect",
+     "target": null,
+     "value": "You have been signed out.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "auditor1",
+     "action": "goto",
+     "target": null,
+     "value": "/login",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "auditor1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Username"
+     },
+     "value": "{{credential:auditor1.username}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "auditor1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Password"
+     },
+     "value": "{{credential:auditor1.password}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "auditor1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign in"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "auditor1",
+     "action": "expect",
+     "target": null,
+     "value": "Request audit",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "auditor1",
+     "action": "expect",
+     "target": null,
+     "value": "Repair garden fence {{run}}",
+     "assertion": "text",
+     "within": {
+      "role": "row",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "auditor1",
+     "action": "goto",
+     "target": null,
+     "value": "/auditor/requests/{{saved:number}}",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "auditor1",
+     "action": "expect",
+     "target": null,
+     "value": "Audit of {{saved:number}}",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "auditor1",
+     "action": "expect",
+     "target": {
+      "role": "heading",
+      "name": "History"
+     },
+     "value": null,
+     "assertion": "visible",
+     "locatorSource": "evidence"
+    },
+    {
+     "actor": "auditor1",
+     "action": "expect",
+     "target": null,
+     "value": null,
+     "assertion": "order",
+     "within": {
+      "role": "listitem",
+      "containing": ""
+     },
+     "items": [
+      "customer1 submitted the request.",
+      "admin1 rejected the request. Reason: We do not cover your area."
+     ],
+     "locatorSource": null
+    },
+    {
+     "actor": "auditor1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign out"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "auditor1",
+     "action": "expect",
+     "target": null,
+     "value": "You have been signed out.",
+     "assertion": "text",
+     "locatorSource": null
+    }
+   ],
+   "expectedResults": [
+    {
+     "requirementId": "SD-002",
+     "quote": "My requests"
+    },
+    {
+     "requirementId": "SD-003",
+     "quote": "Signed in as customer1"
+    },
+    {
+     "requirementId": "SD-004",
+     "quote": "You have been signed out."
+    },
+    {
+     "requirementId": "SD-007",
+     "quote": "Status: Rejected"
+    },
+    {
+     "requirementId": "SD-008",
+     "quote": "My requests"
+    },
+    {
+     "requirementId": "SD-009",
+     "quote": "Request <number> has been submitted."
+    },
+    {
+     "requirementId": "SD-011",
+     "quote": "All requests"
+    },
+    {
+     "requirementId": "SD-012",
+     "quote": "Customer: customer1"
+    },
+    {
+     "requirementId": "SD-014",
+     "quote": "Enter a reason for rejecting the request."
+    },
+    {
+     "requirementId": "SD-014",
+     "quote": "Request <number> has been rejected."
+    },
+    {
+     "requirementId": "SD-016",
+     "quote": "My jobs"
+    },
+    {
+     "requirementId": "SD-018",
+     "quote": "You do not have permission to open this page."
+    },
+    {
+     "requirementId": "SD-019",
+     "quote": "Request audit"
+    },
+    {
+     "requirementId": "SD-020",
+     "quote": "customer1 submitted the request."
+    },
+    {
+     "requirementId": "SD-020",
+     "quote": "admin1 rejected the request. Reason: We do not cover your area."
+    },
+    {
+     "requirementId": "SD-021",
+     "quote": "Notifications"
+    },
+    {
+     "requirementId": "SD-023",
+     "quote": "Your request <number> has been rejected. Reason: We do not cover your area."
+    },
+    {
+     "requirementId": "SD-007",
+     "quote": "`/customer/requests` shows \"Request <number> has been submitted.\"; the table has a row with that request number, \"Repair garden fence\" and \"Submitted\"."
+    },
+    {
+     "requirementId": "SD-002",
+     "quote": "`/admin/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\", \"Customer: customer1\" and \"Status: Submitted\", the field \"Reason\" and the button \"Reject\"."
+    },
+    {
+     "requirementId": "SD-007",
+     "quote": "The page shows \"Request <number> has been rejected.\" and the line \"Status: Rejected\"; \"Approve\" and \"Reject\" are no longer shown."
+    },
+    {
+     "requirementId": "SD-002",
+     "quote": "`/auditor/requests/<number>` shows the heading \"Audit of <number>\" and the line \"Status: Rejected\"; under \"History\" the events are, in this order: \"customer1 submitted the request.\", \"admin1 rejected the request. Reason: We do not cover your area.\""
+    }
+   ],
+   "questions": [],
+   "scenarioId": "SCN-0006",
+   "requirementVersions": {
+    "SD-002": 2,
+    "SD-003": 2,
+    "SD-004": 2,
+    "SD-007": 2,
+    "SD-008": 2,
+    "SD-009": 2,
+    "SD-011": 2,
+    "SD-012": 2,
+    "SD-014": 2,
+    "SD-016": 2,
+    "SD-018": 2,
+    "SD-019": 2,
+    "SD-020": 2,
+    "SD-021": 2,
+    "SD-023": 2
+   },
+   "sectionVersions": {
+    "service-desk-requirements#S1": 1,
+    "service-desk-requirements#S2": 1,
+    "service-desk-requirements#appendix-A": 1,
+    "service-desk-requirements#S4": 1,
+    "service-desk-requirements#S5": 1,
+    "service-desk-requirements#S7": 1,
+    "service-desk-requirements#S8": 1,
+    "service-desk-requirements#S9": 1,
+    "service-desk-requirements#S10": 1,
+    "service-desk-requirements#S11": 1,
+    "service-desk-requirements#S12": 1,
+    "service-desk-requirements#S13": 1
+   },
+   "journey": {
+    "key": "service-desk-journeys#J02",
+    "journeyId": "J02",
+    "pathId": null,
+    "contentVersion": 1
+   },
+   "status": "needs-revision",
+   "candidateFile": "tests/candidates/SCN-0006.spec.ts",
+   "validation": {
+    "validatedAt": "2026-12-27T02:42:07.793Z",
+    "verdict": "failing",
+    "reason": "failed in 3 of 3 executions: Error: expect(locator).toBeVisible() failed",
+    "candidateSha256": "02394833a8c2b76d6830137516cdc9a79681f5126c14604869f8326eef3c03d6",
+    "runs": [
+     {
+      "runId": "2026-12-27T02-42-07-887Z",
+      "runStatus": "failed",
+      "testStatus": "failed"
+     },
+     {
+      "runId": "2026-12-27T02-42-15-669Z",
+      "runStatus": "failed",
+      "testStatus": "failed"
+     },
+     {
+      "runId": "2026-12-27T02-42-23-066Z",
+      "runStatus": "failed",
+      "testStatus": "failed"
+     }
+    ]
+   }
+  },
+  {
+   "title": "J02-A — Reject with a reason made only of spaces",
+   "requirementIds": [
+    "SD-009",
+    "SD-014"
+   ],
+   "categories": [
+    "functional",
+    "end-to-end",
+    "black-box",
+    "regression"
+   ],
+   "priority": "medium",
+   "risk": "medium",
+   "role": null,
+   "actors": [
+    "customer1",
+    "admin1"
+   ],
+   "preconditions": [
+    "Signed out."
+   ],
+   "testData": [
+    "Title: Repair garden fence {{run}}",
+    "Description: Two fence panels are broken.",
+    "Preferred date: 2027-02-01",
+    "Reason: three spaces."
+   ],
+   "steps": [
+    {
+     "actor": "customer1",
+     "action": "goto",
+     "target": null,
+     "value": "/login",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Username"
+     },
+     "value": "{{credential:customer1.username}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Password"
+     },
+     "value": "{{credential:customer1.password}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign in"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "link",
+      "name": "New request"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Title"
+     },
+     "value": "Repair garden fence {{run}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Description"
+     },
+     "value": "Two fence panels are broken.",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Preferred date"
+     },
+     "value": "2027-02-01",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Submit request"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "save",
+     "target": null,
+     "value": "Request <number> has been submitted.",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign out"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "goto",
+     "target": null,
+     "value": "/login",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Username"
+     },
+     "value": "{{credential:admin1.username}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Password"
+     },
+     "value": "{{credential:admin1.password}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign in"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Repair garden fence {{run}}",
+     "assertion": "text",
+     "within": {
+      "role": "row",
+      "containing": "{{saved:number}}"
+     },
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "goto",
+     "target": null,
+     "value": "/admin/requests/{{saved:number}}",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Reject"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Enter a reason for rejecting the request.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Status: Submitted",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Reason"
+     },
+     "value": "   ",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Reject"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Enter a reason for rejecting the request.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "admin1",
+     "action": "expect",
+     "target": null,
+     "value": "Status: Submitted",
+     "assertion": "text",
+     "locatorSource": null
+    }
+   ],
+   "expectedResults": [
+    {
+     "requirementId": "SD-014",
+     "quote": "Enter a reason for rejecting the request."
+    },
+    {
+     "requirementId": "SD-014",
+     "quote": "Status: Submitted"
+    },
+    {
+     "requirementId": "SD-009",
+     "quote": "`/customer/requests` shows \"Request <number> has been submitted.\"; the table has a row with that request number, \"Repair garden fence\" and \"Submitted\"."
+    }
+   ],
+   "questions": [],
+   "scenarioId": "SCN-0007",
+   "requirementVersions": {
+    "SD-009": 2,
+    "SD-014": 2
+   },
+   "sectionVersions": {
+    "service-desk-requirements#S5": 1,
+    "service-desk-requirements#S8": 1
+   },
+   "journey": {
+    "key": "service-desk-journeys#J02",
+    "journeyId": "J02",
+    "pathId": "J02-A",
+    "contentVersion": 1
+   },
+   "adjustments": [
+    "quote \"My requests\" of SD-002 dropped: no step checks it",
+    "quote \"Request <number> has been submitted.\" of SD-009 dropped: no step checks it",
+    "requirement SD-002 removed: it has no quote left"
+   ],
+   "status": "approved",
+   "candidateFile": "tests/candidates/SCN-0007.spec.ts",
+   "validation": {
+    "validatedAt": "2026-12-27T02:42:07.793Z",
+    "verdict": "validated",
+    "reason": null,
+    "candidateSha256": "79db1f00f56cdf6c3a1e83093857d9d42a248907c4896cd4f102a30663c1bb80",
+    "runs": [
+     {
+      "runId": "2026-12-27T02-42-07-887Z",
+      "runStatus": "failed",
+      "testStatus": "passed"
+     },
+     {
+      "runId": "2026-12-27T02-42-15-669Z",
+      "runStatus": "failed",
+      "testStatus": "passed"
+     },
+     {
+      "runId": "2026-12-27T02-42-23-066Z",
+      "runStatus": "failed",
+      "testStatus": "passed"
+     }
+    ]
+   }
+  },
+  {
+   "title": "J02-B — Submit an incomplete request and an invalid preferred date",
+   "requirementIds": [
+    "SD-009"
+   ],
+   "categories": [
+    "functional",
+    "end-to-end",
+    "black-box",
+    "regression"
+   ],
+   "priority": "medium",
+   "risk": "medium",
+   "role": null,
+   "actors": [
+    "customer1"
+   ],
+   "preconditions": [
+    "Signed out."
+   ],
+   "testData": [
+    "Empty submission.",
+    "Invalid preferred date: 2027-02-30."
+   ],
+   "steps": [
+    {
+     "actor": "customer1",
+     "action": "goto",
+     "target": null,
+     "value": "/login",
+     "assertion": null,
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Username"
+     },
+     "value": "{{credential:customer1.username}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Password"
+     },
+     "value": "{{credential:customer1.password}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Sign in"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "link",
+      "name": "New request"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Submit request"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Enter a title.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Enter a description.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Enter the preferred date as YYYY-MM-DD.",
+     "assertion": "text",
+     "locatorSource": null
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Title"
+     },
+     "value": "Repair garden fence {{run}}",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Description"
+     },
+     "value": "Two fence panels are broken.",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "fill",
+     "target": {
+      "role": "textbox",
+      "name": "Preferred date"
+     },
+     "value": "2027-02-30",
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "click",
+     "target": {
+      "role": "button",
+      "name": "Submit request"
+     },
+     "value": null,
+     "assertion": null,
+     "locatorSource": "summary"
+    },
+    {
+     "actor": "customer1",
+     "action": "expect",
+     "target": null,
+     "value": "Enter the preferred date as YYYY-MM-DD.",
+     "assertion": "text",
+     "locatorSource": null
+    }
+   ],
+   "expectedResults": [
+    {
+     "requirementId": "SD-009",
+     "quote": "Enter a title."
+    },
+    {
+     "requirementId": "SD-009",
+     "quote": "Enter a description."
+    },
+    {
+     "requirementId": "SD-009",
+     "quote": "Enter the preferred date as YYYY-MM-DD."
+    }
+   ],
+   "questions": [],
+   "scenarioId": "SCN-0008",
+   "requirementVersions": {
+    "SD-009": 2
+   },
+   "sectionVersions": {
+    "service-desk-requirements#S5": 1
+   },
+   "journey": {
+    "key": "service-desk-journeys#J02",
+    "journeyId": "J02",
+    "pathId": "J02-B",
+    "contentVersion": 1
+   },
+   "adjustments": [
+    "quote \"My requests\" of SD-002 dropped: no step checks it",
+    "requirement SD-002 removed: it has no quote left"
+   ],
+   "status": "approved",
+   "candidateFile": "tests/candidates/SCN-0008.spec.ts",
+   "validation": {
+    "validatedAt": "2026-12-27T02:42:07.793Z",
+    "verdict": "validated",
+    "reason": null,
+    "candidateSha256": "cc577cd8129dda9f03eb7674e4b1884f3170c53fd8f05a2d431d6ee622ae0f10",
+    "runs": [
+     {
+      "runId": "2026-12-27T02-42-07-887Z",
+      "runStatus": "failed",
+      "testStatus": "passed"
+     },
+     {
+      "runId": "2026-12-27T02-42-15-669Z",
+      "runStatus": "failed",
+      "testStatus": "passed"
+     },
+     {
+      "runId": "2026-12-27T02-42-23-066Z",
+      "runStatus": "failed",
+      "testStatus": "passed"
+     }
+    ]
+   }
+  }
+ ],
+ "rejected": [],
+ "notCovered": [
+  {
+   "requirementId": "SD-010",
+   "case": "expected result"
+  }
+ ],
+ "conflicts": [],
+ "questions": []
+}

@@ -1,5 +1,5 @@
 /**
- * Repairs of a model's journey scenario (Phase 9 task P16 fix 3). `plan` checks the scenario, adjustJourney() repairs the
+ * Repairs of a model's journey scenario (Phase 9 tasks P16 fix 3 and fix 4). `plan` checks the scenario, adjustJourney() repairs the
  * small slips the checks found in a copy, and `plan` checks the copy again. Each repair is recorded as one line with the
  * model's own step number. A repair never adds an expected value that the model did not write, and never changes an
  * address, a typed value, an actor or a credential placeholder.
@@ -7,7 +7,7 @@
 
 import { partsWith, type JourneyPart } from './journey-text.js';
 import type { PlannedScenario } from './scenario.js';
-import { hasMarker, isDeniedOutcome, savedNameOf, type QuoteSupply, type RequirementLookup } from './scenario-rules.js';
+import { hasMarker, isDeniedOutcome, savedNameOf, valueParts, type QuoteSupply, type RequirementLookup } from './scenario-rules.js';
 
 type Quote = PlannedScenario['expectedResults'][number];
 type Step = PlannedScenario['steps'][number];
@@ -23,7 +23,7 @@ export interface JourneyDraft {
 export interface JourneyFindings {
   /** The quotes whose text is not from the requirement they name. */
   readonly refusedQuotes: readonly number[];
-  /** The steps with a locator that no record of their actor shows. */
+  /** The steps with a locator that no record of their actor shows; for a heading, no record at all. */
   readonly unseenLocators: readonly number[];
   readonly supply: QuoteSupply;
 }
@@ -35,13 +35,18 @@ export interface JourneyTexts {
   /** Whether the text of a planned requirement holds a quote. */
   readonly holds: (requirementId: string, quote: string) => boolean;
   readonly lookup: RequirementLookup;
+  /**
+   * Whose record shows a heading of this name: null for a record of the step's actor or of no actor, otherwise the actor
+   * of the first record that shows it; undefined when no record does.
+   */
+  readonly headingSeenBy: (name: string, actor: string | null) => string | null | undefined;
 }
 
 /** One pass of repairs; `adjustments` grows exactly when something changed. */
 export function adjustJourney(draft: JourneyDraft, found: JourneyFindings, texts: JourneyTexts): JourneyDraft {
   const { scenario } = draft;
   const { expectedResults, requirementIds, log: quoteLog } = adjustQuotes(scenario, found, texts);
-  const { steps, log: stepLog } = adjustSteps(draft, found, texts.lookup);
+  const { steps, log: stepLog } = adjustSteps(draft, found, texts);
   return {
     scenario: { ...scenario, requirementIds, expectedResults, steps: steps.map(({ step }) => step) },
     numbers: steps.map(({ n }) => n),
@@ -90,8 +95,31 @@ function adjustQuotes(s: PlannedScenario, { refusedQuotes, supply }: JourneyFind
   return { expectedResults, requirementIds: s.requirementIds.filter((id) => !emptied.has(id)), log };
 }
 
+/** Whether a text holds the marker of a saved value: of the one named, or of any. */
+const holdsSaved = (text: string | null, name?: string) => valueParts(text ?? '').some((p) => p.kind === 'saved' && (name === undefined || p.text === name));
+
+/** Whether step `i` is checked on the page that a goto to an address with a saved value opened: the rule for a denied address and S4 read these steps. */
+function isInAddressWindow(steps: readonly Step[], i: number): boolean {
+  const { actor } = steps[i];
+  let before = i - 1;
+  while (before >= 0 && steps[before].actor === actor && steps[before].action === 'expect' && !steps[before].wait) before--;
+  return before >= 0 && steps[before].actor === actor && steps[before].action === 'goto' && holdsSaved(steps[before].value);
+}
+
+/** The name of the saved value that a check's list-item scope holds alone, when the checked text does not hold it (S8). */
+function idleScopeName(steps: readonly Step[], i: number): string | undefined {
+  const { actor, target, value, assertion, within, items } = steps[i];
+  const [part, ...others] = valueParts(within?.containing.trim() ?? '');
+  if (target || within?.role !== 'listitem' || part?.kind !== 'saved' || others.length > 0) return undefined;
+  const texts = assertion === 'text' && value !== null ? [value] : assertion === 'order' ? items ?? [] : [];
+  if (texts.length === 0 || texts.some((t) => holdsSaved(t, part.text))) return undefined;
+  // The scope may be how the actor saw the value, which an address needs (DEC-051 item 10).
+  const isOpenedLater = steps.slice(i + 1).some((s) => s.actor === actor && (s.action === 'goto' || (s.action === 'expect' && s.assertion === 'url')) && holdsSaved(s.value, part.text));
+  return isOpenedLater ? undefined : part.text;
+}
+
 /** Removes, rewrites or moves expect and save steps that can't work as written. */
-function adjustSteps({ scenario, numbers }: JourneyDraft, { unseenLocators, supply }: JourneyFindings, lookup: RequirementLookup) {
+function adjustSteps({ scenario, numbers }: JourneyDraft, { unseenLocators, supply }: JourneyFindings, { lookup, headingSeenBy }: JourneyTexts) {
   const log: string[] = [];
   const steps = scenario.steps.flatMap((step, i): Array<{ n: number; step: Step }> => {
     const { action, assertion, target, value } = step;
@@ -110,6 +138,20 @@ function adjustSteps({ scenario, numbers }: JourneyDraft, { unseenLocators, supp
     if ((assertion === 'hidden' || assertion === 'order') && value !== null) {
       log.push(`step ${n}: value "${value}" removed, because the check ${assertion} takes none`);
       return [{ n, step: { ...step, value: null } }];
+    }
+    const idle = idleScopeName(scenario.steps, i);
+    if (idle !== undefined) {
+      const isOrder = assertion === 'order';
+      log.push(`step ${n}: list item containing "{{saved:${idle}}}" ${isOrder ? 'became any list item, because no item holds that value' : 'removed, because the text doesn\'t hold that value'}`);
+      return [{ n, step: { ...step, within: isOrder ? { role: 'listitem', containing: '' } : null } }];
+    }
+    if (assertion === 'text' && !target && !step.within && value !== null && !hasMarker(value) && !isInAddressWindow(scenario.steps, i)) {
+      const name = value.replace(/\s+/g, ' ').trim();
+      const seenBy = headingSeenBy(name, step.actor);
+      if (seenBy !== undefined) {
+        log.push(`step ${n}: text "${name}" checked as heading "${name}"${seenBy === null ? '' : ` (seen by ${seenBy})`}`);
+        return [{ n, step: { ...step, target: { role: 'heading', name }, assertion: 'visible', value: null } }];
+      }
     }
     return [{ n, step }];
   });

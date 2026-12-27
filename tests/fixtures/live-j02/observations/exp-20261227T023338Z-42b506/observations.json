@@ -1,0 +1,276 @@
+{
+ "schemaVersion": 3,
+ "explorationId": "exp-20261227T023338Z-42b506",
+ "actor": "admin1",
+ "startUrl": "http://localhost:4320",
+ "pagesVisited": [
+  "http://localhost:4320/login",
+  "http://localhost:4320/admin/requests",
+  "http://localhost:4320/admin/requests/REQ-0004"
+ ],
+ "summary": {
+  "pages": [
+   {
+    "url": "http://localhost:4320/admin/requests",
+    "title": "All requests",
+    "evidenceIds": [
+     "ev-002"
+    ],
+    "elements": [
+     {
+      "role": "link",
+      "name": "REQ-0004",
+      "evidenceIds": [
+       "ev-002",
+       "ev-003"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [],
+    "links": [
+     {
+      "name": "REQ-0004",
+      "url": "http://localhost:4320/admin/requests/REQ-0004",
+      "evidenceIds": [
+       "ev-002",
+       "ev-003"
+      ],
+      "unsupported": false
+     }
+    ],
+    "actions": [
+     {
+      "role": "link",
+      "name": "REQ-0004",
+      "evidenceIds": [
+       "ev-002",
+       "ev-003"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/admin/requests/REQ-0004",
+    "title": "Request REQ-0004",
+    "evidenceIds": [
+     "ev-003",
+     "ev-004",
+     "ev-005"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Request REQ-0004",
+      "evidenceIds": [
+       "ev-003",
+       "ev-004",
+       "ev-005"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Reason",
+      "evidenceIds": [
+       "ev-003",
+       "ev-004"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Reject",
+      "evidenceIds": [
+       "ev-003",
+       "ev-004"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "Enter a reason for rejecting the request.",
+      "evidenceIds": [
+       "ev-004"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "Request REQ-0004 has been rejected.",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "generic",
+      "name": "Status: Rejected",
+      "evidenceIds": [
+       "ev-005"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [
+     {
+      "name": "Reject",
+      "fields": [
+       {
+        "role": "textbox",
+        "name": "Reason",
+        "unsupported": false
+       }
+      ],
+      "evidenceIds": [
+       "ev-003",
+       "ev-004"
+      ],
+      "unsupported": false
+     }
+    ],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Reject",
+      "evidenceIds": [
+       "ev-003",
+       "ev-004"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   },
+   {
+    "url": "http://localhost:4320/login",
+    "title": "Sign in to Service Desk",
+    "evidenceIds": [
+     "ev-006"
+    ],
+    "elements": [
+     {
+      "role": "heading",
+      "name": "Sign in to Service Desk",
+      "evidenceIds": [
+       "ev-006"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "status",
+      "name": "You have been signed out.",
+      "evidenceIds": [
+       "ev-006"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Username",
+      "evidenceIds": [
+       "ev-006"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "textbox",
+      "name": "Password",
+      "evidenceIds": [
+       "ev-006"
+      ],
+      "unsupported": false
+     },
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-006"
+      ],
+      "unsupported": false
+     }
+    ],
+    "forms": [
+     {
+      "name": "Sign in",
+      "fields": [
+       {
+        "role": "textbox",
+        "name": "Username",
+        "unsupported": false
+       },
+       {
+        "role": "textbox",
+        "name": "Password",
+        "unsupported": false
+       }
+      ],
+      "evidenceIds": [
+       "ev-006"
+      ],
+      "unsupported": false
+     }
+    ],
+    "links": [],
+    "actions": [
+     {
+      "role": "button",
+      "name": "Sign in",
+      "evidenceIds": [
+       "ev-006"
+      ],
+      "unsupported": false
+     }
+    ],
+    "unsupported": false
+   }
+  ],
+  "blockers": [
+   {
+    "description": "Used request REQ-0004, the matching request number opened from the admin request list. The empty-reason attempt kept it Submitted and displayed the validation message; submitting the provided reason rejected it, and the Reject action was no longer available afterward.",
+    "evidenceIds": [
+     "ev-002",
+     "ev-003",
+     "ev-004",
+     "ev-005"
+    ],
+    "unsupported": false
+   }
+  ]
+ },
+ "evidence": [
+  {
+   "id": "ev-001",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-001.txt"
+  },
+  {
+   "id": "ev-002",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-002.txt"
+  },
+  {
+   "id": "ev-003",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-003.txt"
+  },
+  {
+   "id": "ev-004",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-004.txt"
+  },
+  {
+   "id": "ev-005",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-005.txt"
+  },
+  {
+   "id": "ev-006",
+   "toolName": "browser_snapshot",
+   "file": "evidence/ev-006.txt"
+  }
+ ]
+}
