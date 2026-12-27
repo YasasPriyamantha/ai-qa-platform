@@ -109,7 +109,7 @@ function scenario(changes: Loose = {}, more: Loose[] = [], quotes: Array<{ requi
     role: null, actors: ['customer1'], journeyPath: 'main', preconditions: [], testData: [],
     steps: [
       step('goto', '/login'), step('fill', '{{credential:customer1.username}}', null, ['textbox', 'Username']), step('fill', '{{credential:customer1.password}}', null, ['textbox', 'Password']),
-      step('click', null, null, ['button', 'Sign in']), step('click', null, null, ['link', 'New request']), step('fill', ONLY_IN_STEP, null, ['textbox', 'Title']),
+      step('click', null, null, ['button', 'Sign in']), step('click', null, null, ['link', 'New request']), step('fill', `${ONLY_IN_STEP} {{run}}`, null, ['textbox', 'Title']),
       step('click', null, null, ['button', 'Submit request']), step('save', 'Request <number> has been submitted.'), text('Request {{saved:number}} has been submitted.'), ...more,
     ],
     expectedResults, questions: [], ...changes,
@@ -207,6 +207,7 @@ describe('what the AI receives', () => {
       "A target can't hold a saved value. To open a record that another actor created (for example 'click the request number from step 3'), the actor first checks, on its own screen, a text or a row that holds {{saved:<name>}}, then uses goto with that address. Open a link whose name holds a changing number, such as 'Notifications (<count>)', with goto to its address; never check a fixed count such as 'Notifications (0)'.",
       'A quote is covered only by a check whose whole text it contains: the quote "Accepted" is not covered by a check of "Status: Accepted", so quote what the check holds. A "hidden" check covers no quote: a sentence that says something is not shown or not received (for example "worker1 receives no notification for this request") is checked with a hidden check on the row or list item that contains {{saved:<name>}} (within, no target), and is not quoted; quote another part of that step or path for its criterion, or leave the ID out.',
       "Journey step, outcome and path text counts as requirement text for typed values and checks. Record a quote taken from a step, the outcome or a path against one of the IDs that part cites; it then also counts as the quote from that criterion's own sentence that each cited criterion of a scenario needs.",
+      'Add {{run}} to the data a journey scenario creates, for example to the title, and check that text with {{run}} too.',
       'The agents performed only the main path; plan a path only with elements the observations show, otherwise add a question.',
       "Plan only the scenarios of the main path and the listed paths, and no other scenario: never set journeyPath to null in this plan. This replaces the instruction to plan every requirement's expected result and negative case; cases outside the journey are planned later, in a separate plan.",
       "Never plan a step that acts on an email or SMS; add a question that starts with 'Manual step:' instead.",
@@ -234,15 +235,15 @@ describe('the rules for a journey scenario', () => {
   it('accepts a typed value found only in step text, and refuses it without the journey', async () => {
     expect(await reasonsOf(scenario())).toEqual([]);
     rmSync(planDir(), { recursive: true });
-    expect(await reasonsOf(scenario({ journeyPath: null }), PLAIN)).toEqual([`step 6: value "${ONLY_IN_STEP}" is not in the text of SD-009`]);
+    expect(await reasonsOf(scenario({ journeyPath: null }), PLAIN)).toEqual([`step 6: value "${ONLY_IN_STEP} " is not in the text of SD-009`]);
   });
 
   it('compares journey text with typography folded, and refuses text that is in no part', async () => {
     writeJourneys({ ...JOURNEY, steps: JOURNEY.steps.map((s) => (s.number === 3 ? { ...s, text: `${s.text} Note “gate – north”.` } : s)) });
-    const typed = (value: string) => { const s = scenario(); s.steps[TITLE].value = value; return s; };
+    const typed = (value: string) => { const s = scenario(); s.steps[TITLE].value = `${value} {{run}}`; return s; };
     const { set } = await plan([typed('Buy a new gate'), typed('"gate - north"')]);
     expect(set.scenarios).toHaveLength(1);
-    expect(set.rejected[0].reasons).toEqual(['step 6: value "Buy a new gate" is not in the text of SD-009 or the journey']);
+    expect(set.rejected[0].reasons).toEqual(['step 6: value "Buy a new gate " is not in the text of SD-009 or the journey']);
   });
 
   it('accepts a step quote for an ID the step cites, as its own-sentence quote and in notCovered', async () => {
@@ -393,7 +394,7 @@ describe('the stored journey and the later commands', { timeout: 30_000 }, () =>
 
   it('takes a value found only in step text through generate, validate and approve', async () => {
     const planId = await validated('J01-B');
-    expect(candidate()).toContain(`.fill('${ONLY_IN_STEP}');`);
+    expect(candidate()).toContain(`.fill('${ONLY_IN_STEP} ' + RUN);`);
     const lines = candidate().split('\n');
     expect(lines[4]).toMatch(/^\/\/ Explorations: /);
     expect(lines[5]).toBe('// Journey: J01 (J01-B), version 1');
@@ -411,7 +412,7 @@ describe('the stored journey and the later commands', { timeout: 30_000 }, () =>
     expect(candidate().split('\n')[5]).toBe('// Journey: J01 (main), version 1');
     editJson(planPath(planId), (set) => { delete set.scenarios[0].journey; });
     expect(generate(planId, true)).toBe(1);
-    expect(logs).toContain(`Skipped:    SCN-0001: step 6: value "${ONLY_IN_STEP}" is not in the text of SD-009`);
+    expect(logs).toContain(`Skipped:    SCN-0001: step 6: value "${ONLY_IN_STEP} " is not in the text of SD-009`);
   });
 
   it.each<[string, () => void]>([

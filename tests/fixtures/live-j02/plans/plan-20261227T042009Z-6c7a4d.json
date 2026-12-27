@@ -1,0 +1,4292 @@
+{
+ "schemaVersion": 1,
+ "planId": "plan-20261227T042009Z-6c7a4d",
+ "projectId": "service-desk",
+ "status": "draft",
+ "createdAt": "2026-12-27T04:20:09.089Z",
+ "requirementIds": [
+  "SD-002",
+  "SD-003",
+  "SD-004",
+  "SD-007",
+  "SD-008",
+  "SD-009",
+  "SD-010",
+  "SD-011",
+  "SD-012",
+  "SD-014",
+  "SD-016",
+  "SD-018",
+  "SD-019",
+  "SD-020",
+  "SD-021",
+  "SD-023"
+ ],
+ "excluded": [],
+ "explorationIds": [
+  "exp-20261227T023338Z-b71a6d",
+  "exp-20261227T023338Z-42b506",
+  "exp-20261227T023338Z-a6470a",
+  "exp-20261227T023338Z-cf95db",
+  "exp-20261227T023338Z-ef17f9"
+ ],
+ "provider": {
+  "providerId": "openai",
+  "modelId": "gpt-6-luna"
+ },
+ "limits": {
+  "maxScenarios": 20,
+  "maxAiRequests": 4
+ },
+ "usage": {
+  "aiRequests": 3,
+  "inputTokens": 63771,
+  "outputTokens": 25842
+ },
+ "stopReason": "completed",
+ "error": null,
+ "scenarios": [],
+ "rejected": [
+  {
+   "title": "J02 — A request is rejected",
+   "reasons": [
+    "step 19: expected \"Sign in to Service Desk\" is not in an expected-result quote",
+    "step 44: expected \"Sign in to Service Desk\" is not in an expected-result quote"
+   ]
+  }
+ ],
+ "notCovered": [
+  {
+   "requirementId": "SD-002",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-003",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-004",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-007",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-008",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-009",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-010",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-011",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-012",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-014",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-016",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-018",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-019",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-020",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-021",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "SD-023",
+   "case": "expected result"
+  },
+  {
+   "requirementId": "J02",
+   "case": "main path"
+  }
+ ],
+ "conflicts": [],
+ "questions": [],
+ "repair": {
+  "status": "done",
+  "detail": null,
+  "sent": 2,
+  "kept": 0,
+  "rounds": 2
+ },
+ "tries": [
+  {
+   "round": 1,
+   "title": "J02 — A request is rejected",
+   "reasons": [
+    "step 19: expected \"Sign in to Service Desk\" is not in an expected-result quote",
+    "step 25: expected \"All requests\" is not in an expected-result quote",
+    "step 97: expected \"Request audit\" is not in an expected-result quote"
+   ],
+   "scenario": {
+    "title": "J02 — A request is rejected",
+    "requirementIds": [
+     "SD-002",
+     "SD-003",
+     "SD-004",
+     "SD-007",
+     "SD-008",
+     "SD-009",
+     "SD-010",
+     "SD-011",
+     "SD-012",
+     "SD-014",
+     "SD-016",
+     "SD-018",
+     "SD-019",
+     "SD-020",
+     "SD-021",
+     "SD-023"
+    ],
+    "categories": [
+     "end-to-end",
+     "functional",
+     "black-box"
+    ],
+    "priority": "medium",
+    "risk": "high",
+    "role": null,
+    "actors": [
+     "customer1",
+     "admin1",
+     "worker1",
+     "worker2",
+     "auditor1"
+    ],
+    "journeyPath": "main",
+    "preconditions": [
+     "Each actor uses their own browser, which remains open for the scenario.",
+     "The actors are signed out at the start."
+    ],
+    "testData": [
+     "Title: Repair garden fence",
+     "Description: Two fence panels are broken.",
+     "Preferred date: 2027-02-01",
+     "Rejection reason: We do not cover your area.",
+     "Credential placeholders: {{credential:customer1.username}}, {{credential:customer1.password}}, {{credential:admin1.username}}, {{credential:admin1.password}}, {{credential:worker1.username}}, {{credential:worker1.password}}, {{credential:worker2.username}}, {{credential:worker2.password}}, {{credential:auditor1.username}}, {{credential:auditor1.password}}"
+    ],
+    "steps": [
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:customer1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:customer1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My requests"
+      },
+      "value": "My requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Signed in as customer1",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "link",
+       "name": "New request"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Title"
+      },
+      "value": "Repair garden fence",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Description"
+      },
+      "value": "Two fence panels are broken.",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Preferred date"
+      },
+      "value": "2027-02-01",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Submit request"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "save",
+      "target": null,
+      "value": "Request <number> has been submitted.",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}} has been submitted.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Repair garden fence",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Submitted",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "/login",
+      "assertion": "url",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Sign in to Service Desk"
+      },
+      "value": "Sign in to Service Desk",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:admin1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:admin1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "All requests"
+      },
+      "value": "All requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "goto",
+      "target": null,
+      "value": "/admin/requests/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Request {{saved:number}}"
+      },
+      "value": "Request {{saved:number}}",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Title: Repair garden fence",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Customer: customer1",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Submitted",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Reason"
+      },
+      "value": "",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Reject"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Enter a reason for rejecting the request.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Submitted",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Reason"
+      },
+      "value": "We do not cover your area.",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Reject"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}} has been rejected.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "button",
+       "name": "Approve"
+      },
+      "value": null,
+      "assertion": "hidden",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "button",
+       "name": "Reject"
+      },
+      "value": null,
+      "assertion": "hidden",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "/login",
+      "assertion": "url",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:customer1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:customer1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My requests"
+      },
+      "value": "My requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": true
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": true
+     },
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/notifications",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Notifications"
+      },
+      "value": "Notifications",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Your request {{saved:number}} has been rejected. Reason: We do not cover your area.",
+      "assertion": "text",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": true
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "link",
+       "name": "Home"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My requests"
+      },
+      "value": "My requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/customer/requests/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Request {{saved:number}}"
+      },
+      "value": "Request {{saved:number}}",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Title: Repair garden fence",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "/login",
+      "assertion": "url",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:worker1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:worker1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My jobs"
+      },
+      "value": "My jobs",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "goto",
+      "target": null,
+      "value": "/worker/jobs/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Access denied"
+      },
+      "value": "Access denied",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": "You do not have permission to open this page.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "goto",
+      "target": null,
+      "value": "/notifications",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Notifications"
+      },
+      "value": "Notifications",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:worker2.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:worker2.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My jobs"
+      },
+      "value": "My jobs",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "goto",
+      "target": null,
+      "value": "/worker/jobs/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Access denied"
+      },
+      "value": "Access denied",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": "You do not have permission to open this page.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "goto",
+      "target": null,
+      "value": "/notifications",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Notifications"
+      },
+      "value": "Notifications",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:auditor1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:auditor1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Request audit"
+      },
+      "value": "Request audit",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "goto",
+      "target": null,
+      "value": "/auditor/requests/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Audit of {{saved:number}}"
+      },
+      "value": "Audit of {{saved:number}}",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "History"
+      },
+      "value": "History",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "order",
+      "within": {
+       "role": "listitem",
+       "containing": ""
+      },
+      "items": [
+       "customer1 submitted the request.",
+       "admin1 rejected the request. Reason: We do not cover your area."
+      ],
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     }
+    ],
+    "expectedResults": [
+     {
+      "requirementId": "SD-002",
+      "quote": "As customer1, sign in. → `/customer/requests` opens with the heading \"My requests\"."
+     },
+     {
+      "requirementId": "SD-003",
+      "quote": "the header shows \"Signed in as customer1\"."
+     },
+     {
+      "requirementId": "SD-004",
+      "quote": "`/login` shows \"You have been signed out.\""
+     },
+     {
+      "requirementId": "SD-007",
+      "quote": "the table has a row with that request number, \"Repair garden fence\" and \"Submitted\"."
+     },
+     {
+      "requirementId": "SD-008",
+      "quote": "the row for the request number from step 2 shows \"Rejected\"."
+     },
+     {
+      "requirementId": "SD-009",
+      "quote": "`/customer/requests` shows \"Request <number> has been submitted.\""
+     },
+     {
+      "requirementId": "SD-010",
+      "quote": "`/customer/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\" and \"Status: Rejected\"."
+     },
+     {
+      "requirementId": "SD-011",
+      "quote": "`/admin/requests`"
+     },
+     {
+      "requirementId": "SD-012",
+      "quote": "`/admin/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\", \"Customer: customer1\" and \"Status: Submitted\"."
+     },
+     {
+      "requirementId": "SD-014",
+      "quote": "The page stays at `/admin/requests/<number>` and shows \"Enter a reason for rejecting the request.\" and the line \"Status: Submitted\"."
+     },
+     {
+      "requirementId": "SD-016",
+      "quote": "`/worker/jobs` opens with the heading \"My jobs\"."
+     },
+     {
+      "requirementId": "SD-018",
+      "quote": "HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\""
+     },
+     {
+      "requirementId": "SD-019",
+      "quote": "`/auditor/requests`"
+     },
+     {
+      "requirementId": "SD-020",
+      "quote": "under \"History\" the events are, in this order: \"customer1 submitted the request.\", \"admin1 rejected the request. Reason: We do not cover your area.\""
+     },
+     {
+      "requirementId": "SD-021",
+      "quote": "`/notifications` lists \"Your request <number> has been rejected. Reason: We do not cover your area.\""
+     },
+     {
+      "requirementId": "SD-023",
+      "quote": "customer1 receives \"Your request <number> has been rejected. Reason: We do not cover your area.\""
+     }
+    ],
+    "questions": [
+     "The auditor observation exposed the History heading but did not expose the history event list in its captured elements. Confirm that the event text is available as visible page text for the order assertion."
+    ]
+   }
+  },
+  {
+   "round": 2,
+   "title": "J02 — A request is rejected",
+   "reasons": [
+    "quote at least one part of SD-004's criterion",
+    "step 56: expected \"at most 1\" is not in an expected-result quote"
+   ],
+   "scenario": {
+    "title": "J02 — A request is rejected",
+    "requirementIds": [
+     "SD-002",
+     "SD-003",
+     "SD-004",
+     "SD-007",
+     "SD-008",
+     "SD-009",
+     "SD-010",
+     "SD-011",
+     "SD-012",
+     "SD-014",
+     "SD-016",
+     "SD-018",
+     "SD-019",
+     "SD-020",
+     "SD-021",
+     "SD-023"
+    ],
+    "categories": [
+     "end-to-end",
+     "functional",
+     "black-box"
+    ],
+    "priority": "medium",
+    "risk": "high",
+    "role": null,
+    "actors": [
+     "customer1",
+     "admin1",
+     "worker1",
+     "worker2",
+     "auditor1"
+    ],
+    "journeyPath": "main",
+    "preconditions": [
+     "Each actor uses their own browser, which remains open until the scenario ends.",
+     "The actors are signed out at the start."
+    ],
+    "testData": [
+     "Title: Repair garden fence",
+     "Description: Two fence panels are broken.",
+     "Preferred date: 2027-02-01",
+     "Rejection reason: We do not cover your area.",
+     "Credential placeholders: {{credential:customer1.username}}, {{credential:customer1.password}}, {{credential:admin1.username}}, {{credential:admin1.password}}, {{credential:worker1.username}}, {{credential:worker1.password}}, {{credential:worker2.username}}, {{credential:worker2.password}}, {{credential:auditor1.username}}, {{credential:auditor1.password}}"
+    ],
+    "steps": [
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:customer1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:customer1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My requests"
+      },
+      "value": "My requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Signed in as customer1",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "link",
+       "name": "New request"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Title"
+      },
+      "value": "Repair garden fence",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Description"
+      },
+      "value": "Two fence panels are broken.",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Preferred date"
+      },
+      "value": "2027-02-01",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Submit request"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "save",
+      "target": null,
+      "value": "Request <number> has been submitted.",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}} has been submitted.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Repair garden fence",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Submitted",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "/login",
+      "assertion": "url",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Sign in to Service Desk"
+      },
+      "value": "Sign in to Service Desk",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:admin1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:admin1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "All requests"
+      },
+      "value": "All requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "goto",
+      "target": null,
+      "value": "/admin/requests/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}}",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Title: Repair garden fence",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Customer: customer1",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Submitted",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Reason"
+      },
+      "value": "",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Reject"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Enter a reason for rejecting the request.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Submitted",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Reason"
+      },
+      "value": "We do not cover your area.",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Reject"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}} has been rejected.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "button",
+       "name": "Approve"
+      },
+      "value": null,
+      "assertion": "hidden",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "button",
+       "name": "Reject"
+      },
+      "value": null,
+      "assertion": "hidden",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "/login",
+      "assertion": "url",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Sign in to Service Desk",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:customer1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:customer1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My requests"
+      },
+      "value": "My requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": true
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": true
+     },
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/notifications",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Notifications"
+      },
+      "value": "Notifications",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Your request {{saved:number}} has been rejected. Reason: We do not cover your area.",
+      "assertion": "text",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": true
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "at most 1",
+      "assertion": "count",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "link",
+       "name": "Home"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My requests"
+      },
+      "value": "My requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/customer/requests/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}}",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Title: Repair garden fence",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "/login",
+      "assertion": "url",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:worker1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:worker1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My jobs"
+      },
+      "value": "My jobs",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "goto",
+      "target": null,
+      "value": "/worker/jobs/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": "You do not have permission to open this page.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Access denied"
+      },
+      "value": "Access denied",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "goto",
+      "target": null,
+      "value": "/notifications",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Notifications"
+      },
+      "value": "Notifications",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:worker2.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:worker2.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My jobs"
+      },
+      "value": "My jobs",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "goto",
+      "target": null,
+      "value": "/worker/jobs/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": "You do not have permission to open this page.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Access denied"
+      },
+      "value": "Access denied",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "goto",
+      "target": null,
+      "value": "/notifications",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Notifications"
+      },
+      "value": "Notifications",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:auditor1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:auditor1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Request audit"
+      },
+      "value": "Request audit",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "goto",
+      "target": null,
+      "value": "/auditor/requests/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "Audit of {{saved:number}}",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "History"
+      },
+      "value": "History",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "order",
+      "within": {
+       "role": "listitem",
+       "containing": ""
+      },
+      "items": [
+       "customer1 submitted the request.",
+       "admin1 rejected the request. Reason: We do not cover your area."
+      ],
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     }
+    ],
+    "expectedResults": [
+     {
+      "requirementId": "SD-002",
+      "quote": "customer1 and customer2 are taken to `/customer/requests` with the heading \"My requests\""
+     },
+     {
+      "requirementId": "SD-003",
+      "quote": "the header shows \"Signed in as customer1\""
+     },
+     {
+      "requirementId": "SD-004",
+      "quote": "Clicking \"Sign out\" ends the session and goes to `/login`, which shows the heading \"Sign in to Service Desk\" and the message \"You have been signed out.\""
+     },
+     {
+      "requirementId": "SD-007",
+      "quote": "a new request has status \"Submitted\""
+     },
+     {
+      "requirementId": "SD-007",
+      "quote": "the line \"Status: Rejected\""
+     },
+     {
+      "requirementId": "SD-008",
+      "quote": "On \"My requests\" the row for the request number from step 2 shows \"Rejected\"."
+     },
+     {
+      "requirementId": "SD-009",
+      "quote": "`/customer/requests` shows \"Request <number> has been submitted.\""
+     },
+     {
+      "requirementId": "SD-010",
+      "quote": "`/customer/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\" and \"Status: Rejected\"."
+     },
+     {
+      "requirementId": "SD-011",
+      "quote": "The page `/admin/requests` shows the heading \"All requests\""
+     },
+     {
+      "requirementId": "SD-012",
+      "quote": "`/admin/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\", \"Customer: customer1\" and \"Status: Submitted\"."
+     },
+     {
+      "requirementId": "SD-014",
+      "quote": "The page stays at `/admin/requests/<number>` and shows \"Enter a reason for rejecting the request.\" and the line \"Status: Submitted\"."
+     },
+     {
+      "requirementId": "SD-016",
+      "quote": "`/worker/jobs` opens with the heading \"My jobs\""
+     },
+     {
+      "requirementId": "SD-018",
+      "quote": "HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\""
+     },
+     {
+      "requirementId": "SD-019",
+      "quote": "The page `/auditor/requests` shows the heading \"Request audit\""
+     },
+     {
+      "requirementId": "SD-020",
+      "quote": "under \"History\" the events are, in this order: \"customer1 submitted the request.\", \"admin1 rejected the request. Reason: We do not cover your area.\""
+     },
+     {
+      "requirementId": "SD-021",
+      "quote": "`/notifications` lists \"Your request <number> has been rejected. Reason: We do not cover your area.\""
+     },
+     {
+      "requirementId": "SD-023",
+      "quote": "customer1 receives \"Your request <number> has been rejected. Reason: We do not cover your area.\""
+     }
+    ],
+    "questions": [
+     "The observation showed the History heading but did not expose the event list in its captured page elements. Confirm the history event text is available as visible page text for the order assertion."
+    ]
+   }
+  },
+  {
+   "round": 3,
+   "title": "J02 — A request is rejected",
+   "reasons": [
+    "step 19: expected \"Sign in to Service Desk\" is not in an expected-result quote",
+    "step 44: expected \"Sign in to Service Desk\" is not in an expected-result quote"
+   ],
+   "scenario": {
+    "title": "J02 — A request is rejected",
+    "requirementIds": [
+     "SD-002",
+     "SD-003",
+     "SD-004",
+     "SD-007",
+     "SD-008",
+     "SD-009",
+     "SD-010",
+     "SD-011",
+     "SD-012",
+     "SD-014",
+     "SD-016",
+     "SD-018",
+     "SD-019",
+     "SD-020",
+     "SD-021",
+     "SD-023"
+    ],
+    "categories": [
+     "end-to-end",
+     "functional",
+     "black-box"
+    ],
+    "priority": "medium",
+    "risk": "high",
+    "role": null,
+    "actors": [
+     "customer1",
+     "admin1",
+     "worker1",
+     "worker2",
+     "auditor1"
+    ],
+    "journeyPath": "main",
+    "preconditions": [
+     "Each actor uses their own browser, which remains open until the scenario ends.",
+     "The actors are signed out at the start."
+    ],
+    "testData": [
+     "Title: Repair garden fence",
+     "Description: Two fence panels are broken.",
+     "Preferred date: 2027-02-01",
+     "Rejection reason: We do not cover your area.",
+     "Credential placeholders: {{credential:customer1.username}}, {{credential:customer1.password}}, {{credential:admin1.username}}, {{credential:admin1.password}}, {{credential:worker1.username}}, {{credential:worker1.password}}, {{credential:worker2.username}}, {{credential:worker2.password}}, {{credential:auditor1.username}}, {{credential:auditor1.password}}"
+    ],
+    "steps": [
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:customer1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:customer1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My requests"
+      },
+      "value": "My requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Signed in as customer1",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "link",
+       "name": "New request"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Title"
+      },
+      "value": "Repair garden fence",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Description"
+      },
+      "value": "Two fence panels are broken.",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Preferred date"
+      },
+      "value": "2027-02-01",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Submit request"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "save",
+      "target": null,
+      "value": "Request <number> has been submitted.",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}} has been submitted.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Repair garden fence",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Submitted",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "/login",
+      "assertion": "url",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Sign in to Service Desk"
+      },
+      "value": "Sign in to Service Desk",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:admin1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:admin1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "All requests"
+      },
+      "value": "All requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "goto",
+      "target": null,
+      "value": "/admin/requests/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}}",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Title: Repair garden fence",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Customer: customer1",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Submitted",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Reason"
+      },
+      "value": "",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Reject"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Enter a reason for rejecting the request.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Submitted",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Reason"
+      },
+      "value": "We do not cover your area.",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Reject"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}} has been rejected.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "button",
+       "name": "Approve"
+      },
+      "value": null,
+      "assertion": "hidden",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": {
+       "role": "button",
+       "name": "Reject"
+      },
+      "value": null,
+      "assertion": "hidden",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "/login",
+      "assertion": "url",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "Sign in to Service Desk",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "admin1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:customer1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:customer1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My requests"
+      },
+      "value": "My requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": true
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": true
+     },
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/notifications",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Notifications"
+      },
+      "value": "Notifications",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Your request {{saved:number}} has been rejected. Reason: We do not cover your area.",
+      "assertion": "text",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": true
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "1",
+      "assertion": "count",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "link",
+       "name": "Home"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My requests"
+      },
+      "value": "My requests",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "goto",
+      "target": null,
+      "value": "/customer/requests/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Request {{saved:number}}",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Title: Repair garden fence",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "/login",
+      "assertion": "url",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "customer1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:worker1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:worker1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My jobs"
+      },
+      "value": "My jobs",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "goto",
+      "target": null,
+      "value": "/worker/jobs/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": "You do not have permission to open this page.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Access denied"
+      },
+      "value": "Access denied",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "goto",
+      "target": null,
+      "value": "/notifications",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Notifications"
+      },
+      "value": "Notifications",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:worker2.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:worker2.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "My jobs"
+      },
+      "value": "My jobs",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "goto",
+      "target": null,
+      "value": "/worker/jobs/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": "You do not have permission to open this page.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Access denied"
+      },
+      "value": "Access denied",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "goto",
+      "target": null,
+      "value": "/notifications",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Notifications"
+      },
+      "value": "Notifications",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "hidden",
+      "within": {
+       "role": "listitem",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "worker2",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "goto",
+      "target": null,
+      "value": "/login",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Username"
+      },
+      "value": "{{credential:auditor1.username}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "fill",
+      "target": {
+       "role": "textbox",
+       "name": "Password"
+      },
+      "value": "{{credential:auditor1.password}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign in"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "Request audit"
+      },
+      "value": "Request audit",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "{{saved:number}}",
+      "assertion": "text",
+      "within": {
+       "role": "row",
+       "containing": "{{saved:number}}"
+      },
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "goto",
+      "target": null,
+      "value": "/auditor/requests/{{saved:number}}",
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "Audit of {{saved:number}}",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "Status: Rejected",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": {
+       "role": "heading",
+       "name": "History"
+      },
+      "value": "History",
+      "assertion": "visible",
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": null,
+      "assertion": "order",
+      "within": {
+       "role": "listitem",
+       "containing": ""
+      },
+      "items": [
+       "customer1 submitted the request.",
+       "admin1 rejected the request. Reason: We do not cover your area."
+      ],
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "click",
+      "target": {
+       "role": "button",
+       "name": "Sign out"
+      },
+      "value": null,
+      "assertion": null,
+      "within": null,
+      "items": null,
+      "wait": null
+     },
+     {
+      "actor": "auditor1",
+      "action": "expect",
+      "target": null,
+      "value": "You have been signed out.",
+      "assertion": "text",
+      "within": null,
+      "items": null,
+      "wait": null
+     }
+    ],
+    "expectedResults": [
+     {
+      "requirementId": "SD-002",
+      "quote": "customer1 and customer2 are taken to `/customer/requests` with the heading \"My requests\""
+     },
+     {
+      "requirementId": "SD-003",
+      "quote": "the header shows \"Signed in as customer1\""
+     },
+     {
+      "requirementId": "SD-004",
+      "quote": "\"You have been signed out.\""
+     },
+     {
+      "requirementId": "SD-007",
+      "quote": "a new request has status \"Submitted\""
+     },
+     {
+      "requirementId": "SD-007",
+      "quote": "the line \"Status: Rejected\""
+     },
+     {
+      "requirementId": "SD-008",
+      "quote": "On \"My requests\" the row for the request number from step 2 shows \"Rejected\"."
+     },
+     {
+      "requirementId": "SD-009",
+      "quote": "`/customer/requests` shows \"Request <number> has been submitted.\""
+     },
+     {
+      "requirementId": "SD-010",
+      "quote": "`/customer/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\" and \"Status: Rejected\"."
+     },
+     {
+      "requirementId": "SD-011",
+      "quote": "The page `/admin/requests` shows the heading \"All requests\""
+     },
+     {
+      "requirementId": "SD-012",
+      "quote": "`/admin/requests/<number>` shows the heading \"Request <number>\" and the lines \"Title: Repair garden fence\", \"Customer: customer1\" and \"Status: Submitted\"."
+     },
+     {
+      "requirementId": "SD-014",
+      "quote": "The page stays at `/admin/requests/<number>` and shows \"Enter a reason for rejecting the request.\" and the line \"Status: Submitted\"."
+     },
+     {
+      "requirementId": "SD-016",
+      "quote": "`/worker/jobs` opens with the heading \"My jobs\""
+     },
+     {
+      "requirementId": "SD-018",
+      "quote": "HTTP status 403 with \"Access denied\" and \"You do not have permission to open this page.\""
+     },
+     {
+      "requirementId": "SD-019",
+      "quote": "The page `/auditor/requests` shows the heading \"Request audit\""
+     },
+     {
+      "requirementId": "SD-020",
+      "quote": "under \"History\" the events are, in this order: \"customer1 submitted the request.\", \"admin1 rejected the request. Reason: We do not cover your area.\""
+     },
+     {
+      "requirementId": "SD-021",
+      "quote": "`/notifications` lists \"Your request <number> has been rejected. Reason: We do not cover your area.\""
+     },
+     {
+      "requirementId": "SD-023",
+      "quote": "customer1 receives \"Your request <number> has been rejected. Reason: We do not cover your area.\""
+     }
+    ],
+    "questions": [
+     "The observation showed the History heading but did not expose the event list in its captured page elements. Confirm the history event text is available as visible page text for the order assertion."
+    ]
+   }
+  }
+ ]
+}

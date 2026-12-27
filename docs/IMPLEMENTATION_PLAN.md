@@ -1444,7 +1444,7 @@ The recorded answers and observation records are in `tests/fixtures/live-j01/`. 
 - **For the Amends list:**
   - DEC-041 §1: in journey scenarios, `plan` re-attributes, splits or drops the model's quotes, and removes a criterion left with no quote.
   - DEC-051 item 7: an unseen locator on a visible check becomes a text check; elsewhere it is a repair reason.
-  - The steps the platform edits are now S1 to S8; none adds an expected value or changes an address, a typed value, an actor or a credential placeholder.
+  - The steps the platform edits are now S1 to S9; none adds an expected value or changes an address, a typed value, an actor or a credential placeholder.
 
 **Known limitations (P16 fix 3):**
 - S2 and S6 check the text without its role.
@@ -1490,7 +1490,55 @@ J02's plans and records are in `tests/fixtures/live-j02/`, and SCN-0005's plan i
 - S7 and S8 don't apply to plans without a journey.
 - `isDeniedOutcome` is broad: for a screen-requirements criterion it holds for any text of its sentence, heading names included. This also weakens the address rule (for P19).
 
-**Note for P16:** plan J02 again (main path only), with the same five observation IDs; then generate and validate.
+**Phase 9 task P16 fix 5 (2026-12-27):** the last correction round of P16. After fix 4, the live `plan --journey J02` (main path, plan 6c7a4d) kept nothing in three rounds. Three independent reviews replayed all 27 recorded live answers through the real `checkScenario`, then generated and validated them against the demo app, three runs each. They found four causes:
+- **Quotes only a listed criterion holds.** "Sign in to Service Desk" (SD-004), "All requests" (SD-011) and "Request audit" (SD-019) are checked but not quoted, and J02's text names none of them. About 4 in 5 of the "is not in an expected-result quote" refusals of the live run were of this kind.
+- **Row cells checked outside their row.** All three answers after fix 4 check a request's title and status with no `within`, because fix 4's instruction line, meant for list items, reads as if it held for rows. From the second validation run on, "Rejected" matches other runs' rows.
+- **No run marker.** All three answers type "Repair garden fence" without `{{run}}`, which breaks DEC-051 item 12, and nothing enforced it.
+- **No heading fallback in plain plans.** No admin1 or customer1 record shows "Access denied", so the plain plan of SD-005 and SD-010 would end as `needs-observation`.
+
+What changed:
+1. **Instruction line (all plans):** fix 4's sentence is limited to list items, and says that a row's own cells are checked inside that row.
+2. **QC (journey scenarios in `plan`):** an expect value that no quote and no citing journey part holds is quoted from a case of a listed criterion that holds it; `plan` prints, for example, `quotes added from step 5 and criterion SD-004`.
+3. **S9 (journey scenarios in `plan`):** an unscoped text without a marker is checked inside the row of the same actor's row check before it.
+4. **Run marker (journey scenarios in `plan`):** a scenario that saves a value but types no `{{run}}` is refused with that reason, and one journey line asks for the marker.
+5. **Heading fallback:** a heading counts as seen in any record for actor scenarios in plans without a journey too.
+6. **Proof:** plan 6c7a4d is a test fixture (`tests/fixtures/live-j02/`), and two browser tests validate live J02 answers 3 of 3 against the demo app.
+
+**Decision: the adjustments stay.** Reverting S1 to S8 was prototyped. It is possible, but it keeps 8 of 27 answers on the first check, needs at least 8 criteria, rewrites about 43 tests and adds one AI request per plan, so it is deferred to P19 with that evidence.
+
+The recorded J02 answers, checked with today's code. "With the marker" is a simulated repair in the tests, not a live answer: `{{run}}` is added to the typed title and to the checks of exactly that title.
+
+| Answer | Result |
+|---|---|
+| 6c7a4d rounds 1 and 3 | rejected, only for the missing run marker |
+| 6c7a4d round 1, with the marker | kept; quotes from criteria SD-004, SD-011 and SD-019; S9 on steps 16 and 51; validated 3 of 3 |
+| 6c7a4d round 3, with the marker | kept; a quote from criterion SD-004; S9 on steps 16 and 52 |
+| 6c7a4d round 2 | rejected: SD-004 has no quote of its own sentence, the count "at most 1" is in no quote, and the run marker is missing |
+| b6a7ad round 1 | kept; quotes from criteria SD-011 and SD-019; validated 3 of 3 |
+| SCN-0006, SCN-0009, SCN-0005 | kept as before |
+
+J01's recorded answers of plans 27d5ed, 85cfd0, 7e4e21 and 9c1a01 type no `{{run}}` either: each is refused only for that, and with the marker each is kept with the same adjustments as after fix 4. Tests use a fake AI only. Unit tests went from 2,413 to 2,442.
+
+**Choices this task made (for P19):**
+- QC: journey parts first; then, of the listed criteria's cases that hold the text, the shortest one, because it is the most specific (SD-011 wins over SD-002). Never a criterion the scenario doesn't list, screen or document text, or a count.
+- S9 needs a text check with no scope, no target and no marker, and a row check with the saved marker alone, with only the same actor's unscoped checks in between. It reads the steps as the model wrote them, so a text that S8 took out of a list item, or that S6 made from a heading, is not put into a row. S9 comes before S7.
+- The run-marker rule refuses and never edits, because the platform doesn't change typed values. It runs only in `plan` for journey scenarios.
+- The heading fallback holds for actor scenarios in plain plans too.
+- Fix 4's instruction line is limited to list items.
+- The revert of S1 to S8 was considered and deferred (prototype: 8 of 27 answers kept on the first check, at least 8 criteria, about 43 tests rewritten, and one more AI request per plan).
+- **For the Amends list:**
+  - DEC-041 §1 and DEC-051 item 5: in a journey scenario, an expect value that no quote and no citing journey part holds is accepted when a case of a listed criterion holds it, and the platform records that whole case text as its quote.
+  - DEC-051 item 12: in `plan`, a journey scenario that saves a value must type `{{run}}`.
+  - Exit criteria 3 and 6: a scenario the platform adjusted still counts as planned by the AI; the model's own version stays in `tries`, and every change is in `adjustments`. This is for P19 to confirm.
+
+**Known limitations (P16 fix 5):**
+- SCN-0001 and SCN-0002, approved on 2026-12-26, type their title without the run marker (DEC-051 item 12). Their row checks are scoped by the saved number; P19 accepts them or plans J01-C and J01-E again.
+- The added quote is the whole case text.
+- S9 relies on the step before.
+- Plain plans get no adjustments or quote supply.
+- J03 needs a second saved value of one kind and customer2's credentials; it is deferred.
+
+**Note for P16:** plan J02 again (main path only) with the same five observation IDs, then generate, restart the app, validate and approve. At most two such plans: if neither gives an approvable scenario, J02 main is recorded as not met with its reason (REVIEW_RULES #10). Then a plain plan of SD-005 and SD-010 for the admin and customer access-denied checks. Its observations must include a record that shows "Access denied" (worker1 or worker2 of J02), because no customer1 or admin1 record does. A plain plan gets one repair round.
 
 **Later phases (DEC-051):**
 - **Phase 9 — Client features (current, `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.

@@ -1,5 +1,5 @@
 /**
- * Repairs of a model's journey scenario (Phase 9 tasks P16 fix 3 and fix 4). `plan` checks the scenario, adjustJourney() repairs the
+ * Repairs of a model's journey scenario (Phase 9 tasks P16 fix 3 to fix 5). `plan` checks the scenario, adjustJourney() repairs the
  * small slips the checks found in a copy, and `plan` checks the copy again. Each repair is recorded as one line with the
  * model's own step number. A repair never adds an expected value that the model did not write, and never changes an
  * address, a typed value, an actor or a credential placeholder.
@@ -106,20 +106,39 @@ function isInAddressWindow(steps: readonly Step[], i: number): boolean {
   return before >= 0 && steps[before].actor === actor && steps[before].action === 'goto' && holdsSaved(steps[before].value);
 }
 
+/** The name of the saved value that a scope holds alone. */
+function loneSavedName(within: Step['within']): string | undefined {
+  const [part, ...others] = valueParts(within?.containing.trim() ?? '');
+  return part?.kind === 'saved' && others.length === 0 ? part.text : undefined;
+}
+
+/**
+ * The index of the row check whose row an unscoped text without a marker belongs to: the first scoped check of the same
+ * actor, going back over that actor's unscoped checks only (S9).
+ */
+function rowCheckBefore(steps: readonly Step[], i: number): number | undefined {
+  const { actor, target, value, assertion, within } = steps[i];
+  if (assertion !== 'text' || target || within || value === null || hasMarker(value)) return undefined;
+  let before = i - 1;
+  while (before >= 0 && steps[before].actor === actor && steps[before].action === 'expect' && !steps[before].within) before--;
+  const row = steps[before];
+  return row?.actor === actor && row.action === 'expect' && row.within?.role === 'row' && loneSavedName(row.within) !== undefined ? before : undefined;
+}
+
 /** The name of the saved value that a check's list-item scope holds alone, when the checked text does not hold it (S8). */
 function idleScopeName(steps: readonly Step[], i: number): string | undefined {
   const { actor, target, value, assertion, within, items } = steps[i];
-  const [part, ...others] = valueParts(within?.containing.trim() ?? '');
-  if (target || within?.role !== 'listitem' || part?.kind !== 'saved' || others.length > 0) return undefined;
+  const name = loneSavedName(within);
+  if (target || within?.role !== 'listitem' || name === undefined) return undefined;
   const texts = assertion === 'text' && value !== null ? [value] : assertion === 'order' ? items ?? [] : [];
-  if (texts.length === 0 || texts.some((t) => holdsSaved(t, part.text))) return undefined;
+  if (texts.length === 0 || texts.some((t) => holdsSaved(t, name))) return undefined;
   // The scope may be how the actor saw the value, which an address needs (DEC-051 item 10).
-  const isOpenedLater = steps.slice(i + 1).some((s) => s.actor === actor && (s.action === 'goto' || (s.action === 'expect' && s.assertion === 'url')) && holdsSaved(s.value, part.text));
-  return isOpenedLater ? undefined : part.text;
+  const isOpenedLater = steps.slice(i + 1).some((s) => s.actor === actor && (s.action === 'goto' || (s.action === 'expect' && s.assertion === 'url')) && holdsSaved(s.value, name));
+  return isOpenedLater ? undefined : name;
 }
 
-/** Removes, rewrites or moves expect and save steps that can't work as written. */
-function adjustSteps({ scenario, numbers }: JourneyDraft, { unseenLocators, supply }: JourneyFindings, { lookup, headingSeenBy }: JourneyTexts) {
+/** Removes, rewrites, scopes or moves expect and save steps that can't work as written. */
+function adjustSteps({ scenario, numbers, adjustments }: JourneyDraft, { unseenLocators, supply }: JourneyFindings, { lookup, headingSeenBy }: JourneyTexts) {
   const log: string[] = [];
   const steps = scenario.steps.flatMap((step, i): Array<{ n: number; step: Step }> => {
     const { action, assertion, target, value } = step;
@@ -144,6 +163,13 @@ function adjustSteps({ scenario, numbers }: JourneyDraft, { unseenLocators, supp
       const isOrder = assertion === 'order';
       log.push(`step ${n}: list item containing "{{saved:${idle}}}" ${isOrder ? 'became any list item, because no item holds that value' : 'removed, because the text doesn\'t hold that value'}`);
       return [{ n, step: { ...step, within: isOrder ? { role: 'listitem', containing: '' } : null } }];
+    }
+    // Only the first pass reads the steps as the model wrote them: a list item's text that S8 unscoped is no cell of a row.
+    const row = adjustments.length === 0 ? rowCheckBefore(scenario.steps, i) : undefined;
+    if (row !== undefined) {
+      const { within } = scenario.steps[row];
+      log.push(`step ${n}: text "${value}" checked inside the row containing "${within!.containing}", like step ${numbers[row]}`);
+      return [{ n, step: { ...step, within } }];
     }
     if (assertion === 'text' && !target && !step.within && value !== null && !hasMarker(value) && !isInAddressWindow(scenario.steps, i)) {
       const name = value.replace(/\s+/g, ' ').trim();

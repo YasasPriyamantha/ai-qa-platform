@@ -36,9 +36,12 @@ export function partsWith(parts: readonly JourneyPart[], quote: string): Journey
   return wanted === '' ? [] : parts.filter((p) => folded(p.text).includes(wanted));
 }
 
-/** For example "steps 13, 17 and path J01-C". */
+/** For example "steps 13, 17 and path J01-C" or "step 5 and criteria SD-004, SD-011". */
 export function partNames(parts: readonly JourneyPart[]): string {
-  const steps = parts.flatMap((p) => /^step (\d+)$/.exec(p.name)?.[1] ?? []);
-  const others = parts.filter((p) => !p.name.startsWith('step ')).map((p) => p.name);
-  return [...(steps.length > 0 ? [`step${steps.length > 1 ? 's' : ''} ${steps.join(', ')}`] : []), ...others].join(' and ');
+  const named = (one: string, many: string) => {
+    const names = parts.flatMap((p) => (p.name.startsWith(`${one} `) ? [p.name.slice(one.length + 1)] : []));
+    return names.length > 0 ? [`${names.length > 1 ? many : one} ${names.join(', ')}`] : [];
+  };
+  const others = parts.filter((p) => !/^(step|criterion) /.test(p.name)).map((p) => p.name);
+  return [...named('step', 'steps'), ...others, ...named('criterion', 'criteria')].join(' and ');
 }

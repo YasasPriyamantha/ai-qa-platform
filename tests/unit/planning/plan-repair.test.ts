@@ -83,7 +83,7 @@ const signIn = (actor: string) => [
 ];
 const SENT = { requirementId: 'SD-009', quote: 'shows "Request <number> has been submitted."' };
 /** customer1 sends a request; `typed` other than the default is in no requirement text, which is one rejection reason. */
-const scenario = (title: string, typed = 'Fix kitchen tap', changes: Loose = {}): Loose => ({
+const scenario = (title: string, typed = 'Fix kitchen tap {{run}}', changes: Loose = {}): Loose => ({
   title, requirementIds: ['SD-009'], categories: ['end-to-end'], priority: 'high', risk: 'low', role: null, actors: ['customer1'], journeyPath: null, preconditions: [], testData: [],
   steps: [
     ...signIn('customer1'), step('click', null, null, ['link', 'New request']), step('fill', typed, null, ['textbox', 'Title']), step('click', null, null, ['button', 'Submit request']),
@@ -134,6 +134,12 @@ describe('what the AI is told', () => {
     expect(instructions).toContain('An actor that signs out signs in again the same way, in its own browser, before it acts again.');
     expect(instructions).toContain("\nEvery expected-result quote needs at least one expect step that checks it, so quote only what a step checks. Never quote what a browser cannot show, such as an HTTP status code or how many records, events or notifications are created; quote the text the page shows instead, for example a notification's text in the receiving actor's own list. When nothing of a criterion can be checked, leave its ID out of requirementIds and add a question.\n");
     expect(instructions).not.toContain('signs in once');
+  });
+
+  it("limits the saved-value scope rule to list items, and keeps a row's cells in their row (P16 fix 5)", async () => {
+    await plan([answer([])]);
+    const line = requests[0].instructions.split('\n').find((l) => l.startsWith('A page heading whose name holds no marker'))!;
+    expect(line).toContain(' Only in a list item (role "listitem"): in a "text" or "order" check, set containing to a {{saved:<name>}} marker only when the checked text, or one of the items, holds that value; otherwise leave within out of a "text" check, or set containing "" on an "order" check. A row\'s own cells, such as its title and status, are checked inside that row (within role "row", containing its {{saved:<name>}} marker), also when the checked text doesn\'t hold that value. A "hidden" check');
   });
 });
 

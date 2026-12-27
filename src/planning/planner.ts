@@ -132,7 +132,7 @@ const INSTRUCTIONS = [
   'To act on or check one row or list item, set within on the step: role "row" or "listitem", and containing: a {{saved:<name>}} or {{run}} marker, alone or with words copied from the requirement text, never words alone. The target, or the text of a "text" assertion, is then looked for only inside that row or list item. within is allowed on a step with a target and on "text", "hidden", "count" and "order" assertions.',
   'An address may hold {{saved:<name>}} after a literal path, for example /orders/{{saved:number}}, only after the same actor has seen that value on its own screen: in a "text" assertion that holds it, in a within that contains it, or in its own save. The only exception is a check that access is denied: a goto whose next step, by the same actor, is a "text" assertion with text from a negative case outcome. A "url" assertion compares the path only.',
   'Assertion "hidden": with a target, the element is not shown to this actor; without a target and without a value, no row or list item of the within is shown. First check something that shows the right page is open, because an unopened page hides everything too. Assertion "disabled": the target is disabled. Assertion "value": the target field holds the value, which is copied from a quote like expected text. To check a heading that holds a saved value, use a "text" assertion.',
-  'A page heading whose name holds no marker is the exception: check it with a "visible" check of role heading and its observed name, not a "text" check, because a short text such as "Notifications" also appears in links. In a "text" or "order" check inside a list item, set containing to a {{saved:<name>}} marker only when the checked text, or one of the items, holds that value; otherwise leave within out of a "text" check, or set containing "" on an "order" check. A "hidden" check of a row or list item keeps its marker.',
+  'A page heading whose name holds no marker is the exception: check it with a "visible" check of role heading and its observed name, not a "text" check, because a short text such as "Notifications" also appears in links. Only in a list item (role "listitem"): in a "text" or "order" check, set containing to a {{saved:<name>}} marker only when the checked text, or one of the items, holds that value; otherwise leave within out of a "text" check, or set containing "" on an "order" check. A row\'s own cells, such as its title and status, are checked inside that row (within role "row", containing its {{saved:<name>}} marker), also when the checked text doesn\'t hold that value. A "hidden" check of a row or list item keeps its marker.',
   'Assertion "count": value is a whole number, only without a target and for the rows or list items of a within, or "at most <N>" for a target or a within. Except for 0 or 1 of the rows of a within, the number must stand in a quote. Assertion "order": items lists two or more texts copied from quotes, in the order in which the rows or list items show them, with within role "row" or "listitem" and containing ""; others may stand between them. Assertion "order": value null.',
   'The action back (target, value and assertion null) presses the browser\'s Back button. Set wait to true on an expect step only when it checks a change that another actor made in an earlier step: the page is then opened again every second, for up to 10 seconds. Opening it again removes a message that is shown only once.',
   'Set journeyPath to null unless the message has a journey block.',
@@ -213,12 +213,17 @@ const pathOf = (s: PlannedScenario): string | null => (s.journeyPath === 'main' 
 const citedByJourney = (plan: JourneyPlan | undefined, pathId: string | null, e: PlannedScenario['expectedResults'][number]): boolean =>
   plan !== undefined && partsWith(journeyParts(plan.journey, pathId), e.quote).some((p) => p.citedIds.includes(e.requirementId));
 
+/** Data that a journey scenario creates carries the run marker (DEC-051 item 12, P16 fix 5). */
+const runMarkerReasons = ({ steps }: PlannedScenario): string[] =>
+  (steps.some((s) => s.action === 'save') && !steps.some((s) => s.action === 'fill' && s.value?.includes('{{run}}'))
+    ? ['the scenario creates data but types no {{run}}: add {{run}} to the data it creates, for example "<title> {{run}}", and to the checks of that text (DEC-051 item 12)'] : []);
+
 /** Follows the reason of an unseen address in a journey scenario. */
 const DENIED_HINT = '; check the denied text directly after the goto, or check a text that holds the value first';
 
 /**
  * Deterministic checks of one model scenario: rejection reasons, or the stored scenario without its ID and the journey
- * parts whose text was added as quotes (P16 fix 2). A journey scenario is repaired and checked again while a repair
+ * parts (P16 fix 2) and criteria (P16 fix 5) whose text was added as quotes. A journey scenario is repaired and checked again while a repair
  * changes it (P16 fix 3); its reasons name the steps by the model's own numbers.
  */
 export function checkScenario(
@@ -240,6 +245,11 @@ export function checkScenario(
     const quote = r ? comparable(r, text) : '';
     return r !== undefined && quote !== '' && [...casesOf(r).map((c) => c.text), ...sectionsOf(r, sections).map((x) => x.text)].some((own) => comparable(r, own).includes(quote));
   };
+  /** The cases of the listed requirements, in the form of journey parts. */
+  const criterionCases = (ids: readonly string[]): JourneyPart[] => ids.flatMap((id) => {
+    const r = planned.get(id);
+    return r ? casesOf(r).map(({ text }) => ({ name: `criterion ${id}`, text, citedIds: [id] })) : [];
+  });
   const locatorsOf = new Map<string | null, ReturnType<typeof observedLocators>>();
   /** Where a step's locator was observed; null for a step without a target. */
   const locatorSourceOf = ({ actor, target, assertion }: PlannedScenario['steps'][number]) => {
@@ -253,8 +263,8 @@ export function checkScenario(
       return locators.summary.has(k) ? 'summary' as const : locators.evidence.has(k) ? 'evidence' as const : 'needs-observation' as const;
     };
     const own = sourceFor(assertion === 'hidden' ? null : actor);
-    // A heading is page text, so in a journey plan any record counts; validation shows whether this actor sees it (P16 fix 4).
-    return own === 'needs-observation' && journey && target.role === 'heading' ? sourceFor(null) : own;
+    // A heading is page text, so any record counts; validation shows whether this actor sees it (P16 fix 4; plans without a journey: P16 fix 5).
+    return own === 'needs-observation' && target.role === 'heading' ? sourceFor(null) : own;
   };
   const recordLocators = journey ? observations.map((o) => ({ actor: o.record.actor, ...observedLocators([o]) })) : [];
   const headingSeenBy = (name: string, actor: string | null): string | null | undefined => {
@@ -280,7 +290,7 @@ export function checkScenario(
       reasons.push(refusal);
       refusedQuotes.push(i);
     });
-    const supply: QuoteSupply | undefined = parts && { parts: [...parts.filter((p) => p.name === chosen), ...parts.filter((p) => p.name !== chosen)], added: [], unchecked: [], usedEarly: [], unseenAddress: [] };
+    const supply: QuoteSupply | undefined = parts && { parts: [...parts.filter((p) => p.name === chosen), ...parts.filter((p) => p.name !== chosen)], cases: criterionCases(s.requirementIds), added: [], unchecked: [], usedEarly: [], unseenAddress: [] };
     const ruleReasons = actorReasons(s, lookup, actors ?? [], sections, parts?.map((p) => p.text), supply);
     const added = (supply?.added ?? []).map(({ requirementId, quote }) => ({ requirementId, quote }));
     const expectedResults = [...s.expectedResults, ...added];
@@ -290,7 +300,7 @@ export function checkScenario(
       if (r?.sectionId && !expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && (comparable(r, r.expectedResult ?? '').includes(comparable(r, e.quote)) || citedByJourney(journey, path, e)))) reasons.push(`quote at least one part of ${id}'s criterion`);
     }
     // The role rule reads the added quotes too, as it will in `generate`.
-    reasons.push(...roleReasons({ ...s, expectedResults }, lookup, actors), ...ruleReasons, ...(journey ? testDataReasons(s.steps) : []));
+    reasons.push(...roleReasons({ ...s, expectedResults }, lookup, actors), ...ruleReasons, ...(journey ? [...testDataReasons(s.steps), ...runMarkerReasons(s)] : []));
     for (const role of new Set(s.steps.flatMap((st) => (st.target ? [st.target.role] : [])))) {
       if (!RELIABLE_ROLES.has(role)) reasons.push(`role ${role} has no reliable accessible name; use a text assertion`);
     }
@@ -327,7 +337,8 @@ export function checkScenario(
   // Only the criteria's own sections: the document-level text changes with every edit of the document, so it would flag every test.
   const ownSections = s.requirementIds.flatMap((id) => sections?.[planned.get(id)!.sectionId ?? ''] ?? []);
   const sectionVersions = Object.fromEntries(ownSections.map((x) => [x.sectionId, x.contentVersion]));
-  const quotesAdded = (parts ?? []).filter((p) => found.supply?.added.some((a) => a.part === p.name));
+  const sources = new Set(found.supply?.added.map((a) => a.part));
+  const quotesAdded = [...(parts ?? []).filter((p) => sources.has(p.name)), ...[...sources].flatMap((name) => found.supply?.cases.find((c) => c.name === name) ?? [])];
   return { quotesAdded, scenario: { ...scenario, expectedResults: found.expectedResults, ...(scenarioActors ? { actors: scenarioActors } : {}), ...(stored && { journey: stored }), steps, requirementVersions, ...(ownSections.length > 0 && { sectionVersions }), ...(adjustments.length > 0 && { adjustments: [...adjustments] }), status: 'draft' } };
 }
 
@@ -382,7 +393,7 @@ export interface PlanOptions {
   readonly budgetConfig: BudgetConfig;
 }
 
-/** Plan, check and save one scenario set; returns it with its path and, by scenario ID, the journey parts added as quotes, which the plan file does not mark. */
+/** Plan, check and save one scenario set; returns it with its path and, by scenario ID, the journey parts and criteria added as quotes, which the plan file does not mark. */
 export async function planScenarios(options: PlanOptions, now: Date = new Date()): Promise<{ set: ScenarioSet; path: string; quotesAdded: ReadonlyMap<string, readonly JourneyPart[]> }> {
   const { budgetConfig, requirements, journey } = options;
   const planned = new Map(requirements.map((r) => [r.requirementId, r]));

@@ -135,11 +135,13 @@ export const isDeniedOutcome = (text: string, ids: readonly string[], lookup: Re
 
 /**
  * What only `plan` passes for a journey scenario (P16 fix 2): the parts of its path, the chosen path first. The rules fill
- * in the quotes that the model left out, at most one per part, and where they found what journey-adjust.ts can repair
+ * in the quotes that the model left out, at most one per part or case, and where they found what journey-adjust.ts can repair
  * (P16 fix 3); each finding is also a reason. Quotes and steps are given by their index.
  */
 export interface QuoteSupply {
   readonly parts: readonly JourneyPart[];
+  /** The cases of the scenario's listed criteria, each named `criterion <ID>` (P16 fix 5). */
+  readonly cases: readonly JourneyPart[];
   readonly added: Array<{ requirementId: string; quote: string; part: string }>;
   /** The quotes that no step checks. */
   readonly unchecked: number[];
@@ -151,7 +153,7 @@ export interface QuoteSupply {
 
 /**
  * Why the scenario breaks the actor, marker, save, text, row, address or check rules; empty when it does not. With
- * `supply`, an expected text without a quote may come from a citing journey part.
+ * `supply`, an expected text without a quote may come from a citing journey part, or else from a case of a listed criterion.
  */
 export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>, sections?: SectionRecords, journeyTexts?: readonly string[], supply?: QuoteSupply): string[] {
   const reasons: string[] = [];
@@ -181,11 +183,19 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
   const read = journeyTexts ? folded : normalise;
   const quotes = s.expectedResults.map((e) => read(e.quote));
   const covered = new Set<number>();
-  /** Adds the first citing journey part that holds an expected text as a quote; false when there is none. */
+  /** Adds the shortest case, the most specific one, of a listed criterion that holds an expected text as a quote; false when there is none. */
+  const suppliedByCase = (holds: (text: string) => boolean): boolean => {
+    const [shortest] = (supply?.cases ?? []).filter((c) => holds(read(c.text))).sort((a, b) => a.text.length - b.text.length);
+    if (!supply || !shortest) return false;
+    const { name: part, text: quote, citedIds: [requirementId] } = shortest;
+    if (!supply.added.some((a) => a.requirementId === requirementId && a.quote === quote)) supply.added.push({ requirementId, quote, part });
+    return true;
+  };
+  /** Adds the first citing journey part that holds an expected text as a quote, else a criterion's case; false when there is none. */
   const supplied = (holds: (text: string) => boolean): boolean => {
     const cited = (p: JourneyPart) => p.citedIds.find((id) => s.requirementIds.includes(id));
     const part = supply?.parts.find((p) => holds(read(p.text)) && cited(p) !== undefined);
-    if (!supply || !part) return false;
+    if (!supply || !part) return suppliedByCase(holds);
     const earlier = supply.added.find((a) => a.part === part.name);
     if (!earlier) supply.added.push({ requirementId: cited(part)!, quote: part.expectedResult && holds(read(part.expectedResult)) ? part.expectedResult : part.text, part: part.name });
     // The whole text holds every expected text of this part, so the later commands find each of them in the one quote.
@@ -209,7 +219,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
     /**
      * Covers every quote that holds all the literal parts of `expected` (§1); a text without any holds nothing. A placeholder
      * in the requirement text, such as <number>, stands for the saved value of that name (DEC-051 item 6). Without such a
-     * quote, `plan` takes one from the journey.
+     * quote, `plan` takes one from the journey or a listed criterion.
      */
     const trace = (expected: string) => {
       const inStyle = (open: string, close: string) => valueParts(expected).map((p) => (p.kind === 'text' ? p.text : p.kind === 'saved' ? `${open}${p.text}${close}` : '\0')).join('').split('\0');

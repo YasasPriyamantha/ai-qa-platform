@@ -7,7 +7,7 @@
  * approved and rejected journeys and the access rules), so there is no live AI. The requirements are a fixed copy in the
  * same folder, and the exploration record there holds snapshots of the running app. Works only in os.tmpdir(). The app runs
  * in this process on one random localhost port; switching the served handler stands in for restarting it with a bug
- * switch. Needs the Playwright browser. One more test runs a live J02 answer after its repairs (P16 fix 4) in a project of its own.
+ * switch. Needs the Playwright browser. Three more tests run live J02 answers after their repairs (P16 fix 4 and fix 5), each in a project of its own.
  */
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
@@ -281,6 +281,47 @@ describe('Service Desk whole pipeline with several actors (P7+P8)', () => {
     const { validation } = json(project, 'specs', 'candidates', `${plan.planId}.json`).scenarios[0];
     const statuses = validation.runs.map((r: { testStatus: string }) => r.testStatus);
     console.log(`J02 ${scenarioId}: ${validation.verdict} (${statuses.join(', ')})\n${kept.adjustments?.join('\n')}`);
+    expect(validated.code, validated.out).toBe(0);
+    expect(statuses).toEqual(['passed', 'passed', 'passed']);
+  }, 120_000);
+
+  it.each<[string, string, string, boolean, RegExp[]]>([
+    ['round 1 of plan 6c7a4d, with the simulated run-marker repair,', 'j02-6c7a4d', 'plan-20261227T042009Z-6c7a4d.json', true, [/^step 16: text "Submitted" checked inside the row /, /^step 51: text "Rejected" checked inside the row /]],
+    ['round 1 of plan b6a7ad', 'j02-b6a7ad', 'plan-20261227T025025Z-b6a7ad.json', false, [/^step 22: text "All requests" checked as heading /]],
+  ])('the live J02 answer of %s is kept and passes 3 of 3 (P16 fix 5)', async (_name, folder, file, marked, lines) => {
+    app = createServiceDeskHandler();
+    const json = (...path: string[]) => JSON.parse(readFileSync(join(...path), 'utf-8'));
+    const project = join(root, folder);
+    for (const dir of [['requirements'], ['specs', 'candidates'], ['tests', 'approved']]) mkdirSync(join(project, ...dir), { recursive: true });
+    const projectConfig = join(project, 'project.config.json');
+    writeFileSync(projectConfig, readFileSync(configPath));
+    const planning = join(REPO, 'tests', 'fixtures', 'journey-planning');
+    for (const name of ['registry.json', 'sections.json']) copyFileSync(join(planning, name), join(project, 'requirements', name));
+    const key = 'service-desk-journeys#J02';
+    const journey = json(LIVE_J02, 'journeys.json').journeys[key];
+    writeFileSync(join(project, 'requirements', 'journeys.json'), JSON.stringify({ schemaVersion: '1.0', journeys: { [key]: journey } }));
+
+    const { tries, repair: _r, ...plan } = json(LIVE_J02, 'plans', file);
+    const model = tries[0].scenario as PlannedScenario;
+    // The repair that the run-marker reason asks for, simulated: the typed Title and the text checks of exactly that title.
+    const title = 'Repair garden fence';
+    const steps = model.steps.map((s) => (marked && s.value === title && (s.action === 'fill' || s.assertion === 'text') ? { ...s, value: `${title} {{run}}` } : s));
+    expect(steps.some((s) => s.action === 'fill' && s.value === `${title} {{run}}`)).toBe(true);
+    const requirements = json(planning, 'registry.json').requirements;
+    const checked = checkScenario({ ...model, steps }, new Map(plan.requirementIds.map((id: string) => [id, requirements[id]])), plan.explorationIds.map((id: string) => loadObservation(LIVE_J02, id)),
+      json(configPath).actors, json(planning, 'sections.json').sections, { journey, pathIds: [] }, []);
+    if ('reasons' in checked) throw new Error(checked.reasons.join('\n'));
+    const kept = checked.scenario;
+    expect(kept.adjustments).toEqual(expect.arrayContaining(lines.map((line) => expect.stringMatching(line))));
+    writeFileSync(join(project, 'specs', 'candidates', file), JSON.stringify({ ...plan, status: 'draft', scenarios: [{ scenarioId: 'SCN-0001', ...kept }] }));
+
+    const generated = await cli(() => executeGenerateCommand({ configPath: projectConfig, planId: plan.planId, replace: false, rootDir: root }));
+    expect(generated.code, generated.out).toBe(0);
+    expect(generated.out).toContain('Candidates: 1 written, 0 skipped');
+    const validated = await cli(() => executeValidateCommand({ configPath: projectConfig, planId: plan.planId, rootDir: root }));
+    const { validation } = json(project, 'specs', 'candidates', file).scenarios[0];
+    const statuses = validation.runs.map((r: { testStatus: string }) => r.testStatus);
+    console.log(`J02 ${folder}: ${validation.verdict} (${statuses.join(', ')})\n${kept.adjustments?.join('\n')}`);
     expect(validated.code, validated.out).toBe(0);
     expect(statuses).toEqual(['passed', 'passed', 'passed']);
   }, 120_000);
