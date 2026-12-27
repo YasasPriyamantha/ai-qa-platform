@@ -227,7 +227,7 @@ The workflow uses the same GitHub Actions secrets as CI: `RELEASE_DEMO_USERNAME`
 
 ## Multi-actor demo (Service Desk)
 
-`demo-apps/service-desk/` is a small local website with four roles and six accounts (customer1, customer2, admin1, worker1, worker2, auditor1). The project `project-data/service-desk` runs hand-written tests against it in which each actor signs in in its own browser context and the request number is carried from one actor to the next (journeys J01 and J02 and the access rules). They are not AI-generated; AI-planned tests replace them in Phase 9 task P16. CI runs them, and the Release run workflow accepts the project `service-desk`. A separate pipeline test, `tests/integration/pipeline/service-desk-pipeline.test.ts`, plans the same journeys with a fake AI and shows that each bug switch below fails at the right actor's step.
+`demo-apps/service-desk/` is a small local website with four roles and six accounts (customer1, customer2, admin1, worker1, worker2, auditor1). The project `project-data/service-desk` runs AI-planned tests against it (Phase 9 task P16): each actor signs in in its own browser context, and the request number is carried from one actor to the next (journeys J01 and J02 and the access rules). The earlier hand-written tests are in `tests/retired/`. CI runs them, and the Release run workflow accepts the project `service-desk`. A separate pipeline test, `tests/integration/pipeline/service-desk-pipeline.test.ts`, plans the same journeys with a fake AI and shows that each bug switch below fails at the right actor's step.
 
 1. **Start the app** in its own terminal: `npm run demo:service-desk` (or `node demo-apps/service-desk/server.mjs`). It prints `Service Desk listening on http://localhost:4320`, keeps its data in memory and starts empty each time.
 2. **Add twelve lines to `.env`**, one username and one password per account, with the values from the "Demo accounts" table in [`demo-apps/service-desk/README.md`](demo-apps/service-desk/README.md):
@@ -250,13 +250,13 @@ The workflow uses the same GitHub Actions secrets as CI: `RELEASE_DEMO_USERNAME`
    ```powershell
    $env:SERVICE_DESK_BUG='no-worker-notification'; node demo-apps/service-desk/server.mjs
    ```
-   It prints `WARNING: demo bug 'no-worker-notification' is active …`. In a second terminal, run the project as in step 3: the run fails, and its "Failed tests:" list names the actor's step that failed, for example `failed at step: worker1: see the new-job notification for REQ-0001`. With `run --release <id>`, `release report` shows the same step on its `REGRESSION:` line. Afterwards stop the app, clear the switch with `Remove-Item Env:SERVICE_DESK_BUG` and start it again.
+   It prints `WARNING: demo bug 'no-worker-notification' is active …`. In a second terminal, run the project as in step 3: the run fails, and its "Failed tests:" list names the actor's step that failed, for example `failed at step: worker1: expect text "New job {{saved:number}} has been assigned to you." in listitem containing "{{saved:number}}"`. With `run --release <id>`, `release report` shows the same step on its `REGRESSION:` line. Afterwards stop the app, clear the switch with `Remove-Item Env:SERVICE_DESK_BUG` and start it again.
 
 | `SERVICE_DESK_BUG` | Failing test | Failing step |
 |---|---|---|
-| `no-worker-notification` | J01 | `worker1: see the new-job notification for REQ-…` |
-| `rejected-visible-to-worker` | J02 | `worker1: not see or open REQ-…` |
-| `wrong-booking-time` | J01 | `customer1: see the booked date and time of REQ-…` |
+| `no-worker-notification` | SCN-0005 | `worker1: expect text "New job {{saved:number}} has been assigned to you." in listitem containing "{{saved:number}}"` |
+| `rejected-visible-to-worker` | SCN-0010 | `worker1: expect row containing "{{saved:number}}" hidden, opening the page again while waiting` |
+| `wrong-booking-time` | SCN-0005 | `customer1: expect text "Booked time: 10:00"` |
 
 ## Project Structure
 
