@@ -1,0 +1,901 @@
+{
+  "schemaVersion": 1,
+  "planId": "plan-20261227T140443Z-9749eb",
+  "projectId": "service-desk",
+  "status": "generated",
+  "createdAt": "2026-12-27T14:04:43.929Z",
+  "requirementIds": [
+    "SD-005",
+    "SD-010"
+  ],
+  "excluded": [],
+  "explorationIds": [
+    "exp-20261227T023338Z-b71a6d",
+    "exp-20261227T023338Z-42b506",
+    "exp-20261227T023338Z-a6470a",
+    "exp-20261227T023338Z-cf95db",
+    "exp-20261227T023338Z-ef17f9"
+  ],
+  "provider": {
+    "providerId": "openai",
+    "modelId": "gpt-6-luna"
+  },
+  "limits": {
+    "maxScenarios": 20,
+    "maxAiRequests": 2
+  },
+  "usage": {
+    "aiRequests": 1,
+    "inputTokens": 10246,
+    "outputTokens": 8792
+  },
+  "stopReason": "completed",
+  "error": null,
+  "scenarios": [
+    {
+      "title": "Customer is denied access to the admin area",
+      "requirementIds": [
+        "SD-005"
+      ],
+      "categories": [
+        "functional",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "high",
+      "role": "customer",
+      "preconditions": [],
+      "testData": [],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:customer1.username}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:customer1.password}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/admin/requests",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Access denied"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "You do not have permission to open this page.",
+          "assertion": "text",
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/admin/requests",
+          "assertion": "url",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "SD-005",
+          "quote": "Access denied"
+        },
+        {
+          "requirementId": "SD-005",
+          "quote": "You do not have permission to open this page."
+        },
+        {
+          "requirementId": "SD-005",
+          "quote": "/admin/requests"
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0011",
+      "requirementVersions": {
+        "SD-005": 2
+      },
+      "sectionVersions": {
+        "service-desk-requirements#S3": 1
+      },
+      "status": "approved",
+      "candidateFile": "tests/candidates/SCN-0011.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-27T14:09:45.585Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "e6feabe18818800937e981fa9ec13e941e9022c353cf66cc2b7c4589c736ef25",
+        "runs": [
+          {
+            "runId": "2026-12-27T14-09-45-629Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-49-818Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-53-813Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-27T14:10:43.045Z",
+        "approvedFile": "tests/approved/SCN-0011.spec.ts",
+        "approvedSha256": "cd2358cbf008c427595de49f9de0bd8a6eabb5475aaaad3bde74e16174e637e8"
+      }
+    },
+    {
+      "title": "Admin is denied access to the worker area",
+      "requirementIds": [
+        "SD-005"
+      ],
+      "categories": [
+        "functional",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "high",
+      "role": "admin",
+      "preconditions": [],
+      "testData": [],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:admin1.username}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:admin1.password}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/worker/jobs",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Access denied"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "You do not have permission to open this page.",
+          "assertion": "text",
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/worker/jobs",
+          "assertion": "url",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "SD-005",
+          "quote": "Access denied"
+        },
+        {
+          "requirementId": "SD-005",
+          "quote": "You do not have permission to open this page."
+        },
+        {
+          "requirementId": "SD-005",
+          "quote": "/worker/jobs"
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0012",
+      "requirementVersions": {
+        "SD-005": 2
+      },
+      "sectionVersions": {
+        "service-desk-requirements#S3": 1
+      },
+      "status": "approved",
+      "candidateFile": "tests/candidates/SCN-0012.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-27T14:09:45.585Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "096ea2178f5a4ccdf9325c5333b05d02bd2aa3a0b24d3e9c1a38ffb559038c9c",
+        "runs": [
+          {
+            "runId": "2026-12-27T14-09-45-629Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-49-818Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-53-813Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-27T14:10:43.045Z",
+        "approvedFile": "tests/approved/SCN-0012.spec.ts",
+        "approvedSha256": "8226fb2d0c6532eff3627828324914c00dcc657f09e43b607853eb2928cc37b1"
+      }
+    },
+    {
+      "title": "Worker is denied access to the customer area",
+      "requirementIds": [
+        "SD-005"
+      ],
+      "categories": [
+        "functional",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "high",
+      "role": "worker",
+      "preconditions": [],
+      "testData": [],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:worker1.username}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:worker1.password}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/customer/requests",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Access denied"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "You do not have permission to open this page.",
+          "assertion": "text",
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/customer/requests",
+          "assertion": "url",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "SD-005",
+          "quote": "Access denied"
+        },
+        {
+          "requirementId": "SD-005",
+          "quote": "You do not have permission to open this page."
+        },
+        {
+          "requirementId": "SD-005",
+          "quote": "/customer/requests"
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0013",
+      "requirementVersions": {
+        "SD-005": 2
+      },
+      "sectionVersions": {
+        "service-desk-requirements#S3": 1
+      },
+      "status": "approved",
+      "candidateFile": "tests/candidates/SCN-0013.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-27T14:09:45.585Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "728d5779246e9f9fbd6dc84d6a047c7d1369393b7de3c67ae514a5a7989cd858",
+        "runs": [
+          {
+            "runId": "2026-12-27T14-09-45-629Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-49-818Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-53-813Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-27T14:10:43.045Z",
+        "approvedFile": "tests/approved/SCN-0013.spec.ts",
+        "approvedSha256": "ba78d99c63d4343b56311fa83209aab4f2eb302b5c79c9d884ea8703466ab383"
+      }
+    },
+    {
+      "title": "Auditor is denied access to an admin request address",
+      "requirementIds": [
+        "SD-005"
+      ],
+      "categories": [
+        "functional",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "high",
+      "role": "auditor",
+      "preconditions": [],
+      "testData": [],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:auditor1.username}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:auditor1.password}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/admin/requests/REQ-0004",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Access denied"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "You do not have permission to open this page.",
+          "assertion": "text",
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/admin/requests/REQ-0004",
+          "assertion": "url",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "SD-005",
+          "quote": "Access denied"
+        },
+        {
+          "requirementId": "SD-005",
+          "quote": "You do not have permission to open this page."
+        },
+        {
+          "requirementId": "SD-005",
+          "quote": "/admin/requests/<number>"
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0014",
+      "requirementVersions": {
+        "SD-005": 2
+      },
+      "sectionVersions": {
+        "service-desk-requirements#S3": 1
+      },
+      "status": "rejected",
+      "rejection": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-27T14:11:11.807Z",
+        "reason": "P16: replaced by later plans, or a fixed request number"
+      }
+    },
+    {
+      "title": "Signed-out visitor opening a non-login address is redirected to sign-in",
+      "requirementIds": [
+        "SD-005"
+      ],
+      "categories": [
+        "functional",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "high",
+      "role": null,
+      "preconditions": [
+        "The browser has no signed-in user."
+      ],
+      "testData": [],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/admin/requests",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "/login",
+          "assertion": "url",
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Sign in to Service Desk"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "SD-005",
+          "quote": "/login"
+        },
+        {
+          "requirementId": "SD-005",
+          "quote": "Sign in to Service Desk"
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0015",
+      "requirementVersions": {
+        "SD-005": 2
+      },
+      "sectionVersions": {
+        "service-desk-requirements#S3": 1
+      },
+      "status": "approved",
+      "candidateFile": "tests/candidates/SCN-0015.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-27T14:09:45.585Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "14238a3f4f19daaa629d8d27e01ef8b3dd437c470835f2cdf92ed8173fb2a713",
+        "runs": [
+          {
+            "runId": "2026-12-27T14-09-45-629Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-49-818Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-53-813Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-27T14:10:43.045Z",
+        "approvedFile": "tests/approved/SCN-0015.spec.ts",
+        "approvedSha256": "538425e22d89bd4b00692fad233d5972cedcc0fe54f74a2c6f87bee9a8e82d65"
+      }
+    },
+    {
+      "title": "Customer is denied access to another customer's request",
+      "requirementIds": [
+        "SD-010"
+      ],
+      "categories": [
+        "functional",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "high",
+      "role": "customer",
+      "preconditions": [
+        "REQ-0004 is a request submitted by customer1, as shown in the browser observation."
+      ],
+      "testData": [
+        "Use customer2 credentials; open /customer/requests/REQ-0004."
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:customer2.username}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:customer2.password}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/customer/requests/REQ-0004",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Access denied"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "You do not have permission to open this page.",
+          "assertion": "text",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "SD-010",
+          "quote": "Access denied"
+        },
+        {
+          "requirementId": "SD-010",
+          "quote": "You do not have permission to open this page."
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0016",
+      "requirementVersions": {
+        "SD-010": 2
+      },
+      "sectionVersions": {
+        "service-desk-requirements#S6": 1
+      },
+      "status": "rejected",
+      "candidateFile": "tests/candidates/SCN-0016.spec.ts",
+      "rejection": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-27T14:11:11.807Z",
+        "reason": "P16: replaced by later plans, or a fixed request number"
+      }
+    },
+    {
+      "title": "Customer is denied access to a request number that does not exist",
+      "requirementIds": [
+        "SD-010"
+      ],
+      "categories": [
+        "functional",
+        "black-box"
+      ],
+      "priority": "high",
+      "risk": "high",
+      "role": "customer",
+      "preconditions": [],
+      "testData": [
+        "Use customer1 credentials; open /customer/requests/REQ-9999."
+      ],
+      "steps": [
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/login",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Username"
+          },
+          "value": "{{credential:customer1.username}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "fill",
+          "target": {
+            "role": "textbox",
+            "name": "Password"
+          },
+          "value": "{{credential:customer1.password}}",
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "click",
+          "target": {
+            "role": "button",
+            "name": "Sign in"
+          },
+          "value": null,
+          "assertion": null,
+          "locatorSource": "summary"
+        },
+        {
+          "action": "goto",
+          "target": null,
+          "value": "/customer/requests/REQ-9999",
+          "assertion": null,
+          "locatorSource": null
+        },
+        {
+          "action": "expect",
+          "target": {
+            "role": "heading",
+            "name": "Access denied"
+          },
+          "value": null,
+          "assertion": "visible",
+          "locatorSource": "summary"
+        },
+        {
+          "action": "expect",
+          "target": null,
+          "value": "You do not have permission to open this page.",
+          "assertion": "text",
+          "locatorSource": null
+        }
+      ],
+      "expectedResults": [
+        {
+          "requirementId": "SD-010",
+          "quote": "Access denied"
+        },
+        {
+          "requirementId": "SD-010",
+          "quote": "You do not have permission to open this page."
+        }
+      ],
+      "questions": [],
+      "scenarioId": "SCN-0017",
+      "requirementVersions": {
+        "SD-010": 2
+      },
+      "sectionVersions": {
+        "service-desk-requirements#S6": 1
+      },
+      "status": "approved",
+      "candidateFile": "tests/candidates/SCN-0017.spec.ts",
+      "validation": {
+        "validatedAt": "2026-12-27T14:09:45.585Z",
+        "verdict": "validated",
+        "reason": null,
+        "candidateSha256": "01c81d0d99202cc8ee30267d067c63401c63ff26a9cecc8a84f918db2f32f530",
+        "runs": [
+          {
+            "runId": "2026-12-27T14-09-45-629Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-49-818Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          },
+          {
+            "runId": "2026-12-27T14-09-53-813Z",
+            "runStatus": "passed",
+            "testStatus": "passed"
+          }
+        ]
+      },
+      "approval": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-27T14:10:43.045Z",
+        "approvedFile": "tests/approved/SCN-0017.spec.ts",
+        "approvedSha256": "7582e44143ab1167c51128c79acd19fa3d479f3c26f6236c18509d515d91271f"
+      }
+    }
+  ],
+  "rejected": [],
+  "notCovered": [],
+  "conflicts": [],
+  "questions": [
+    "SD-005: Browser actions available here do not provide a way to POST a form to an arbitrary address. How should the signed-out visitor POST case and the auditor POST-to-admin case be exercised? Their no-change outcomes and HTTP status codes are also not directly observable through the provided browser checks.",
+    "SD-005: The criterion says users open their own-role pages normally, but its expected result supplies no page text to check for that outcome. Which visible result should be asserted?",
+    "SD-005: The expected behavior includes the header on the Access denied page, but the observations do not establish the exact header text to assert against the requirement quote.",
+    "SD-010: The observation has a customer detail page for REQ-0004, but its observed title and description differ from the criterion's quoted examples. What stable request data should be used to verify the normal detail-page fields and the booked-date/time fields without relying on a fixed request number?",
+    "SD-010: The observations do not establish how to assert that the detail page has no action buttons or form without selecting a specific observed button target. What browser-visible check should be used?"
+  ]
+}

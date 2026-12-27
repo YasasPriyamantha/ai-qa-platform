@@ -1564,7 +1564,12 @@
         "pathId": null,
         "contentVersion": 1
       },
-      "status": "draft"
+      "status": "rejected",
+      "rejection": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-27T14:11:11.807Z",
+        "reason": "P16: replaced by later plans, or a fixed request number"
+      }
     }
   ],
   "rejected": [

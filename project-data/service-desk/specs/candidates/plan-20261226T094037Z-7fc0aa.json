@@ -1789,7 +1789,7 @@
         "pathId": null,
         "contentVersion": 1
       },
-      "status": "needs-revision",
+      "status": "rejected",
       "candidateFile": "tests/candidates/SCN-0004.spec.ts",
       "validation": {
         "validatedAt": "2026-12-26T10:54:35.904Z",
@@ -1813,6 +1813,11 @@
             "testStatus": "failed"
           }
         ]
+      },
+      "rejection": {
+        "reviewer": "Yasas",
+        "decidedAt": "2026-12-27T14:11:11.807Z",
+        "reason": "P16: replaced by later plans, or a fixed request number"
       }
     }
   ],
