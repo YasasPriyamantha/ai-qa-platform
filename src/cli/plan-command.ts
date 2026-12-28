@@ -15,7 +15,7 @@ import { checkJourney, isActionable, loadRequirementRegistry, loadSections, type
 import { getEnvSecret } from '../provider-secrets/index.js';
 import type { ProviderAdapter } from '../model-providers/index.js';
 import { journeyRunOf, plannedIdsOf, type JourneyPlan } from '../planning/journey-plan.js';
-import { partNames, pathName } from '../planning/journey-text.js';
+import { pathName } from '../planning/journey-text.js';
 import { loadObservation, planScenarios, type LoadedObservation } from '../planning/planner.js';
 import { loadAiSetup } from './ai-setup.js';
 import { findJourney } from './journey-lookup.js';
@@ -137,15 +137,14 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
     displayError('Planning failed', (err as Error).message);
     return EXIT_FAILURE;
   }
-  const { set, path, quotesAdded } = saved;
+  const { set, path } = saved;
   console.log('');
   console.log(`  Stop reason:  ${set.stopReason}${set.error ? ` (${set.error})` : ''}`);
   console.log(`  Scenarios:    ${set.scenarios.length}/${set.limits.maxScenarios}`);
   for (const s of set.scenarios) {
     const unobserved = s.steps.filter((step) => step.locatorSource === 'needs-observation').length;
     console.log(`    - ${s.scenarioId}${s.journey ? ` (${pathName(s.journey.pathId)})` : ''} [${s.requirementIds.join(', ')}] ${s.title}${unobserved ? ` (needs-observation: ${unobserved} step(s))` : ''}`);
-    const added = quotesAdded.get(s.scenarioId) ?? [];
-    if (added.length > 0) console.log(`      quotes added from ${partNames(added)}`);
+    if (s.coverage) console.log(`      coverage: ${s.coverage.items.filter((x) => x.covered).length} of ${s.coverage.items.length} items covered`);
     for (const line of s.adjustments ?? []) console.log(`      ${line}`);
   }
   if (set.repair) {

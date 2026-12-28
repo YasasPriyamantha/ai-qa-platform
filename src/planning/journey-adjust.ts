@@ -5,11 +5,9 @@
  * address, a typed value, an actor or a credential placeholder.
  */
 
-import { partsWith, type JourneyPart } from './journey-text.js';
 import type { PlannedScenario } from './scenario.js';
-import { hasMarker, isDeniedOutcome, savedNameOf, valueParts, type QuoteSupply, type RequirementLookup } from './scenario-rules.js';
+import { hasMarker, isDeniedOutcome, savedNameOf, valueParts, type RepairFindings, type RequirementLookup } from './scenario-rules.js';
 
-type Quote = PlannedScenario['expectedResults'][number];
 type Step = PlannedScenario['steps'][number];
 
 /** The copy of a model scenario, with the number of the model's step each of its steps came from. */
@@ -21,19 +19,12 @@ export interface JourneyDraft {
 
 /** What the checks found in the copy, by index. */
 export interface JourneyFindings {
-  /** The quotes whose text is not from the requirement they name. */
-  readonly refusedQuotes: readonly number[];
   /** The steps with a locator that no record of their actor shows; for a heading, no record at all. */
   readonly unseenLocators: readonly number[];
-  readonly supply: QuoteSupply;
+  readonly supply: RepairFindings;
 }
 
 export interface JourneyTexts {
-  /** The parts of the scenario's path, in journey order. */
-  readonly parts: readonly JourneyPart[];
-  readonly plannedIds: readonly string[];
-  /** Whether the text of a planned requirement holds a quote. */
-  readonly holds: (requirementId: string, quote: string) => boolean;
   readonly lookup: RequirementLookup;
   /**
    * Whose record shows a heading of this name: null for a record of the step's actor or of no actor, otherwise the actor
@@ -42,57 +33,15 @@ export interface JourneyTexts {
   readonly headingSeenBy: (name: string, actor: string | null) => string | null | undefined;
 }
 
-/** One pass of repairs; `adjustments` grows exactly when something changed. */
-export function adjustJourney(draft: JourneyDraft, found: JourneyFindings, texts: JourneyTexts): JourneyDraft {
+/** One pass of repairs; `adjustments` grows exactly when something changed. Only the first pass reads the steps as the model wrote them. */
+export function adjustJourney(draft: JourneyDraft, found: JourneyFindings, texts: JourneyTexts, isFirstPass: boolean): JourneyDraft {
   const { scenario } = draft;
-  const { expectedResults, requirementIds, log: quoteLog } = adjustQuotes(scenario, found, texts);
-  const { steps, log: stepLog } = adjustSteps(draft, found, texts);
+  const { steps, log } = adjustSteps(draft, found, texts, isFirstPass);
   return {
-    scenario: { ...scenario, requirementIds, expectedResults, steps: steps.map(({ step }) => step) },
+    scenario: { ...scenario, steps: steps.map(({ step }) => step) },
     numbers: steps.map(({ n }) => n),
-    adjustments: [...draft.adjustments, ...quoteLog, ...stepLog],
+    adjustments: [...draft.adjustments, ...log],
   };
-}
-
-/** Re-attributes, splits or drops quotes; once none changes, removes the requirement IDs that have none left. */
-function adjustQuotes(s: PlannedScenario, { refusedQuotes, supply }: JourneyFindings, { parts, plannedIds, holds }: JourneyTexts) {
-  const log: string[] = [];
-  /** The scenario's requirements that a quote can be recorded against: those of the journey parts that hold it, then those whose text holds it. */
-  const targets = (quote: string) => [...partsWith(parts, quote).flatMap((p) => p.citedIds), ...plannedIds.filter((id) => holds(id, quote))].filter((id) => s.requirementIds.includes(id) && plannedIds.includes(id));
-  const isInSomeText = (quote: string) => partsWith(parts, quote).length > 0 || plannedIds.some((id) => holds(id, quote));
-  /** The double-quoted fragments of a quote written in the model's own words, when one requirement holds them all. */
-  const split = ({ requirementId: own, quote }: Quote): Quote[] => {
-    const fragments = [...new Set([...quote.matchAll(/["“]([^"“”]+)["”]/g)].map(([marked, bare]) => (isInSomeText(marked) ? marked : bare)))];
-    const [first = [], ...rest] = fragments.map(targets);
-    const shared = first.filter((id) => rest.every((ids) => ids.includes(id)));
-    // Only a refused quote moves, so the fragments stay with the requirement the model named when it holds them all.
-    const requirementId = shared.includes(own) ? own : shared[0];
-    return requirementId === undefined ? [] : fragments.map((fragment) => ({ requirementId, quote: fragment }));
-  };
-  const expectedResults = s.expectedResults.flatMap((e, i): Quote[] => {
-    const { requirementId, quote } = e;
-    if (refusedQuotes.includes(i)) {
-      const [target] = targets(quote);
-      if (target !== undefined) {
-        log.push(`quote "${quote}" moved from ${requirementId} to ${target}`);
-        return [{ requirementId: target, quote }];
-      }
-      const pieces = isInSomeText(quote) ? [] : split(e);
-      log.push(pieces.length > 0 ? `quote "${quote}" of ${requirementId} split into ${pieces.map((p) => p.quote).join(', ')} of ${pieces[0].requirementId}`
-        : `quote "${quote}" of ${requirementId} dropped: it is not text of a requirement of this scenario`);
-      return pieces;
-    }
-    if (supply.unchecked.includes(i)) {
-      log.push(`quote "${quote}" of ${requirementId} dropped: no step checks it`);
-      return [];
-    }
-    return [e];
-  });
-  // Changed quotes are checked first: the next check may add a journey quote for a requirement that has none now.
-  const isEmpty = (id: string) => log.length === 0 && ![...expectedResults, ...supply.added].some((e) => e.requirementId === id);
-  const emptied = new Set(s.requirementIds.filter(isEmpty));
-  for (const id of emptied) log.push(`requirement ${id} removed: it has no quote left`);
-  return { expectedResults, requirementIds: s.requirementIds.filter((id) => !emptied.has(id)), log };
 }
 
 /** Whether a text holds the marker of a saved value: of the one named, or of any. */
@@ -138,7 +87,7 @@ function idleScopeName(steps: readonly Step[], i: number): string | undefined {
 }
 
 /** Removes, rewrites, scopes or moves expect and save steps that can't work as written. */
-function adjustSteps({ scenario, numbers, adjustments }: JourneyDraft, { unseenLocators, supply }: JourneyFindings, { lookup, headingSeenBy }: JourneyTexts) {
+function adjustSteps({ scenario, numbers }: JourneyDraft, { unseenLocators, supply }: JourneyFindings, { lookup, headingSeenBy }: JourneyTexts, isFirstPass: boolean) {
   const log: string[] = [];
   const steps = scenario.steps.flatMap((step, i): Array<{ n: number; step: Step }> => {
     const { action, assertion, target, value } = step;
@@ -164,8 +113,8 @@ function adjustSteps({ scenario, numbers, adjustments }: JourneyDraft, { unseenL
       log.push(`step ${n}: list item containing "{{saved:${idle}}}" ${isOrder ? 'became any list item, because no item holds that value' : 'removed, because the text doesn\'t hold that value'}`);
       return [{ n, step: { ...step, within: isOrder ? { role: 'listitem', containing: '' } : null } }];
     }
-    // Only the first pass reads the steps as the model wrote them: a list item's text that S8 unscoped is no cell of a row.
-    const row = adjustments.length === 0 ? rowCheckBefore(scenario.steps, i) : undefined;
+    // Not after the first pass: a list item's text that S8 unscoped is no cell of a row.
+    const row = isFirstPass ? rowCheckBefore(scenario.steps, i) : undefined;
     if (row !== undefined) {
       const { within } = scenario.steps[row];
       log.push(`step ${n}: text "${value}" checked inside the row containing "${within!.containing}", like step ${numbers[row]}`);

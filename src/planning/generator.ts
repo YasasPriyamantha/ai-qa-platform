@@ -5,7 +5,7 @@
  * with fixed templates: no AI calls and no model-written code, so the same scenario
  * always gives the same file. An approved, rejected or retired scenario is skipped
  * before anything else (P2). A scenario is skipped, with the reasons, when a step
- * locator was not observed, an assertion is not taken from an expected-result quote,
+ * locator was not observed, an assertion is not taken from an expected-result quote (with actors: from the documents, trace.ts),
  * a literal value is not in its requirements' text, a credential placeholder is
  * unknown, the code contains a forbidden pattern, or the TypeScript check fails.
  * Only files that pass are written; `tests/approved/` is never written.
@@ -25,10 +25,11 @@ import { validateBaseUrl } from '../projects/loader.js';
 import { PROJECT_DIRECTORIES, type ResolvedPhase2Config } from '../projects/index.js';
 import { signInPagesOf } from '../projects/sign-in-pages.js';
 import type { JourneyRecords, RequirementWithHistory, SectionRecords } from '../requirements/index.js';
-import { journeyParts } from './journey-text.js';
+import { journeyParts, type JourneyPart } from './journey-text.js';
 import { candidateFileOf, loadPlan, savePlan } from './plan-store.js';
 import type { ScenarioSet, TestScenario } from './scenario.js';
 import { actorReasons, normalise, PLACEHOLDER, requirementTextCheck, roleReasons, templatePattern, textPattern, valueParts, type RequirementLookup } from './scenario-rules.js';
+import { traceScenario } from './trace.js';
 
 /** Maximum candidate files written per run. */
 const MAX_FILES = 20;
@@ -230,22 +231,28 @@ export interface GenerateContext {
 /** Render one scenario, or the reasons it cannot be generated (§2, §3, carry-over b–d). `validate` reuses it (DEC-042 §3.5). */
 export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateContext): { code: string } | { reasons: string[] } {
   const { baseUrl, allowedDomains, actors } = ctx.config;
-  let journeyTexts: string[] | undefined;
+  let parts: JourneyPart[] | undefined;
   if (s.journey) {
     const { key, pathId, contentVersion } = s.journey;
     const journey = ctx.journeys?.[key];
     if (journey?.status !== 'active' || journey.contentVersion !== contentVersion) return { reasons: [`${key}: the journey changed since planning; re-plan`] };
-    journeyTexts = journeyParts(journey, pathId).map((p) => p.text);
+    parts = journeyParts(journey, pathId);
   }
+  const journeyTexts = parts?.map((p) => p.text);
   const reasons: string[] = [];
   const quotes = s.expectedResults.map((e) => normalise(e.quote));
   const covered = new Set<number>();
   const lookup: RequirementLookup = (id) => ctx.requirements[id];
   const inRequirementText = requirementTextCheck(s.requirementIds, lookup, ctx.sections, journeyTexts);
   let usesCredential = false;
-  // The rules of a scenario with actors, its text and quote checks included, are all in actorReasons().
+  // The rules of a scenario with actors are in actorReasons(); which requirements its checks prove comes from the documents only (DEC-053).
   const multiActor = s.actors != null;
-  const ruleReasons = [...(multiActor ? roleReasons(s, lookup, actors) : []), ...actorReasons(s, lookup, actors, ctx.sections, journeyTexts)];
+  const derived = multiActor ? traceScenario(s, { lookup, sections: ctx.sections, parts, actors }, { remove: false }) : undefined;
+  const changedIds = (derived?.steps ?? []).flatMap(({ requirementIds }, i) => {
+    const stored = s.steps[i].requirementIds;
+    return stored && stored.join() !== requirementIds.join() ? [`step ${i + 1}: stored requirement IDs differ from the trace rules`] : [];
+  });
+  const ruleReasons = [...(multiActor ? roleReasons(s, lookup, actors) : []), ...actorReasons(s, lookup, actors, ctx.sections, journeyTexts, derived?.steps.map((step) => step.refusals) ?? []), ...changedIds];
   if (ruleReasons.length > 0) return { reasons: ruleReasons };
 
   /** A typed value of a scenario with actors: its literal parts, saved values and run marker, joined when the test runs. */

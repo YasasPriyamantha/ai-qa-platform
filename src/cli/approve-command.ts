@@ -119,7 +119,15 @@ export function executeApproveCommand(options: DecisionCommandOptions): number {
     console.log(`  ${s.scenarioId}: ${s.title}`);
     console.log(`    Requirements: ${s.requirementIds.map((id) => `${id} (version ${s.requirementVersions[id]})`).join(', ')}`);
     for (const e of s.expectedResults) console.log(`    Expected (${e.requirementId}): "${e.quote}"`);
-    for (const step of s.steps.filter((x) => x.action === 'expect')) console.log(`    Check:        ${describeCheck(step)}`);
+    for (const step of s.steps.filter((x) => x.action === 'expect')) console.log(`    Check:        ${describeCheck(step)}${step.requirementIds ? ` (${step.requirementIds.join(', ') || 'no requirement'})` : ''}`);
+    // What the platform found when it planned (DEC-053); none of it refuses approval.
+    for (const line of s.adjustments ?? []) {
+      const removed = /^requirement (\S+) removed: no check credits it$/.exec(line)?.[1];
+      if (removed) console.log(`    Not credited: ${removed}`);
+    }
+    for (const { owner, item, address, clause } of s.coverage?.items.filter((x) => !x.covered) ?? []) {
+      console.log(`    Uncovered: ${owner} "${item}"${address === null ? '' : ` at ${address}`} — ${clause.replace(/\s+/g, ' ')}`);
+    }
     console.log('');
   }
 

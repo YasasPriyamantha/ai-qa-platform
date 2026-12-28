@@ -205,8 +205,10 @@ describe('what the AI receives', () => {
       "In a journey scenario, set actors and each step's actor, even when only one actor takes part.",
       "A path's scenario follows the main path up to the step the path names, then the path.",
       "A target can't hold a saved value. To open a record that another actor created (for example 'click the request number from step 3'), the actor first checks, on its own screen, a text or a row that holds {{saved:<name>}}, then uses goto with that address. Open a link whose name holds a changing number, such as 'Notifications (<count>)', with goto to its address; never check a fixed count such as 'Notifications (0)'.",
-      'A quote is covered only by a check whose whole text it contains: the quote "Accepted" is not covered by a check of "Status: Accepted", so quote what the check holds. A "hidden" check covers no quote: a sentence that says something is not shown or not received (for example "worker1 receives no notification for this request") is checked with a hidden check on the row or list item that contains {{saved:<name>}} (within, no target), and is not quoted; quote another part of that step or path for its criterion, or leave the ID out.',
-      "Journey step, outcome and path text counts as requirement text for typed values and checks. Record a quote taken from a step, the outcome or a path against one of the IDs that part cites; it then also counts as the quote from that criterion's own sentence that each cited criterion of a scenario needs.",
+      'A "hidden" check without a target checks that something is not shown or not received (for example "worker1 receives no notification for this request"): use it on the row or list item that contains {{saved:<name>}} (within, no target), and keep the requirement ID listed; the platform credits checks of absence.',
+      "Journey step, outcome and path text counts as requirement text for typed values and checks.",
+      'Check a row by its visible title or text, not only by a saved number.',
+      'When you check that another account did not receive a notification, put the notification\'s text in the row or list item\'s "containing", not only the number.',
       'Add {{run}} to the data a journey scenario creates, for example to the title, and check that text with {{run}} too.',
       'The agents performed only the main path; plan a path only with elements the observations show, otherwise add a question.',
       "Plan only the scenarios of the main path and the listed paths, and no other scenario: never set journeyPath to null in this plan. This replaces the instruction to plan every requirement's expected result and negative case; cases outside the journey are planned later, in a separate plan.",
@@ -255,23 +257,26 @@ describe('the rules for a journey scenario', () => {
     expect(missing).toContain('SD-008'); // cited by the same step, but not by this expected result
   });
 
-  it('does not count a step quote for an ID that no containing part cites, so its check has no quote', async () => {
+  it('refuses a check whose text no listed requirement and no part citing one holds', async () => {
     const { set } = await plan([
       scenario({}, [text('Signed in as customer1')], [{ requirementId: 'SD-009', quote: SIGNED_IN }]),
       scenario({ journeyPath: 'J01-C' }, [text('Status: Accepted')], [{ requirementId: 'SD-002', quote: 'Status: Accepted' }]),
       scenario({}, [text('Order lunch')], [{ requirementId: 'SD-009', quote: 'Order lunch' }]),
     ], { journeyId: 'J01', pathIds: ['J01-C'] });
     expect(set.rejected.map((r: Loose) => r.reasons)).toEqual([
-      ['step 10: expected "Signed in as customer1" is not in an expected-result quote'],
-      ['step 10: expected "Status: Accepted" is not in an expected-result quote'],
-      ['step 10: expected "Order lunch" is not in an expected-result quote'],
+      ['step 10: expected "Signed in as customer1" is not in the text of SD-009 or the journey'],
+      ['step 10: expected "Status: Accepted" is not in the text of SD-009 or the journey'],
+      ['step 10: expected "Order lunch" is not in the text of SD-009 or the journey'],
     ]);
   });
 
   it("counts a path's text only for that path", async () => {
     const stays = { requirementId: 'SD-013', quote: 'the line "Status: Submitted" stays' };
     const { set } = await plan([scenario({ journeyPath: 'J01-B' }, [text('Status: Submitted')], [stays]), scenario({}, [text('Status: Submitted')], [stays])], { journeyId: 'J01', pathIds: ['J01-B'] });
-    expect(set.scenarios.map((s: Loose) => [s.journey.pathId, s.expectedResults[1]])).toEqual([['J01-B', stays], [null, { requirementId: 'SD-013', quote: '"Status: Submitted"' }]]);
+    // The path cites SD-013, whose own text holds the line (R1); without it, step 6 gives its last listed ID (R3).
+    expect(set.scenarios.map((s: Loose) => [s.journey.pathId, s.steps[9].requirementIds, s.adjustments?.filter((l: string) => l.startsWith('credited')) ?? []])).toEqual([
+      ['J01-B', ['SD-013'], []], [null, ['SD-013'], ["credited by step 6's last cited ID: stored step 10"]],
+    ]);
   });
 
   it('keeps one scenario per chosen path, lists a missing path, and prints both', async () => {

@@ -202,7 +202,7 @@ Actors:
 - ORD-02: A customer who opens the order of another customer sees "Access denied". (priority medium)
   Expected result: A customer who opens the order of another customer sees "Access denied".
 
-Screen and document text: for quotes and typed values only; not a case to cover; each cited criterion still needs a quote from its own criterion sentence.
+Screen and document text: for quotes and typed values only; not a case to cover; each cited criterion of a scenario without actors still needs a quote from its own criterion sentence; in a scenario with actors no quote is needed, and screen and document text proves no requirement.
 
 Text of screen "S1. New order" (ORD-01):
 ## S1. New order

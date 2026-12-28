@@ -1,6 +1,6 @@
 # Phase 10 Plan: Find bugs reliably, then hand over
 
-**Status:** In progress (approved by the user on 2026-12-28). Done: T1 (2026-12-28).
+**Status:** In progress (approved by the user on 2026-12-28). Done: T1 (2026-12-28), T2 (2026-12-28).
 **Follows:** `docs/PHASE_9_CLOSE_REVIEW.md` (Phase 9 closed on 2026-12-27, with exit criterion 6 not met) and DEC-051 item 16. **Baseline:** commit `0629e73`.
 **Decision:** DEC-052 (drafted with this plan, approved with it, and recorded in T1).
 **Rules:**
@@ -47,6 +47,7 @@ What fails, in its judgement, is the contract between the AI and the platform:
    - No requirement with a crediting check is ever removed.
    - A removal is shown at `plan` and at `approve`.
 2. **Coverage shown before approval** *(deterministic)*. Each plan stores, and `approve` shows, every quoted screen text of each listed requirement and cited journey part, and whether a check covers it, on the named page where the document names one.
+   - **Amended by DEC-053 (2026-12-28):** exit criteria 1–2; in T2, the bounded-placeholder definition (no public values), the text-table rows for `count` and "hidden without a target … none", AC1, AC2, AC3's role rule (`comparable`) and count rule, AC4's header sentence, AC5's clause split, item, page and "Covered" rules, AC6's two-word case and pinning scope (the stored scenarios, not every `tries` answer), AC7's render scope (re-planned actor scenarios also change their `// Expected` header) and test list, T2's size (now about 450–650 lines), and section 6's over-crediting guards follow DEC-053 and `docs/TRACE_RULES.md`. The literal rules failed AC6, traced no absence check, and judged coverage by a page that stays `/login` after sign-in.
 3. **Journeys that need more** *(deterministic)*. A scenario can save a second value of one kind and give an actor a second tab or a second session. A path plan plans only its path. Pipeline tests with a fake AI prove a J03-like, a J01-D-like and a two-sessions scenario against the local Service Desk, passing on V1 and failing on a planted fault.
 4. **Every failed check counts** *(deterministic)*.
    - A journey test with several broken checks records each failed check, numbered, with its requirement IDs and its error message, in the run summary and in the release record.
@@ -175,6 +176,8 @@ T2, T4, T5, T6 and T7 stay: they are the detection goal.
 
 ## T2: Traces and coverage the platform derives
 
+**Amended by DEC-053 (2026-12-28):** exit criteria 1–2; in T2, the bounded-placeholder definition (no public values), the text-table rows for `count` and "hidden without a target … none", AC1, AC2, AC3's role rule (`comparable`) and count rule, AC4's header sentence, AC5's clause split, item, page and "Covered" rules, AC6's two-word case and pinning scope (the stored scenarios, not every `tries` answer), AC7's render scope (re-planned actor scenarios also change their `// Expected` header) and test list, T2's size (now about 450–650 lines), and section 6's over-crediting guards follow DEC-053 and `docs/TRACE_RULES.md`. The literal rules failed AC6, traced no absence check, and judged coverage by a page that stays `/login` after sign-in.
+
 **Goal:**
 - The platform decides which requirement each check proves, and what each plan leaves unchecked.
 - A right requirement is never silently removed.
@@ -269,6 +272,8 @@ T2, T4, T5, T6 and T7 stay: they are the detection goal.
 - new scenario fields other than `requirementIds` and `coverage`.
 
 **Size:** about 250–350 lines changed in `src/` (an estimate; the quote-fix code removed offsets part of it).
+
+**T2 done (2026-12-28):** the platform derives which requirements each check of a journey or actor scenario proves, stores them with each step, and shows what a plan leaves uncovered, with one pinned fact not met (the recorded SCN-0003 is refused at render time, as before T2); rules in `docs/TRACE_RULES.md`.
 
 ---
 

@@ -10,7 +10,8 @@
  * result and negative case. The actor, marker, save, row, address and check rules of multi-actor
  * scenarios (DEC-051) are in scenario-rules.ts. A plan of a journey (P15) keeps exactly one scenario
  * per chosen path, whose texts may also come from the journey. Valid scenarios get platform-allocated IDs that
- * are never reused. Small slips in a journey scenario are repaired first (journey-adjust.ts). Rejected
+ * are never reused. Small slips in a journey scenario are repaired first (journey-adjust.ts). In a scenario with
+ * actors, the platform derives which requirements each check proves (trace.ts, DEC-053). Rejected
  * scenarios are sent back with their reasons, once or for a journey up to three times, and the corrected
  * ones pass the same checks or stay rejected.
  */
@@ -35,9 +36,10 @@ import type { RequirementWithHistory, SectionRecords } from '../requirements/ind
 import { explorationDirectory, OBSERVATION_RECORD_SCHEMA_VERSION, type ObservationRecord } from '../exploration/record.js';
 import { adjustJourney, type JourneyDraft } from './journey-adjust.js';
 import { journeyLines, type JourneyPlan } from './journey-plan.js';
-import { journeyParts, partNames, partsWith, pathName, type JourneyPart } from './journey-text.js';
+import { journeyParts, partsWith, pathName } from './journey-text.js';
 import { listPlans, planPath, savePlan, type PlanFolders } from './plan-store.js';
-import { actorReasons, comparable, normalise, roleReasons, sectionsOf, testDataReasons, type QuoteSupply } from './scenario-rules.js';
+import { actorReasons, comparable, normalise, roleReasons, sectionsOf, testDataReasons, type RepairFindings } from './scenario-rules.js';
+import { traceScenario } from './trace.js';
 import {
   SCENARIO_PLAN_SCHEMA,
   SCENARIO_SET_SCHEMA_VERSION,
@@ -115,6 +117,7 @@ const INSTRUCTIONS = [
   'Steps use only these actions: goto (value: a path relative to the base URL), fill (target, value), click (target), select (target, value: option), press (target, value: key), expect (assertion "visible" with a target, "text" with a value, or "url" with a value). Set unused fields to null.',
   'Every expect value (the text of a "text" assertion, the URL of a "url" assertion, and the accessible name of a "visible" target) must be text copied exactly from one of that scenario\'s expected-result quotes; if the page shows the expected result differently, still assert the quoted text and add a question.',
   'Every expected-result quote needs at least one expect step that checks it, so quote only what a step checks. Never quote what a browser cannot show, such as an HTTP status code or how many records, events or notifications are created; quote the text the page shows instead, for example a notification\'s text in the receiving actor\'s own list. When nothing of a criterion can be checked, leave its ID out of requirementIds and add a question.',
+  'In a scenario with actors, expected-result quotes are optional hints and an expect step needs no quote: the platform finds the requirement each check proves from the requirement and journey text, and ignores a quote that no step checks. Every expect value must still be copied exactly from the expected result or a negative case outcome of a listed requirement, or from a journey step, outcome or path that cites one; a text found only in the screen or document text of a listed requirement may be checked but proves no requirement.',
   'A target is a role and accessible name exactly as observed. Never use CSS or XPath selectors, positions or element references such as ref=e12.',
   'For credentials, use the listed placeholders exactly as written, never real values.',
   'If a requirement has a role, a scenario that checks its expected result first signs in through the observed login form with that role\'s credential placeholders, then continues. A scenario that checks only negative cases may skip signing in, for example when the case uses its own test data.',
@@ -125,15 +128,15 @@ const INSTRUCTIONS = [
   `Plan at most ${MAX_SCENARIOS} scenarios.`,
   'When a scenario needs several people, set actors to the IDs of the listed actors who take part, set role to null, and set actor on every step to the one who does it. Otherwise set actors, and actor on every step, to null.',
   'Each actor in actors works in a browser of its own that stays open until the test ends. An actor\'s first step is a goto. Each actor signs in through its own steps: goto the sign-in page, fill its own credential placeholders, click. An actor that signs out signs in again the same way, in its own browser, before it acts again. An actor types only its own placeholders, never those of another actor.',
-  'In a scenario with actors, the action save (target null, assertion null) reads a value from the page for later steps. Its value is a template copied exactly from the text of the scenario\'s requirements that holds exactly one placeholder in the document\'s own style, <name> or {name}, for example "Order <number> is ready.". It saves the value under that name, once per scenario. Never write a regular expression. A save is not a check: every expected result still needs an expect step.',
-  'In a scenario with actors, {{saved:<name>}} stands for a value saved by an earlier step, and {{run}} for a text that is unique to each test run. Use them only in fill and select values, in the value of a "text" or "value" assertion, in items and in within, and {{saved:<name>}} also in the path of a goto or a "url" assertion; never {{run}} in an address, and neither of them in a target or together with a credential placeholder. The words around them must be copied from the requirement text; in expected text, {{saved:<name>}} stands where the quote has the placeholder of that name. Add {{run}} to the data a scenario creates, for example to a title, so that its own data can be found again.',
+  'In a scenario with actors, the action save (target null, assertion null) reads a value from the page for later steps. Its value is a template copied exactly from the text of the scenario\'s requirements that holds exactly one placeholder in the document\'s own style, <name> or {name}, for example "Order <number> is ready.". It saves the value under that name, once per scenario. Never write a regular expression. A save is not a check.',
+  'In a scenario with actors, {{saved:<name>}} stands for a value saved by an earlier step, and {{run}} for a text that is unique to each test run. Use them only in fill and select values, in the value of a "text" or "value" assertion, in items and in within, and {{saved:<name>}} also in the path of a goto or a "url" assertion; never {{run}} in an address, and neither of them in a target or together with a credential placeholder. The words around them must be copied from the requirement text; in expected text, {{saved:<name>}} stands where the requirement or journey text has the placeholder of that name. Add {{run}} to the data a scenario creates, for example to a title, so that its own data can be found again.',
   'A check must not depend on fresh data: never expect a fixed record number, an empty list, or an exact count of anything but rows or list items that hold a saved value or {{run}}. Check saved values and data that carries {{run}} instead.',
   'The fields within, items and wait, the action back and the assertions "hidden", "disabled", "value", "count" and "order" are only for scenarios with actors; otherwise set within, items and wait to null.',
   'To act on or check one row or list item, set within on the step: role "row" or "listitem", and containing: a {{saved:<name>}} or {{run}} marker, alone or with words copied from the requirement text, never words alone. The target, or the text of a "text" assertion, is then looked for only inside that row or list item. within is allowed on a step with a target and on "text", "hidden", "count" and "order" assertions.',
   'An address may hold {{saved:<name>}} after a literal path, for example /orders/{{saved:number}}, only after the same actor has seen that value on its own screen: in a "text" assertion that holds it, in a within that contains it, or in its own save. The only exception is a check that access is denied: a goto whose next step, by the same actor, is a "text" assertion with text from a negative case outcome. A "url" assertion compares the path only.',
-  'Assertion "hidden": with a target, the element is not shown to this actor; without a target and without a value, no row or list item of the within is shown. First check something that shows the right page is open, because an unopened page hides everything too. Assertion "disabled": the target is disabled. Assertion "value": the target field holds the value, which is copied from a quote like expected text. To check a heading that holds a saved value, use a "text" assertion.',
+  'Assertion "hidden": with a target, the element is not shown to this actor; without a target and without a value, no row or list item of the within is shown. First check something that shows the right page is open, because an unopened page hides everything too. Assertion "disabled": the target is disabled. Assertion "value": the target field holds the value, which is copied like expected text. To check a heading that holds a saved value, use a "text" assertion.',
   'A page heading whose name holds no marker is the exception: check it with a "visible" check of role heading and its observed name, not a "text" check, because a short text such as "Notifications" also appears in links. Only in a list item (role "listitem"): in a "text" or "order" check, set containing to a {{saved:<name>}} marker only when the checked text, or one of the items, holds that value; otherwise leave within out of a "text" check, or set containing "" on an "order" check. A row\'s own cells, such as its title and status, are checked inside that row (within role "row", containing its {{saved:<name>}} marker), also when the checked text doesn\'t hold that value. A "hidden" check of a row or list item keeps its marker.',
-  'Assertion "count": value is a whole number, only without a target and for the rows or list items of a within, or "at most <N>" for a target or a within. Except for 0 or 1 of the rows of a within, the number must stand in a quote. Assertion "order": items lists two or more texts copied from quotes, in the order in which the rows or list items show them, with within role "row" or "listitem" and containing ""; others may stand between them. Assertion "order": value null.',
+  'Assertion "count": value is a whole number, only without a target and for the rows or list items of a within, or "at most <N>" for a target or a within. Except for exactly 0 or 1 of the rows of a within, the number must stand, as a whole number, in the text of a listed requirement or of a journey part that cites one. Assertion "order": items lists two or more texts copied like expected text, in the order in which the rows or list items show them, with within role "row" or "listitem" and containing ""; others may stand between them. Assertion "order": value null.',
   'The action back (target, value and assertion null) presses the browser\'s Back button. Set wait to true on an expect step only when it checks a change that another actor made in an earlier step: the page is then opened again every second, for up to 10 seconds. Opening it again removes a message that is shown only once.',
   'Set journeyPath to null unless the message has a journey block.',
 ].join('\n');
@@ -153,7 +156,7 @@ function planMessage(requirements: readonly RequirementWithHistory[], observatio
   // Each section once: the screens in the order of their criteria, then the document-level text.
   const shown = [...new Set(requirements.flatMap((r) => sectionsOf(r, sections)))].filter((s) => s.text !== '');
   if (shown.length > 0) {
-    lines.push('', `Screen and document text: for quotes and typed values only; not a case to cover; each cited criterion still needs a quote from its own criterion sentence.${journey ? ' In a journey scenario, a quote from a journey step, outcome or path that cites the criterion also counts.' : ''}`);
+    lines.push('', `Screen and document text: for quotes and typed values only; not a case to cover; each cited criterion of a scenario without actors still needs a quote from its own criterion sentence; in a scenario with actors no quote is needed, and screen and document text proves no requirement.${journey ? ' In a journey scenario, a quote from a journey step, outcome or path that cites the criterion also counts.' : ''}`);
     for (const s of [...shown.filter((x) => x.kind !== 'document'), ...shown.filter((x) => x.kind === 'document')]) {
       const linked = requirements.filter((r) => r.sectionId === s.sectionId).map((r) => r.requirementId);
       lines.push('', `Text of ${s.kind} "${s.heading}"${linked.length > 0 ? ` (${linked.join(', ')})` : ''}:`, s.text);
@@ -222,8 +225,8 @@ const runMarkerReasons = ({ steps }: PlannedScenario): string[] =>
 const DENIED_HINT = '; check the denied text directly after the goto, or check a text that holds the value first';
 
 /**
- * Deterministic checks of one model scenario: rejection reasons, or the stored scenario without its ID and the journey
- * parts (P16 fix 2) and criteria (P16 fix 5) whose text was added as quotes. A journey scenario is repaired and checked again while a repair
+ * Deterministic checks of one model scenario: rejection reasons, or the stored scenario without its ID. With actors, the
+ * requirements, quotes and coverage it stores are the derived ones (DEC-053). A journey scenario is repaired and checked again while a repair
  * changes it (P16 fix 3); its reasons name the steps by the model's own numbers.
  */
 export function checkScenario(
@@ -234,10 +237,9 @@ export function checkScenario(
   sections: SectionRecords | undefined,
   journey: JourneyPlan | undefined,
   plannedPaths: ReadonlyArray<string | null>
-): { reasons: string[] } | { scenario: Omit<TestScenario, 'scenarioId'>; quotesAdded: readonly JourneyPart[] } {
+): { reasons: string[] } | { scenario: Omit<TestScenario, 'scenarioId'> } {
   const path = pathOf(model);
   const parts = journey && journeyParts(journey.journey, path);
-  const chosen = pathName(path);
   const lookup = (id: string) => planned.get(id);
   /** Whether a requirement's criterion, negative cases, or screen and document text hold a quote. */
   const holds = (id: string, text: string) => {
@@ -245,11 +247,6 @@ export function checkScenario(
     const quote = r ? comparable(r, text) : '';
     return r !== undefined && quote !== '' && [...casesOf(r).map((c) => c.text), ...sectionsOf(r, sections).map((x) => x.text)].some((own) => comparable(r, own).includes(quote));
   };
-  /** The cases of the listed requirements, in the form of journey parts. */
-  const criterionCases = (ids: readonly string[]): JourneyPart[] => ids.flatMap((id) => {
-    const r = planned.get(id);
-    return r ? casesOf(r).map(({ text }) => ({ name: `criterion ${id}`, text, citedIds: [id] })) : [];
-  });
   const locatorsOf = new Map<string | null, ReturnType<typeof observedLocators>>();
   /** Where a step's locator was observed; null for a step without a target. */
   const locatorSourceOf = ({ actor, target, assertion }: PlannedScenario['steps'][number]) => {
@@ -273,34 +270,26 @@ export function checkScenario(
     return shown.some((r) => r.actor === undefined || r.actor === actor) ? null : shown[0]?.actor;
   };
 
-  const check = (s: PlannedScenario) => {
-    const reasons: string[] = journeyReasons(s, journey, plannedPaths);
-    const refusedQuotes: number[] = [];
+  const check = (listed: PlannedScenario) => {
+    const reasons: string[] = journeyReasons(listed, journey, plannedPaths);
+    for (const id of listed.requirementIds) if (!planned.has(id)) reasons.push(`requirement ${id} is unknown, inactive or not in this plan`);
+    const trace = listed.actors ? traceScenario(listed, { lookup, sections, parts, actors: actors ?? [] }, { remove: true }) : undefined;
+    // The scenario as it would be stored; the draft keeps the model's list, so every pass derives from that.
+    const s: PlannedScenario = trace ? { ...listed, requirementIds: [...trace.requirementIds], expectedResults: [...trace.expectedResults] } : listed;
     if (s.requirementIds.length === 0) reasons.push('no requirement ID');
-    for (const id of s.requirementIds) if (!planned.has(id)) reasons.push(`requirement ${id} is unknown, inactive or not in this plan`);
-    s.expectedResults.forEach((e, i) => {
-      let refusal: string | undefined;
-      if (!planned.has(e.requirementId) || !s.requirementIds.includes(e.requirementId)) refusal = `expected result cites ${e.requirementId}, which is not a requirement of this scenario`;
-      else if (!holds(e.requirementId, e.quote)) {
-        const from = partsWith(parts ?? [], e.quote);
-        if (from.length === 0) refusal = `expected result "${e.quote}" is not quoted from ${e.requirementId}`;
-        else if (!citedByJourney(journey, path, e)) refusal = `expected result "${e.quote}" is from ${partNames(from)}, which ${from.length === 1 ? "doesn't" : "don't"} cite ${e.requirementId}`;
-      }
-      if (refusal === undefined) return;
-      reasons.push(refusal);
-      refusedQuotes.push(i);
-    });
-    const supply: QuoteSupply | undefined = parts && { parts: [...parts.filter((p) => p.name === chosen), ...parts.filter((p) => p.name !== chosen)], cases: criterionCases(s.requirementIds), added: [], unchecked: [], usedEarly: [], unseenAddress: [] };
-    const ruleReasons = actorReasons(s, lookup, actors ?? [], sections, parts?.map((p) => p.text), supply);
-    const added = (supply?.added ?? []).map(({ requirementId, quote }) => ({ requirementId, quote }));
-    const expectedResults = [...s.expectedResults, ...added];
-    // Screen text is no case of its own, so each criterion also needs a quote from its sentence, or from a journey part that cites it (P15), as an added quote is.
+    // With actors, the model's quotes are only hints.
+    for (const e of trace ? [] : s.expectedResults) {
+      if (!planned.has(e.requirementId) || !s.requirementIds.includes(e.requirementId)) reasons.push(`expected result cites ${e.requirementId}, which is not a requirement of this scenario`);
+      else if (!holds(e.requirementId, e.quote)) reasons.push(`expected result "${e.quote}" is not quoted from ${e.requirementId}`);
+    }
+    // Screen text is no case of its own, so each criterion also needs a quote from its sentence, or from a journey part that cites it (P15).
     for (const id of s.requirementIds) {
       const r = planned.get(id);
-      if (r?.sectionId && !expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && (comparable(r, r.expectedResult ?? '').includes(comparable(r, e.quote)) || citedByJourney(journey, path, e)))) reasons.push(`quote at least one part of ${id}'s criterion`);
+      if (r?.sectionId && !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && (comparable(r, r.expectedResult ?? '').includes(comparable(r, e.quote)) || citedByJourney(journey, path, e)))) reasons.push(`quote at least one part of ${id}'s criterion`);
     }
-    // The role rule reads the added quotes too, as it will in `generate`.
-    reasons.push(...roleReasons({ ...s, expectedResults }, lookup, actors), ...ruleReasons, ...(journey ? [...testDataReasons(s.steps), ...runMarkerReasons(s)] : []));
+    const supply: RepairFindings = { usedEarly: [], unseenAddress: [] };
+    const ruleReasons = actorReasons(s, lookup, actors ?? [], sections, parts?.map((p) => p.text), trace?.steps.map((step) => step.refusals) ?? [], supply);
+    reasons.push(...roleReasons(s, lookup, actors), ...ruleReasons, ...(journey ? [...testDataReasons(s.steps), ...runMarkerReasons(s)] : []));
     for (const role of new Set(s.steps.flatMap((st) => (st.target ? [st.target.role] : [])))) {
       if (!RELIABLE_ROLES.has(role)) reasons.push(`role ${role} has no reliable accessible name; use a text assertion`);
     }
@@ -310,18 +299,21 @@ export function checkScenario(
       const { actor, target, assertion } = s.steps[i];
       reasons.push(`step ${i + 1}: actor ${actor} never saw ${key(target!.role, target!.name)}; use a locator this actor saw${assertion === 'hidden' || assertion === 'disabled' ? ', or check its text' : ''}`);
     }
-    return { reasons, refusedQuotes, unseenLocators, supply, expectedResults };
+    return { reasons, unseenLocators, supply, trace, scenario: s };
   };
 
   let draft: JourneyDraft = { scenario: model, numbers: model.steps.map((_, i) => i + 1), adjustments: [] };
   let found = check(model);
-  for (let pass = 1; parts && found.supply && pass < MAX_PASSES; pass++) {
-    const next = adjustJourney(draft, { ...found, supply: found.supply }, { parts, plannedIds: [...planned.keys()], holds, lookup, headingSeenBy });
+  for (let pass = 1; journey && pass < MAX_PASSES; pass++) {
+    const next = adjustJourney(draft, found, { lookup, headingSeenBy }, pass === 1);
     if (next.adjustments.length === draft.adjustments.length) break;
     draft = next;
     found = check(draft.scenario);
   }
-  const { scenario: s, numbers, adjustments } = draft;
+  const { numbers } = draft;
+  const { scenario: s, trace } = found;
+  // The trace lines of the last check only: they change no step, so they start no further pass.
+  const adjustments = [...draft.adjustments, ...(trace?.log ?? [])];
   if (found.reasons.length > 0) {
     return { reasons: journey ? found.reasons.map((reason) => reason.replace(/^step (\d+): /, (_, n) => `step ${numbers[Number(n) - 1]}: `).replace(/ is used in an address before actor \S+ has seen it$/, `$&${DENIED_HINT}`)) : found.reasons };
   }
@@ -329,17 +321,15 @@ export function checkScenario(
   // Null actors and journeyPath are not stored, so a scenario without them is stored as before P5.
   const { actors: scenarioActors, journeyPath: _path, ...scenario } = s;
   const stored = journey && { key: journey.journey.journeyKey, journeyId: journey.journey.journeyId, pathId: path, contentVersion: journey.journey.contentVersion };
-  const steps = s.steps.map((step) => {
+  const steps = s.steps.map((step, i) => {
     const { actor, within, items, wait, ...rest } = step;
-    return { ...(actor === null ? {} : { actor }), ...rest, ...(within && { within }), ...(items && { items }), ...(wait && { wait }), locatorSource: locatorSourceOf(step) };
+    return { ...(actor === null ? {} : { actor }), ...rest, ...(within && { within }), ...(items && { items }), ...(wait && { wait }), locatorSource: locatorSourceOf(step), ...(trace && step.action === 'expect' && { requirementIds: [...trace.steps[i].requirementIds] }) };
   });
   const requirementVersions = Object.fromEntries(s.requirementIds.map((id) => [id, (planned.get(id)!.history?.length ?? 0) + 1]));
   // Only the criteria's own sections: the document-level text changes with every edit of the document, so it would flag every test.
   const ownSections = s.requirementIds.flatMap((id) => sections?.[planned.get(id)!.sectionId ?? ''] ?? []);
   const sectionVersions = Object.fromEntries(ownSections.map((x) => [x.sectionId, x.contentVersion]));
-  const sources = new Set(found.supply?.added.map((a) => a.part));
-  const quotesAdded = [...(parts ?? []).filter((p) => sources.has(p.name)), ...[...sources].flatMap((name) => found.supply?.cases.find((c) => c.name === name) ?? [])];
-  return { quotesAdded, scenario: { ...scenario, expectedResults: found.expectedResults, ...(scenarioActors ? { actors: scenarioActors } : {}), ...(stored && { journey: stored }), steps, requirementVersions, ...(ownSections.length > 0 && { sectionVersions }), ...(adjustments.length > 0 && { adjustments: [...adjustments] }), status: 'draft' } };
+  return { scenario: { ...scenario, ...(scenarioActors ? { actors: scenarioActors } : {}), ...(stored && { journey: stored }), steps, requirementVersions, ...(ownSections.length > 0 && { sectionVersions }), ...(trace && { coverage: trace.coverage }), ...(adjustments.length > 0 && { adjustments }), status: 'draft' } };
 }
 
 /** An answer with each missing `actors`, `journeyPath` and step field of P5 and P6 added as null, so an older answer still parses. */
@@ -393,8 +383,8 @@ export interface PlanOptions {
   readonly budgetConfig: BudgetConfig;
 }
 
-/** Plan, check and save one scenario set; returns it with its path and, by scenario ID, the journey parts and criteria added as quotes, which the plan file does not mark. */
-export async function planScenarios(options: PlanOptions, now: Date = new Date()): Promise<{ set: ScenarioSet; path: string; quotesAdded: ReadonlyMap<string, readonly JourneyPart[]> }> {
+/** Plan, check and save one scenario set; returns it with its path. */
+export async function planScenarios(options: PlanOptions, now: Date = new Date()): Promise<{ set: ScenarioSet; path: string }> {
   const { budgetConfig, requirements, journey } = options;
   const planned = new Map(requirements.map((r) => [r.requirementId, r]));
   const firstNumber = lastScenarioNumber(options) + 1;
@@ -431,7 +421,6 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
   let stopReason: ScenarioSet['stopReason'] = 'completed';
   let error: string | null = null;
   const scenarios: TestScenario[] = [];
-  const quotesAdded = new Map<string, readonly JourneyPart[]>();
   let rejected: ScenarioSet['rejected'] = [];
   let conflicts: string[] = [];
   let questions: string[] = [];
@@ -447,7 +436,6 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
     }
     const scenarioId = `SCN-${String(firstNumber + scenarios.length).padStart(4, '0')}`;
     scenarios.push({ scenarioId, ...checked.scenario });
-    quotesAdded.set(scenarioId, checked.quotesAdded);
     return { kept: true };
   };
 
@@ -533,5 +521,5 @@ export async function planScenarios(options: PlanOptions, now: Date = new Date()
   };
   const path = planPath(options.projectWorkspace, set.planId);
   savePlan(path, set);
-  return { set, path, quotesAdded };
+  return { set, path };
 }

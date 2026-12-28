@@ -11,14 +11,14 @@ import type { ActorProfile } from '../projects/index.js';
 import type { RequirementWithHistory, SectionRecords } from '../requirements/index.js';
 import { foldTypography } from '../requirements/screen-parser.js';
 import { documentSectionId } from '../requirements/sections.js';
-import type { JourneyPart } from './journey-text.js';
 import type { PlannedScenario, TestScenario } from './scenario.js';
 
 /** Whitespace collapsed and Markdown inline-code backticks removed (§1, carry-over a). */
 export const normalise = (s: string) => s.replace(/`/g, '').replace(/\s+/g, ' ').trim();
 
 export const PLACEHOLDER = /^\{\{credential:([\w-]+)\.([\w-]+)\}\}$/;
-const NAME = '[A-Za-z][A-Za-z0-9_-]*';
+/** The name of a saved value or a placeholder. */
+export const NAME = '[A-Za-z][A-Za-z0-9_-]*';
 const MARKER = new RegExp(`(\\{\\{(?:saved:${NAME}|run)\\}\\})`);
 /** Also finds a marker with a wrong name, so it is refused and not typed as it stands. */
 export const hasMarker = (s: string) => /\{\{(?:saved:|run\}\})/.test(s);
@@ -77,8 +77,7 @@ export function roleReasons(s: PlannedScenario | TestScenario, lookup: Requireme
   const reasons: string[] = [];
   for (const id of s.requirementIds) {
     const r = lookup(id);
-    const expected = normalise(r?.expectedResult ?? '');
-    if (!r?.role || !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && expected.includes(normalise(e.quote)))) continue;
+    if (!r?.role || !s.expectedResults.some((e) => e.requirementId === id && normalise(e.quote) !== '' && comparable(r, r.expectedResult ?? '').includes(comparable(r, e.quote)))) continue;
     const signIns = s.steps.flatMap((st) => (st.action === 'fill' && st.value?.startsWith('{{credential:') ? [st.value] : []));
     const accounts = actors ? actors.filter((a) => a.roleId === r.role).map((a) => a.actorId) : [r.role];
     if (signIns.length === 0) reasons.push(`requirement ${id} has role ${r.role}, but the scenario never signs in`);
@@ -133,18 +132,8 @@ export const isDeniedOutcome = (text: string, ids: readonly string[], lookup: Re
   return r !== undefined && outcomes.some((o) => comparable(r, o).includes(comparable(r, text)));
 });
 
-/**
- * What only `plan` passes for a journey scenario (P16 fix 2): the parts of its path, the chosen path first. The rules fill
- * in the quotes that the model left out, at most one per part or case, and where they found what journey-adjust.ts can repair
- * (P16 fix 3); each finding is also a reason. Quotes and steps are given by their index.
- */
-export interface QuoteSupply {
-  readonly parts: readonly JourneyPart[];
-  /** The cases of the scenario's listed criteria, each named `criterion <ID>` (P16 fix 5). */
-  readonly cases: readonly JourneyPart[];
-  readonly added: Array<{ requirementId: string; quote: string; part: string }>;
-  /** The quotes that no step checks. */
-  readonly unchecked: number[];
+/** What only `plan` passes for a journey scenario: where the rules found what journey-adjust.ts can repair (P16 fix 3); each finding is also a reason. Steps are given by their index. */
+export interface RepairFindings {
   /** Each use of a saved value before its save. */
   readonly usedEarly: Array<{ step: number; name: string }>;
   /** The steps with an address that holds a value the actor has not seen. */
@@ -152,10 +141,10 @@ export interface QuoteSupply {
 }
 
 /**
- * Why the scenario breaks the actor, marker, save, text, row, address or check rules; empty when it does not. With
- * `supply`, an expected text without a quote may come from a citing journey part, or else from a case of a listed criterion.
+ * Why the scenario breaks the actor, marker, save, text, row, address or check rules; empty when it does not.
+ * `refusals` holds, for each step of a scenario with actors, why its check is in no text (traceScenario in trace.ts).
  */
-export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>, sections?: SectionRecords, journeyTexts?: readonly string[], supply?: QuoteSupply): string[] {
+export function actorReasons(s: PlannedScenario | TestScenario, lookup: RequirementLookup, configured: ReadonlyArray<Pick<ActorProfile, 'actorId'>>, sections: SectionRecords | undefined, journeyTexts: readonly string[] | undefined, refusals: ReadonlyArray<readonly string[]>, supply?: RepairFindings): string[] {
   const reasons: string[] = [];
   const { actors } = s;
   if (!actors) {
@@ -179,29 +168,6 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
 
   const source = `the text of ${s.requirementIds.join(', ')}${journeyTexts ? ' or the journey' : ''}`;
   const inTexts = requirementTextCheck(s.requirementIds, lookup, sections, journeyTexts);
-  /** How expected texts and quotes are compared. */
-  const read = journeyTexts ? folded : normalise;
-  const quotes = s.expectedResults.map((e) => read(e.quote));
-  const covered = new Set<number>();
-  /** Adds the shortest case, the most specific one, of a listed criterion that holds an expected text as a quote; false when there is none. */
-  const suppliedByCase = (holds: (text: string) => boolean): boolean => {
-    const [shortest] = (supply?.cases ?? []).filter((c) => holds(read(c.text))).sort((a, b) => a.text.length - b.text.length);
-    if (!supply || !shortest) return false;
-    const { name: part, text: quote, citedIds: [requirementId] } = shortest;
-    if (!supply.added.some((a) => a.requirementId === requirementId && a.quote === quote)) supply.added.push({ requirementId, quote, part });
-    return true;
-  };
-  /** Adds the first citing journey part that holds an expected text as a quote, else a criterion's case; false when there is none. */
-  const supplied = (holds: (text: string) => boolean): boolean => {
-    const cited = (p: JourneyPart) => p.citedIds.find((id) => s.requirementIds.includes(id));
-    const part = supply?.parts.find((p) => holds(read(p.text)) && cited(p) !== undefined);
-    if (!supply || !part) return suppliedByCase(holds);
-    const earlier = supply.added.find((a) => a.part === part.name);
-    if (!earlier) supply.added.push({ requirementId: cited(part)!, quote: part.expectedResult && holds(read(part.expectedResult)) ? part.expectedResult : part.text, part: part.name });
-    // The whole text holds every expected text of this part, so the later commands find each of them in the one quote.
-    else if (!holds(read(earlier.quote))) earlier.quote = part.text;
-    return true;
-  };
   const acted = new Set<string>();
   const saved = new Set<string>();
   /** `<actor> <name>` of each saved value that an actor has seen on its own screen (DEC-051 item 10). */
@@ -211,22 +177,6 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
   s.steps.forEach((step, i) => {
     const { actor, action, target, value, assertion, within, items } = step;
     const refuse = (reason: string) => reasons.push(`step ${i + 1}: ${reason}`);
-    const cover = (expected: string, holds: (quote: string) => boolean) => {
-      const found = quotes.flatMap((q, n) => (holds(q) ? [n] : []));
-      if (found.length === 0) refuse(`expected "${expected}" is not in an expected-result quote`);
-      for (const n of found) covered.add(n);
-    };
-    /**
-     * Covers every quote that holds all the literal parts of `expected` (§1); a text without any holds nothing. A placeholder
-     * in the requirement text, such as <number>, stands for the saved value of that name (DEC-051 item 6). Without such a
-     * quote, `plan` takes one from the journey or a listed criterion.
-     */
-    const trace = (expected: string) => {
-      const inStyle = (open: string, close: string) => valueParts(expected).map((p) => (p.kind === 'text' ? p.text : p.kind === 'saved' ? `${open}${p.text}${close}` : '\0')).join('').split('\0');
-      const wanted = [inStyle('<', '>'), inStyle('{', '}')].map((parts) => parts.map(read).filter((p) => p !== '')).filter((parts) => parts.length > 0);
-      const holds = (text: string) => wanted.some((parts) => parts.every((p) => text.includes(p)));
-      if (quotes.some(holds) || !supplied(holds)) cover(expected, holds);
-    };
     const needSaved = (text: string) => {
       for (const name of savedNames(text)) {
         if (saved.has(name)) continue;
@@ -248,7 +198,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       acted.add(actor);
     }
     if (target && hasMarker(target.role + target.name)) refuse('a target cannot hold a marker');
-    if (action === 'expect' && target && ['visible', 'hidden', 'disabled'].includes(assertion ?? '')) trace(target.name);
+    refusals[i]?.forEach(refuse);
 
     for (const reason of shapeReasons(step)) refuse(reason);
     if (step.wait && !s.steps.slice(0, i).some((earlier) => earlier.actor !== actor)) refuse('wait needs an earlier step by another actor');
@@ -257,10 +207,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       needSource(within.containing);
       needSaved(within.containing);
     }
-    for (const item of assertion === 'order' ? items ?? [] : []) {
-      trace(item);
-      needSaved(item);
-    }
+    for (const item of assertion === 'order' ? items ?? [] : []) needSaved(item);
     // A check that passes when nothing is there, such as hidden, 0 or "at most", does not show the value to the actor.
     const showsScope = assertion !== 'hidden' && (assertion !== 'count' || /^[1-9]\d*$/.test(value ?? ''));
     for (const name of [...(action === 'expect' && assertion === 'text' ? savedNames(value ?? '') : []), ...(within && showsScope ? savedNames(within.containing) : [])]) seen.add(`${actor} ${name}`);
@@ -290,8 +237,6 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       const [, atMost, number] = /^(at most )?(0|[1-9]\d*)$/.exec(value) ?? [];
       if (number === undefined) return void refuse(`the count "${value}" must be a whole number or "at most <number>"`);
       if (!atMost && target) refuse('an exact count is allowed only for the rows or list items of a within, without a target');
-      // 0 or 1 of the run's own rows needs no quote; any other number stands in one as a whole number, not inside a date or a record number.
-      if (atMost || Number(number) > 1) cover(value, (q) => new RegExp(`(?<!\\w|\\w[-:./,])${number}(?!\\w|[-:./,]\\w)`).test(q));
       return;
     }
     if (action === 'goto' || (action === 'expect' && assertion === 'url')) {
@@ -309,7 +254,6 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
         refuse(`{{saved:${name}}} is used in an address before actor ${actor} has seen it`);
         supply?.unseenAddress.push(i);
       }
-      if (action === 'expect') trace(value);
       return;
     }
     if (!typed && !(action === 'expect' && (assertion === 'text' || assertion === 'value'))) {
@@ -319,12 +263,6 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
 
     needSaved(value);
     if (typed) needSource(value);
-    else trace(value);
-  });
-  quotes.forEach((q, i) => {
-    if (covered.has(i)) return;
-    reasons.push(`expected result "${q}" has no expect step`);
-    supply?.unchecked.push(i);
   });
   return reasons;
 }

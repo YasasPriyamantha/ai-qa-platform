@@ -122,10 +122,10 @@ describe('what the AI is told', () => {
     await plan([answer([])], { ...JOURNEY, pathIds: ['J01-B'] });
     const lines = requests[0].messages[0].text.split('\n');
     expect(lines).toContain("Plan only the scenarios of the main path and the listed paths, and no other scenario: never set journeyPath to null in this plan. This replaces the instruction to plan every requirement's expected result and negative case; cases outside the journey are planned later, in a separate plan.");
-    expect(lines).toContain("Journey step, outcome and path text counts as requirement text for typed values and checks. Record a quote taken from a step, the outcome or a path against one of the IDs that part cites; it then also counts as the quote from that criterion's own sentence that each cited criterion of a scenario needs.");
+    expect(lines).toContain('Journey step, outcome and path text counts as requirement text for typed values and checks.');
     expect(lines.filter((l) => l.startsWith("A target can't hold a saved value. "))).toHaveLength(1);
     expect(lines.filter((l) => l.includes('are planned without a journey') || l.startsWith('Journey step text counts'))).toEqual([]);
-    expect(lines.find((l) => l.startsWith('Screen and document text:'))).toMatch(/its own criterion sentence\. In a journey scenario, a quote from a journey step, outcome or path that cites the criterion also counts\.$/);
+    expect(lines.find((l) => l.startsWith('Screen and document text:'))).toMatch(/its own criterion sentence; in a scenario with actors no quote is needed, and screen and document text proves no requirement\. In a journey scenario, a quote from a journey step, outcome or path that cites the criterion also counts\.$/);
   });
 
   it('says in every plan that an actor signs in again after signing out, and that every quote needs a check', async () => {
@@ -191,7 +191,7 @@ describe('the repair round', () => {
     expect([set.rejected, set.notCovered, set.conflicts, set.questions]).toEqual([[], [], ['c1', 'c2'], ['q1', 'q1', 'q2']]);
     expect(set.repair).toEqual({ status: 'done', detail: null, sent: 1, kept: 1 });
     expect(set.tries).toEqual([{ round: 1, title: 'Second', reasons: [badValue('Buy a gate')], scenario: wrong }]);
-    expect(logs).toMatch(/- SCN-0002 .*\n {2}Repair: {7}sent 1 rejected scenario\(s\) back; kept 1\n/);
+    expect(logs).toMatch(/- SCN-0002 .*\n {6}coverage: \d+ of \d+ items covered\n {2}Repair: {7}sent 1 rejected scenario\(s\) back; kept 1\n/);
     expect(logs).toContain('  Tokens:       input 200, output 20 (2 request(s))');
   });
 
@@ -208,7 +208,7 @@ describe('the repair round', () => {
     expect(repair).toEqual({ role: 'user', text: [
       "The platform's checks rejected these scenarios. Return corrected versions of only these scenarios, each with exactly the same title, following every rule above. Leave out a scenario you cannot correct, and add a question instead.",
       `- Second: ${badValue('Buy a gate')}`,
-      '- Third: requirement SD-999 is unknown, inactive or not in this plan; step 6: value "Mend a roof" is not in the text of SD-009, SD-999',
+      '- Third: requirement SD-999 is unknown, inactive or not in this plan; step 6: value "Mend a roof" is not in the text of SD-009',
     ].join('\n') });
   });
 

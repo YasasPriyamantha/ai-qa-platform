@@ -151,17 +151,17 @@ const REFUSED: Array<[string, Scenario, string]> = [
   ['a url check with a saved value in its query', changed((s) => { s.steps[ADMIN_URL - 1].value = '/admin/requests?id={{saved:number}}'; }), 'compares the path only, so a saved value cannot stand after it'],
   ['an exact count without within', withStep({ ...button('Approve'), value: '1', assertion: 'count' }), 'step 40: an exact count is allowed only for the rows or list items of a within, without a target'],
   ['an exact count of rows without a marker', withStep({ value: '1', assertion: 'count', within: row('Fix kitchen tap') }), 'step 40: the row must contain'],
-  ['an exact count above 1 that is not in a quote', withStep({ value: '7', assertion: 'count', within: row() }), 'step 40: expected "7" is not in an expected-result quote'],
-  ['an "at most" count whose number is only part of a date', withStep({ value: 'at most 10', assertion: 'count', within: row() }, '`2027-01-10` into `Preferred date`'), 'step 40: expected "at most 10" is not in an expected-result quote'],
+  ['an exact count above 1 that is in no requirement text', withStep({ value: '7', assertion: 'count', within: row() }), 'step 40: expected "7" is not in the text of SD-0'],
+  ['an "at most" count whose number is only part of a date', withStep({ value: 'at most 10', assertion: 'count', within: row() }, '`2027-01-10` into `Preferred date`'), 'step 40: expected "at most 10" is not in the text of SD-0'],
   ['a count that is not a number', withStep({ value: 'some', assertion: 'count', within: row() }), 'step 40: the count "some" must be a whole number or "at most <number>"'],
-  ['an order text that is not in a quote', withStep({ assertion: 'order', within: row(''), items: ['Submitted', 'Cancelled'] }), 'step 40: expected "Cancelled" is not in an expected-result quote'],
+  ['an order text that is in no requirement text', withStep({ assertion: 'order', within: row(''), items: ['Submitted', 'Cancelled'] }), 'step 40: expected "Cancelled" is not in the text of SD-0'],
   ['an order of one text', withStep({ assertion: 'order', within: row(''), items: ['Submitted'] }), 'step 40: the check order needs two or more items'],
   ['an order without within', withStep({ assertion: 'order', items: ['Submitted', 'Rejected'] }), 'step 40: the check order needs within'],
   ['items on another check', changed((s) => { s.steps[ADMIN_ROW - 1].items = ['Submitted', 'Rejected']; }), 'step 17: items are allowed only for the check order'],
   ['a hidden check of nothing', withStep({ assertion: 'hidden' }), 'step 40: the check hidden needs within'],
-  ['a hidden name that is not in a quote', withStep({ ...button('Delete'), assertion: 'hidden' }), 'step 40: expected "Delete" is not in an expected-result quote'],
+  ['a hidden name that is in no requirement text', withStep({ ...button('Delete'), assertion: 'hidden' }), 'step 40: expected "Delete" is not in the text of SD-0'],
   ['a disabled check without a target', withStep({ assertion: 'disabled', within: row() }), 'step 40: the check disabled needs target'],
-  ['a field value that is not in a quote', withStep({ ...field('Title'), value: 'Mend the roof', assertion: 'value' }), 'step 40: expected "Mend the roof" is not in an expected-result quote'],
+  ['a field value that is in no requirement text', withStep({ ...field('Title'), value: 'Mend the roof', assertion: 'value' }), 'step 40: expected "Mend the roof" is not in the text of SD-0'],
   ['a check on a click', withStep({ action: 'click', ...button('Submit request'), assertion: 'disabled' }), 'step 40: the check disabled is allowed only on expect'],
   ['back with a value', withStep({ action: 'back', value: '/login' }), 'step 40: back takes no target, value or assertion'],
   ['a wait with no earlier step by another actor', changed((s) => { s.steps[SUBMITTED - 1].wait = true; }), 'step 11: wait needs an earlier step by another actor'],
@@ -189,10 +189,10 @@ describe('refused scenarios', () => {
 
   it('scans the row text and the order items for forbidden data', () => {
     const save = (s: Scenario) => writeFileSync(join(workspace, 'specs', 'candidates', 'plan-multi-actor-rows.json'), JSON.stringify({ ...fixture(), scenarios: [s] }));
-    addToRequirement('Shows ref=e1 and Open.');
+    addToRequirement('Shows `ref=e1` and `Open`.');
     for (const s of [
       changed((x) => { x.steps[ADMIN_ROW - 1].within = row('ref=e1 {{saved:number}}'); }),
-      withStep({ assertion: 'order', within: row(''), items: ['ref=e1', 'Open'] }, 'Shows ref=e1 and Open.'),
+      withStep({ assertion: 'order', within: row(''), items: ['ref=e1', 'Open'] }),
     ]) {
       save(s);
       logs = '';
@@ -207,7 +207,9 @@ describe('the planner', () => {
     const { code, set } = await plan([asAnswer(fixture().scenarios[0])]);
     expect(code, logs).toBe(0);
     expect(set.rejected).toEqual([]);
-    expect(set.scenarios[0].steps).toEqual(fixture().scenarios[0].steps);
+    expect(set.scenarios[0].steps.map(({ requirementIds: _ids, ...own }: Step) => own)).toEqual(fixture().scenarios[0].steps);
+    // Every expect step, and no other, has its requirement IDs.
+    expect(set.scenarios[0].steps.every((s: Step) => (s.action === 'expect') === Array.isArray(s.requirementIds))).toBe(true);
   });
 
   it('accepts a hidden element that only another actor has seen, and still needs the actor for other checks', async () => {
@@ -268,6 +270,7 @@ describe('the generated test', () => {
     expect(stepOf(s, ADMIN_GOTO).statement).toBe(`await page.goto('/admin/requests/' + encodeURIComponent(${NUMBER}));`);
     expect(stepOf(s, ADMIN_URL).statement).toBe(`await expect(page).toHaveURL((url: URL) => url.pathname.replace(/\\/+$/, '') === '/admin/requests/' + encodeURIComponent(${NUMBER}));`);
     // A literal address: no query, no fragment and no trailing slash.
+    addToRequirement('Goes to `/customer/requests/?page=1#top`');
     const literal = lastStep({ value: '/customer/requests/?page=1#top', assertion: 'url' }, 'Goes to /customer/requests/?page=1#top');
     expect(literal.statement).toBe("await expect(page).toHaveURL((url: URL) => url.pathname.replace(/\\/+$/, '') === '/customer/requests');");
   });
@@ -289,7 +292,7 @@ describe('the generated test', () => {
     ['order', { assertion: 'order', within: row(''), items: ['Submitted', 'Request {{saved:number}}'] }, [], 'expect row order "Submitted", "Request {{saved:number}}"', `await expect(page.getByRole('row')).toContainText([new RegExp('Submitted'), new RegExp('Request\\\\s+' + escapeText(${NUMBER}) + '(?!\\\\w)')], { useInnerText: true });`],
     ['back', { action: 'back' }, [], 'go back', 'await page.goBack();'],
   ])('renders %s', (_name, fields, quotes, title, statement) => {
-    addToRequirement('Up to 3 drafts.');
+    addToRequirement('Up to 3 drafts of `Request <number>`.');
     const s = withStep(fields, ...quotes);
     s.expectedResults.push(APPROVE_QUOTE);
     s.steps.push(step({ value: 'Approve', assertion: 'text' }));
@@ -322,7 +325,7 @@ describe('the generated test', () => {
 
   it('matches a curly quote or dash of an expected text in every form of the same mark, and leaves plain ones alone', () => {
     const texts = ['The customer’s “first” visit', 'Open 9–17', '–', "The worker's plain - text"];
-    addToRequirement(texts.join(' / '));
+    addToRequirement(texts.map((t) => `\`${t}\``).join(' / '));
     const statements = texts.map((value) => lastStep({ value, assertion: 'text' }, value).statement);
     expect(statements[0]).toContain(String.raw`new RegExp('The\\s+customer[‘’\']s\\s+[“”"]first[“”"]\\s+visit')`);
     for (const shown of ['The customer’s “first” visit', 'The customer\'s "first" visit', 'The customer‘s „first“ visit'.replace('„', '”')]) expect(patternOf(statements[0]).test(shown), shown).toBe(true);

@@ -1584,6 +1584,8 @@ Demo task 1 (2026-12-20) did this by hand on the Service Desk demo website. The 
 
 **Status:** Accepted
 
+**Amended in part by DEC-053** (decision 1: the first credit, extra credit and the bounded set follow `docs/TRACE_RULES.md`; decision 4: coverage follows `docs/TRACE_RULES.md`).
+
 **Date:** 2026-12-28 (design approved by the user on 2026-12-28, before task T1 of `docs/PHASE_10_PLAN.md`)
 
 **Context:**
@@ -1666,3 +1668,80 @@ Demo task 1 (2026-12-20) did this by hand on the Service Desk demo website. The 
 - **Golden files change.** 13 single-actor golden files change once, because of word-boundary matching.
 - **Reviewers see more at approval:** each check's requirements, the uncovered texts and any removed requirement.
 - **A company's own project** gets its workflow from `init`. The platform's `ci.yml` and `release.yml` keep running its example projects.
+
+## DEC-053 — Trace and Coverage Rules for Task T2 (Phase 10)
+
+**Status:** Accepted
+
+**Date:** 2026-12-28 (approved by the user on 2026-12-28, before task T2 of `docs/PHASE_10_PLAN.md`)
+
+**Context:**
+- **DEC-052 decision 1** gave each check one first credit: the first listed cited ID of the first journey part that holds its text. Extra credit needed the clause to name both the check's actor and its page.
+- **A code study found that this rule fails T2's own fixtures.** Journey steps cite the sign-in and header requirements first (J01 step 3 cites SD-007, SD-009 and SD-008):
+  - SCN-0005 would lose SD-003, SD-008, SD-009 and SD-012;
+  - SCN-0010 would lose seven requirements, one of them (SD-009) restored from the AI's list.
+- **Three other problems:**
+  - the actor test was met by actors named only in "for example" spans (SD-005, SD-011 and SD-019), which would over-credit;
+  - checks of absence (a `hidden` check with no text) could credit nothing, so a leaked notification would be caught but never traced;
+  - DEC-052 decision 4's page test made coverage depend on a page that stays `/login` after a sign-in click.
+- **An independent design was prototyped on the 10 stored scenarios of the recorded journey plans** (in the double-quoted document style), and judged against labels its designer gave by hand:
+  - **37 checks** on which the rule variants differ:
+    - the new rules: 30 right only, 2 right plus a wrong ID, 5 wrong only;
+    - DEC-052's literal rule: 15 right only and 22 wrong only;
+  - **all 16 absence checks:** credited with their right requirements;
+  - **the requirement lists:** every requirement that a check really checks is kept;
+  - **the negative cases** in `docs/PHASE_10_PLAN.md` T2: all passed, apart from "a two-word text credits only its first credit". That holds only where R1 doesn't apply. It was tested on SCN-0010 step 25 ("All requests" → SD-011), but in SCN-0005, R1 gives "All requests" SD-002 and SD-011, and "My requests" SD-002 and SD-008.
+  - **The losses against today's lists:**
+    - SD-009 in SCN-0007, where customer1 only saves the message and no expect step checks it;
+    - SD-002, which the AI listed in SCN-0007 and SCN-0008 and the quote rules removed, stays removed.
+- **Two independent reviews of the T2 prompt** then found further problems, each fixed in the rules: backticked screen texts in older documents, count checks, and values that the render-time checks can't see. A reviewer re-implemented the rules as written. On the recorded plans, it gives the same pinned credits and coverage counts as the prototype.
+- **A verifier then found that scope text alone loses requirements.** For an absence check whose scope holds the notification's text, scope text alone gave SD-023 where the right answer is SD-021 and SD-023, and SD-024 where it is SD-021, SD-022, SD-024 and SD-025. So R7 credits the union of the scope text and the journey part; on both cases this gives the right IDs (prototype emulation).
+- **What was not measured:**
+  - the count rule and R4's screen-text step: no recorded check reaches them;
+  - R7's scope-text step: only on those two synthetic cases;
+  - R7 was measured by a separate script of the prototype;
+  - the prototype is not committed; T2's golden files are the repository's evidence.
+
+**Decision:**
+1. **`docs/TRACE_RULES.md` holds the full rules:** D1–D8, R1–R7, counts, derived quotes, removal, and C1–C2. They replace DEC-052 decision 1's first-credit and extra-credit sentences, and decision 4's items and its covered test. In short:
+   - a journey part of the check's own actor that holds the text credits **every** ID it cites whose own text holds it (R1);
+   - otherwise the shortest listed requirement that holds it and fits (R2);
+   - otherwise the part's **last** cited ID (R3);
+   - otherwise the shortest holder (R4). A check that only a listed requirement's screen or document text holds stands but credits nothing (counts excepted); any other check that R1–R4 can't credit is refused;
+   - a text of 3 or more words also credits every other holder that fits (R5);
+   - a check of absence is credited with the union of what its scope text gives and what a journey part gives through clauses that state an absence (R7). When neither gives an ID, it is shown at `approve` as a check without a requirement, never refused.
+2. **Holding and fitting:**
+   - a text of one or two words is held only by a whole quoted text (double-quoted, or backticked but not an address) or an address;
+   - actors count only outside "for example" spans;
+   - "fits" means the held text's address matches the check's page, or, with no address, its clause names the actor.
+3. **Coverage:**
+   - items come from the requirements' quoted texts, from the expected-result half of journey steps, and from the whole text of the path and the outcome;
+   - a requirement's item is covered by a check credited to that requirement;
+   - a journey part's item is covered by a check of that part's actor (any actor for a path or the outcome);
+   - an item of either kind is also covered by an action on a target of that name;
+   - pages are shown, but not used.
+4. **The bounded placeholders lose "public values"** (amending DEC-052 decision 1), because the render-time checks don't have them. They keep actor IDs, aliases and earlier typed values.
+5. **Unchanged from DEC-052:** the "own sentence" rule, the refusal of a check that no document text holds, and every other decision.
+
+**Amends:**
+- **DEC-052 decision 1:** the first credit, extra credit and the bounded set.
+- **DEC-052 decision 4:** coverage.
+- **`docs/PHASE_10_PLAN.md`:** exit criteria 1–2 and T2, as its notes list.
+
+**Consequences:**
+- **More IDs per check make "Traced" easier.** R1 and R7 can give a check several IDs without the 3-word, actor and page test, for example "All requests" → SD-002 and SD-011, or SCN-0005 step 99 → four IDs.
+  - That makes the V3 rule "Traced" (`docs/PHASE_10_PLAN.md` section 4) easier than one first credit would. Rule 3 (one failed check credits one bug) and the single-bug runs limit the effect, but a check with a wrong extra ID that fails in that bug's single-bug run still counts as found.
+  - The plan's over-crediting guards (section 6) now hold only for R2 and R5.
+  - DEC-053 is decided after V3 was built and sealed, and before it is opened. Its authors haven't seen V3, and no rule in section 4 changes.
+- **R3's "last cited ID" is measured on these documents,** not derived from first principles. They cite sign-in and header requirements first.
+- **R7's absence wording is English,** written for these documents. Other wording leaves a check without IDs, shown at approval.
+- **Bare-number presence checks get mostly wrong IDs** (3 right and 14 wrong in the recorded plans). T2 tells the AI to check a row's title text instead.
+- **A leaked notification is traced only through the check's scope text, or a journey part on that page.** T2 tells the AI to put the notification's text in such checks; R7's union keeps the journey part's IDs when it does.
+- **Counts are stricter than today.** A count's number must stand in a listed requirement's own text or a cited journey part; screen and document text no longer hold it, because they hold list numbers such as "10.".
+- **Not prototyped on plain actor plans or backticked documents.** On the pipeline test's plain plans, a reviewer's re-implementation of these rules removes SD-010 from its J02 scenario and nothing else; T2's golden files pin the actual result.
+- **The reviewer sees each check's IDs at `approve`,** and from T4 in each step title.
+- **T2's scope:**
+  - about 450–650 lines in `src/`;
+  - re-planned actor scenarios change their `// Expected` header as well as `// Requirements:`;
+  - the AI instructions keep the quote rules for scenarios without actors;
+  - the existing tests allowed to change are those in `journey-quotes`, `journey-adjustments`, `multi-actor`, `multi-actor-rows`, `journey-plan`, `screen-text` and `plan-repair` (which pins the instruction text), plus the pipeline test's plan and J02 tests. `plan-command` and `generate-command` pin only single-actor behaviour.

@@ -1,6 +1,6 @@
 /**
- * Unit tests for the quotes that `plan` adds to and drops from a journey scenario (Phase 9 tasks P16 fix 2 and fix 5), through the
- * real commands. Fixtures and helpers as in journey-plan.test.ts: frozen J01, os.tmpdir(), a fake SDK client, no live AI.
+ * Unit tests for the requirements and quotes that `plan` derives for a scenario with actors (docs/TRACE_RULES.md, DEC-053), through the
+ * real commands; the rules themselves are in trace.test.ts. Fixtures and helpers as in journey-plan.test.ts: frozen J01, os.tmpdir(), a fake SDK client, no live AI.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -115,139 +115,94 @@ async function plan(s: Loose, options = JOURNEY) {
   const file = readdirSync(planDir())[0];
   return { planId: file.replace('.json', ''), set: JSON.parse(readFileSync(join(planDir(), file), 'utf-8')) as Loose };
 }
-/** The stored expected results of a scenario that must be kept. */
-async function storedOf(s: Loose): Promise<Quote[]> {
-  const { set } = await plan(s);
-  expect(set.rejected).toEqual([]);
-  return set.scenarios[0].expectedResults;
-}
 const reasonsOf = async (s: Loose, options = JOURNEY): Promise<string[]> => (await plan(s, options)).set.rejected[0]?.reasons ?? [];
+/** The stored scenario, which must be kept. */
+async function storedOf(s: Loose, options = JOURNEY): Promise<Loose> {
+  const { set } = await plan(s, options);
+  expect(set.rejected).toEqual([]);
+  return set.scenarios[0];
+}
 const partOf = (number: number) => J01.steps[number - 1].expectedResult!;
-/** The criterion sentence as the platform stores it, without backticks. */
-const criterion = (id: string): string => JSON.parse(readFileSync(join(FIXTURES, 'journey-planning', 'registry.json'), 'utf-8')).requirements[id].expectedResult.replaceAll('`', '');
-const BOOKED = quote('SD-015', 'the lines "Status: Booked"');
+const criterion = (id: string): string => JSON.parse(readFileSync(join(FIXTURES, 'journey-planning', 'registry.json'), 'utf-8')).requirements[id].expectedResult;
 /** Stands in path J01-C and in the criterion SD-015. */
 const DATE = 'Enter the booking date as YYYY-MM-DD.';
-const unquoted = (n: number, expected: string) => `step ${n}: expected "${expected}" is not in an expected-result quote`;
+const refused = (n: number, expected: string, ids = 'SD-009') => `step ${n}: expected "${expected}" is not in the text of ${ids} or the journey`;
+const ROW = { role: 'row', containing: '{{saved:number}}' };
 
-describe('a missing quote is added from the journey', () => {
-  it('adds the expected part of the step that holds the text, against its first listed ID, and prints the step', async () => {
-    const quotes = [quote('SD-003', SIGNED_IN), quote('SD-002', SIGNED_IN)];
-    expect(await storedOf(scenario([CUSTOMER, ADMIN], quotes))).toEqual([SENT, ...quotes, quote('SD-002', partOf(5))]);
-    expect(logs).toContain('\n      quotes added from step 5\n');
-    expect(logs).not.toContain('dropped');
+describe('the quotes the platform derives (DEC-053)', () => {
+  it("stores the whole clause of each credited criterion once, whatever the model quoted, and each check's IDs", async () => {
+    const quotes = [quote('SD-003', 'Order lunch'), quote('SD-004', SIGNED_IN)];
+    const s = await storedOf(scenario([CUSTOMER, CUSTOMER, text('My requests')], quotes, { requirementIds: ['SD-009', 'SD-003', 'SD-008'] }));
+    expect(s.requirementIds).toEqual(['SD-009', 'SD-003', 'SD-008']);
+    expect(s.steps.slice(8).map((x: Loose) => x.requirementIds)).toEqual([['SD-009'], ['SD-003'], ['SD-003'], ['SD-008']]);
+    expect(s.steps.slice(0, 8).every((x: Loose) => !('requirementIds' in x))).toBe(true);
+    expect(s.expectedResults.map((e: Quote) => e.requirementId)).toEqual(['SD-009', 'SD-003', 'SD-008']);
+    for (const { requirementId, quote: clause } of s.expectedResults as Quote[]) expect(criterion(requirementId).startsWith(clause) && /[.;]$/.test(clause), clause).toBe(true);
+    expect(s.requirementVersions).toEqual({ 'SD-009': 2, 'SD-003': 2, 'SD-008': 2 });
   });
 
-  it('uses an ID that the scenario lists', async () => {
-    expect((await storedOf(scenario([CUSTOMER, ADMIN], [quote('SD-003', SIGNED_IN)]))).at(-1)).toEqual(quote('SD-003', partOf(5)));
+  it('takes the clause of the journey part when only its last cited ID can be credited (R3)', async () => {
+    const s = await storedOf(scenario([text('/worker/jobs opens with the heading')], [], { requirementIds: ['SD-009', 'SD-002', 'SD-016'] }));
+    expect(s.steps[9].requirementIds).toEqual(['SD-016']);
+    expect(s.expectedResults.at(-1)).toEqual(quote('SD-016', partOf(9).split(';')[0] + ';'));
+    expect(s.requirementIds).toEqual(['SD-009', 'SD-016']);
   });
 
-  it('refuses a text whose step cites none of the listed IDs', async () => {
-    expect(await reasonsOf(scenario([ADMIN]))).toEqual([unquoted(10, 'Signed in as admin1')]);
+  it('prints and stores an ignored quote, and never makes a quote a reason', async () => {
+    const line = 'quote ignored: "Order lunch" (no check needs it)';
+    const s = await storedOf(scenario([], [quote('SD-404', 'Order lunch')], { requirementIds: ['SD-009'] }));
+    expect(s.adjustments).toEqual([line]);
+    expect(logs).toContain(`\n      ${line}\n`);
   });
 
-  it('refuses a text of a path that was chosen, but is not the path of the scenario', async () => {
-    const time = '"10.00" as the booking time';
-    expect(await reasonsOf(scenario([text('Status: Booked'), text(time)], [BOOKED]))).toContain(unquoted(11, time));
-  });
-
-  it("adds the listed criterion's own text when no journey part holds the text, once for two texts, and prints the criterion (P16 fix 5)", async () => {
-    const s = scenario([text('Status: Booked'), text(DATE), text('Enter the booking time as HH:MM.')], [BOOKED]);
-    const added = quote('SD-015', criterion('SD-015'));
-    const { planId, set } = await plan(s);
-    expect(set.rejected).toEqual([]);
-    expect(set.scenarios[0].expectedResults).toEqual([SENT, BOOKED, added]);
-    expect(logs).toContain('\n      quotes added from criterion SD-015\n');
-    expect(executeGenerateCommand({ configPath, planId, replace: false, rootDir: root }), logs).toBe(0);
-  }, 30_000);
-
-  it('names the journey parts first, then every criterion', async () => {
-    const s = scenario([ADMIN, text('Status: Booked'), text(DATE), text('Title: <title>')], [BOOKED], { requirementIds: ['SD-009', 'SD-011', 'SD-015', 'SD-017'] });
-    expect((await storedOf(s)).slice(2).map((q) => q.requirementId)).toEqual(['SD-011', 'SD-015', 'SD-017']);
-    expect(logs).toContain('\n      quotes added from step 5 and criteria SD-015, SD-017\n');
-  });
-
-  it('takes a citing journey part before the criterion that holds the same text', async () => {
-    expect(criterion('SD-008')).toContain('My requests');
-    expect((await storedOf(scenario([text('My requests')], [], { requirementIds: ['SD-009', 'SD-008'] }))).slice(1)).toEqual([quote('SD-008', partOf(2))]);
-    expect(logs).toContain('\n      quotes added from step 2\n');
-  });
-
-  it('never adds a text of a criterion that the scenario does not list, a screen text, or a count', async () => {
-    const screen = 'Let a customer ask for a service visit.';
-    expect(await reasonsOf(scenario([text(DATE), text(screen)]))).toEqual([unquoted(10, DATE), unquoted(11, screen)]);
-    rmSync(planDir(), { recursive: true });
-    expect(criterion('SD-012')).toContain('HTTP status 404');
-    const count = { ...step('expect', '404', 'count'), within: { role: 'row', containing: '{{saved:number}}' } };
-    expect(await reasonsOf(scenario([text('Choose a worker'), count], [quote('SD-012', '"Choose a worker"')]))).toEqual([unquoted(11, '404')]);
-  });
-
-  it("takes the scenario's own path before the main steps", async () => {
-    const quotes = [quote('SD-015', 'shows "Enter the booking date as YYYY-MM-DD."'), quote('SD-017', 'the button "Accept job"')];
-    const s = scenario([text('Enter the booking date as YYYY-MM-DD.'), text('Accept job'), text('Status: Accepted')], quotes, { journeyPath: 'J01-C' });
-    expect((await storedOf(s)).slice(3)).toEqual([quote('SD-015', J01.paths[2].text)]);
-    expect(logs).toContain('      quotes added from path J01-C\n');
-  });
-
-  it("reads a saved value as the document's placeholder", async () => {
-    const s = scenario([text('History'), text('Audit of {{saved:number}}')], [quote('SD-020', 'under the heading "History"')]);
-    expect((await storedOf(s)).slice(2)).toEqual([quote('SD-020', partOf(29))]);
-  });
-
-  it('adds one quote for two texts of one step', async () => {
-    const s = scenario([text('Title: Fix kitchen tap'), text('Status: Submitted'), text('Choose a worker')], [quote('SD-012', '"Title: Fix kitchen tap"')]);
-    expect((await storedOf(s)).slice(2)).toEqual([quote('SD-012', partOf(6))]);
-  });
-
-  it('adds a quote for the name of a target', async () => {
-    const s = scenario([text('Title: Fix kitchen tap'), step('expect', null, 'visible', ['button', 'Approve'])], [quote('SD-012', '"Title: Fix kitchen tap"')]);
-    expect((await storedOf(s)).slice(2)).toEqual([quote('SD-012', partOf(6))]);
-  });
-
-  it('stores a scenario whose texts are all quoted as before, and prints nothing', async () => {
-    const quotes = [quote('SD-002', SIGNED_IN)];
-    expect(await storedOf(scenario([CUSTOMER], quotes))).toEqual([SENT, ...quotes]);
-    expect(logs).not.toMatch(/quotes added|dropped/);
-  });
-
-  it('refuses the same text in a plan without a journey', async () => {
-    expect(await reasonsOf(scenario([ADMIN], [], { journeyPath: null }), PLAIN)).toEqual([unquoted(10, 'Signed in as admin1')]);
-  });
-
-  it('refuses a count without a quote, also when a cited step holds the number', async () => {
-    const count = (n: string) => ({ ...step('expect', n, 'count'), within: { role: 'row', containing: '{{saved:number}}' } });
-    expect(await reasonsOf(scenario([CUSTOMER, count('2'), count('3')], [quote('SD-002', SIGNED_IN)]))).toEqual([unquoted(11, '2'), unquoted(12, '3')]);
-  });
-
-  it('applies the role rule to an added quote, as generate does', async () => {
-    editJson(join(workspace, 'requirements', 'registry.json'), (r) => { Object.assign(r.requirements['SD-003'], { role: 'admin', expectedResult: partOf(5) }); });
-    expect(await reasonsOf(scenario([CUSTOMER, ADMIN], [quote('SD-003', SIGNED_IN)]))).toEqual(["requirement SD-003 has role admin, but the scenario signs in only with another role's credential placeholders"]);
-  });
-});
-
-describe('an unchecked quote', () => {
-  const ACCEPTED = quote('SD-011', 'Accepted');
-
-  it('is dropped and printed when its criterion has another checked quote', async () => {
-    const [all, status] = [quote('SD-011', 'the heading "All requests"'), quote('SD-012', 'shows "Status: Accepted"')];
-    expect(await storedOf(scenario([text('All requests'), text('Status: Accepted')], [ACCEPTED, all, status]))).toEqual([SENT, all, status]);
-    expect(logs).toContain('\n      quote "Accepted" of SD-011 dropped: no step checks it\n');
-    expect(logs).not.toContain('quotes added');
-  });
-
-  it('is dropped when the other quote is an added one', async () => {
-    expect(await storedOf(scenario([ADMIN], [ACCEPTED]))).toEqual([SENT, quote('SD-011', partOf(5))]);
-    expect(logs).toContain('      quotes added from step 5\n      quote "Accepted" of SD-011 dropped: no step checks it\n');
-  });
-
-  it("takes its criterion with it when it is the criterion's only quote", async () => {
-    const { set } = await plan(scenario([], [ACCEPTED]));
-    expect(set.scenarios[0]).toMatchObject({ requirementIds: ['SD-009'], expectedResults: [SENT] });
+  it('removes a listed requirement that no check credits, with a warning, and lists it as not covered', async () => {
+    const line = 'requirement SD-011 removed: no check credits it';
+    const { set } = await plan(scenario([], [quote('SD-011', 'Accepted')]));
+    expect(set.scenarios[0]).toMatchObject({ requirementIds: ['SD-009'], requirementVersions: { 'SD-009': 2 } });
+    expect(set.scenarios[0].sectionVersions).not.toHaveProperty('service-desk-requirements#S7');
+    expect(set.scenarios[0].adjustments.at(-1)).toBe(line);
+    expect(logs).toContain(`\n      ${line}\n`);
     expect(set.notCovered).toContainEqual({ requirementId: 'SD-011', case: 'expected result' });
   });
 
-  it('is refused in a plan without a journey', async () => {
-    expect(await reasonsOf(scenario([], [quote('SD-009', 'Fix kitchen tap')], { journeyPath: null }), PLAIN)).toEqual(['expected result "Fix kitchen tap" has no expect step']);
+  it('names the trace lines by stored step numbers, after the repairs by the numbers of the model, each once', async () => {
+    const option = step('expect', null, 'visible', ['option', 'worker1']);
+    const { adjustments } = await storedOf(scenario([option, text('Status: Booked')], [], { requirementIds: ['SD-009', 'SD-010'] }));
+    expect(adjustments).toEqual(['step 10 removed: the option "worker1" can\'t be checked as visible', "credited by step 22's last cited ID: stored step 10"]);
+  });
+
+  it('refuses a text of no listed criterion and of no part that cites one, and a text of another path', async () => {
+    expect(await reasonsOf(scenario([ADMIN, text(DATE)]))).toEqual([refused(10, 'Signed in as admin1'), refused(11, DATE)]);
+    rmSync(planDir(), { recursive: true });
+    const time = '"10.00" as the booking time';
+    expect(await reasonsOf(scenario([text('Status: Booked'), text(time)], [], { requirementIds: ['SD-009', 'SD-015'] }))).toContain(refused(11, time, 'SD-009, SD-015'));
+  });
+
+  it('lets a text of the screen stand without a requirement', async () => {
+    const s = await storedOf(scenario([text('Let a customer ask for a service visit.')]));
+    expect(s.steps[9].requirementIds).toEqual([]);
+    expect(s.adjustments).toEqual(['no requirement holds it: stored step 10']);
+  });
+
+  it('needs the number of a count in a listed criterion or a cited part, and nothing for exactly 1', async () => {
+    const count = (n: string) => ({ ...step('expect', n, 'count'), within: ROW });
+    expect(await reasonsOf(scenario([count('1'), count('7'), count('at most 10')]))).toEqual([refused(11, '7'), refused(12, 'at most 10')]);
+    rmSync(planDir(), { recursive: true });
+    const s = await storedOf(scenario([text('Title: Fix kitchen tap'), count('404')], [], { requirementIds: ['SD-009', 'SD-012'] }));
+    expect(s.steps[10].requirementIds).toEqual(['SD-012']);
+  });
+
+  it('derives the same way in an actor plan without a journey, and refuses without naming one', async () => {
+    const s = await storedOf(scenario([], [], { journeyPath: null }), PLAIN);
+    expect(s.steps[8].requirementIds).toEqual(['SD-009']);
+    expect(s).toHaveProperty('coverage');
+    rmSync(planDir(), { recursive: true });
+    expect(await reasonsOf(scenario([ADMIN], [], { journeyPath: null }), PLAIN)).toEqual(['step 10: expected "Signed in as admin1" is not in the text of SD-009']);
+  });
+
+  it('applies the role rule to a derived quote, with typography folded in a criterion', async () => {
+    editJson(join(workspace, 'requirements', 'registry.json'), (r) => { Object.assign(r.requirements['SD-003'], { role: 'admin', expectedResult: 'The header – always – shows “Signed in as <username>”.' }); });
+    expect(await reasonsOf(scenario([CUSTOMER], [], { requirementIds: ['SD-009', 'SD-003'] }))).toEqual(["requirement SD-003 has role admin, but the scenario signs in only with another role's credential placeholders"]);
   });
 });
 
@@ -255,11 +210,14 @@ describe('an unchecked quote', () => {
 describe('the later commands', { timeout: 30_000 }, () => {
   const generate = (planId: string) => executeGenerateCommand({ configPath, planId, replace: true, rootDir: root });
   const editScenario = (planId: string, edit: (s: Loose) => void) => editJson(join(planDir(), `${planId}.json`), (set) => edit(set.scenarios[0]));
+  const hidden = { ...step('expect', null, 'hidden'), within: ROW };
 
-  it('accept a scenario with an added and a dropped quote, and refuse it without the added one', async () => {
-    const { planId } = await plan(scenario([ADMIN], [quote('SD-011', 'Accepted')]));
+  it('accept what plan derived, and approve prints the IDs, the removed requirement and the uncovered texts', async () => {
+    const { planId } = await plan(scenario([CUSTOMER, step('click', null, null, ['link', 'New request']), hidden], [], { requirementIds: ['SD-009', 'SD-003', 'SD-011'] }));
+    expect(logs).toMatch(/\n {6}coverage: \d+ of \d+ items covered\n/);
     expect(generate(planId), logs).toBe(0);
     const candidate = readFileSync(join(workspace, 'tests', 'candidates', 'SCN-0001.spec.ts'), 'utf-8');
+    expect(candidate).toContain('// Requirements: SD-009 (version 2), SD-003 (version 2)\n');
     const validation = {
       validatedAt: '2026-12-26T00:00:00.000Z', verdict: 'validated', reason: null, candidateSha256: createHash('sha256').update(candidate).digest('hex'),
       runs: [1, 2, 3].map((n) => ({ runId: `run-${n}`, runStatus: 'passed', testStatus: 'passed' })),
@@ -270,15 +228,30 @@ describe('the later commands', { timeout: 30_000 }, () => {
       expect(s.validation.reason).toContain('credential variables not set');
       Object.assign(s, { status: 'validated', validation });
     });
+    logs = '';
     expect(executeApproveCommand({ configPath, scenarioIds: ['SCN-0001'], reviewer: 'Dana Reviewer' }), logs).toBe(0);
     expect(readdirSync(join(workspace, 'tests', 'approved'))).toEqual(['SCN-0001.spec.ts']);
+    const lines = logs.split('\n');
+    expect(lines).toContain('    Check:        text "Signed in as customer1" is shown (SD-003)');
+    expect(lines).toContain('    Check:        row containing "{{saved:number}}" hidden (no requirement)');
+    expect(lines).toContain('    Not credited: SD-011');
+    expect(lines.find((l) => l.startsWith('    Uncovered: SD-009 "Enter a title."'))).toMatch(/^ {4}Uncovered: SD-009 "Enter a title\." — a submission with an empty title .*;$/);
+    expect(lines.find((l) => l.startsWith('    Uncovered: step 2 "My requests"'))).toMatch(/^ {4}Uncovered: step 2 "My requests" at \/customer\/requests — /);
+  });
 
-    editScenario(planId, (s) => {
-      for (const field of ['approval', 'validation']) delete s[field];
-      Object.assign(s, { status: 'draft', expectedResults: [SENT] });
-    });
+  it('refuse a step whose stored IDs are not those of the rules, and accept a plan without them', async () => {
+    const { planId } = await plan(scenario([CUSTOMER], [], { requirementIds: ['SD-009', 'SD-003'] }));
+    editScenario(planId, (s) => { s.steps[9].requirementIds = ['SD-009']; });
     expect(generate(planId)).toBe(1);
-    expect(logs).toContain(`Skipped:    SCN-0001: ${unquoted(10, 'Signed in as admin1')}`);
+    expect(logs).toContain('Skipped:    SCN-0001: step 10: stored requirement IDs differ from the trace rules');
+    editScenario(planId, (s) => {
+      for (const x of s.steps) delete x.requirementIds;
+      delete s.coverage;
+      // Listed in an older plan, and credited by no check: no reason to refuse it.
+      s.requirementIds.push('SD-011');
+      s.requirementVersions['SD-011'] = 2;
+    });
+    expect(generate(planId), logs).toBe(0);
   });
 
   it('do not apply the run-marker rule (P16 fix 5)', async () => {
@@ -286,19 +259,16 @@ describe('the later commands', { timeout: 30_000 }, () => {
     editScenario(planId, (s) => { s.steps[5].value = 'Fix kitchen tap'; });
     expect(generate(planId), logs).toBe(0);
   });
-
-  it('accept two texts of one step when only its whole text holds both', async () => {
-    const s = scenario([text('History'), text('Status: Assigned'), text('and click "Approve"')], [quote('SD-020', 'under the heading "History"')]);
-    const { planId, set } = await plan(s);
-    expect(set.scenarios[0]?.expectedResults.slice(2), logs).toEqual([quote('SD-020', J01.steps[6].text)]);
-    expect(generate(planId), logs).toBe(0);
-  });
 });
 
-it('tells the model what covers a quote, after the line about targets', async () => {
+it('tells the model that quotes are hints in a scenario with actors, and to check absence', async () => {
   await plan(scenario());
-  const request = JSON.parse(messages[0]).input[0].content;
+  const { instructions, input } = JSON.parse(messages[0]);
+  const rules = (instructions as string).split('\n');
+  const at = rules.findIndex((l) => l.startsWith('Every expected-result quote needs at least one expect step'));
+  expect(rules[at - 1]).toMatch(/^Every expect value .* must be text copied exactly from one of that scenario's expected-result quotes;/);
+  expect(rules[at + 1]).toMatch(/^In a scenario with actors, expected-result quotes are optional hints and an expect step needs no quote: .* proves no requirement\.$/);
+  const request = input[0].content;
   const lines = (typeof request === 'string' ? request : request.map((c: Loose) => c.text).join('')).split('\n') as string[];
-  const at = lines.findIndex((l) => l.startsWith("A target can't hold a saved value"));
-  expect(lines[at + 1]).toMatch(/^A quote is covered only by a check whose whole text it contains: .* A "hidden" check covers no quote: .* or leave the ID out\.$/);
+  expect(lines[lines.findIndex((l) => l.startsWith("A target can't hold a saved value")) + 1]).toMatch(/^A "hidden" check without a target .* the platform credits checks of absence\.$/);
 });

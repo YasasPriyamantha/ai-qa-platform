@@ -1591,6 +1591,23 @@ CI on the P19 commit (`0629e73`): green, confirmed by the user (2026-12-27).
 
 **Phase 10 task T1 done (2026-12-28).** The Phase 10 plan (`docs/PHASE_10_PLAN.md`) and DEC-052 are recorded. The user approved them on 2026-12-28, with the 10 tasks as planned, the client's month still ending about 2027-01-11, an AI budget of up to USD 2.50 for T5 to T7, and the licence to be decided by T9. Docs only: no code or test changed; unit tests 2,442 of 2,442 passed.
 
+**Phase 10 task T2 done (2026-12-28).** In scenarios with actors the platform, not the AI's quotes, decides which requirements each check proves, by `docs/TRACE_RULES.md` (DEC-053; `src/planning/trace.ts`, `src/planning/canonical.ts`). Every expect step stores its `requirementIds`; a listed requirement that no check proves is removed with a warning; every plan stores its `coverage`, and `plan` and `approve` print it. The code that added, moved, split and dropped quotes is gone. Scenarios without actors keep their rules.
+- **Pinned results:** every pinned credit, negative case, synthetic check and coverage count holds, and the results of the recorded plans are kept in `tests/fixtures/trace-golden/`. One pinned fact is not met: SCN-0003 of plan `85cfd0` does not pass the render check, because its recorded step 109 (heading "Access denied") is marked as needing an observation. That refusal is older than T2 and has nothing to do with the trace rules. Its test in `trace.test.ts` is left failing, so the unit suite, and CI, are red until the user decides. The other nine recorded scenarios pass `generate`, the check of `validate` and `approve`.
+- **Differences from the reference:** none. Coverage is 255 items with 136 covered (SCN-0005) and 165 with 87 (SCN-0010); the pipeline answer loses only SD-010, in its J02 scenario.
+- **Checks credited by R3 / by R4 / R7.4 lines (no requirement for a check of absence):** SCN-0001 0/0/0, SCN-0002 0/0/0, SCN-0003 12/0/0, SCN-0004 5/1/0, SCN-0005 9/0/0, SCN-0006 8/2/0, SCN-0007 1/0/0, SCN-0008 0/0/0, SCN-0009 8/2/0, SCN-0010 5/2/0.
+- **Tests:** unit 2,442 before, 2,501 after (2,500 passed, 1 failed as above); integration 75 of 75 before and after. **Lines changed in `src/`:** 745 (532 added, 213 removed).
+
+**Known limitations (T2):**
+- R3's "last cited ID" is measured on these documents.
+- R7's absence wording is English.
+- Bare-number presence checks get mostly wrong IDs (3 right and 14 wrong in the recorded plans).
+- A leaked notification is traced only through scope text or a journey part on that page.
+- Coverage can't see states such as "while Booked", so BUG-10's case stays uncovered.
+- The rules weren't prototyped on plain actor plans or backticked documents.
+- A check that only screen or document text holds stands but credits nothing.
+- A count's number must stand in a listed requirement's own text or a cited journey part, which is stricter than before.
+- No live plan has used these rules yet (T5).
+
 **Later phases (DEC-052):**
 - **Phase 9 — Client features (closed 2026-12-27, with exit criterion 6 not met; `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
 - **Phase 10 — Handover (in progress; `docs/PHASE_10_PLAN.md`):** detection the platform owns (traces, coverage, every failed check), a blind retest on Service Desk V3, a plain-language QA report, company setup with `init`, and safety (DEC-052).
@@ -1613,7 +1630,7 @@ CI on the P19 commit (`0629e73`): green, confirmed by the user (2026-12-27).
 
 ## 14. Immediate next actions
 
-1. Phase 10 (`docs/PHASE_10_PLAN.md`): T2, traces and coverage the platform derives. Independent helpers build Service Desk V3 in secret after T1 (T7).
+1. Phase 10 (`docs/PHASE_10_PLAN.md`): T3, journeys that need more. Independent helpers build Service Desk V3 in secret (T7).
 
 ## References
 

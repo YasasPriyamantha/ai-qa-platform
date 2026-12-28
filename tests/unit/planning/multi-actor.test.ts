@@ -130,17 +130,18 @@ const REFUSED: Array<[string, Scenario, string]> = [
   ["another actor's placeholder", changed((s) => { s.steps[ADMIN_PASSWORD - 1].value = '{{credential:customer1.password}}'; }), 'step 14: actor admin1 types {{credential:customer1.password}}, a credential placeholder of actor customer1'],
   ['a credential placeholder mixed with a marker', changed((s) => { s.steps[1].value = '{{credential:customer1.username}} {{run}}'; }), 'step 2: credential placeholder mixed with other text'],
   ['a typed value not in the requirement text', changed((s) => { s.steps[TITLE - 1].value = 'Mend the roof {{run}}'; }), 'step 6: value "Mend the roof " is not in the text of SD-009, SD-011'],
-  ['an expected text not in a quote', changed((s) => { s.steps[SAVE].value = 'Order {{saved:number}} has been submitted.'; }), 'step 11: expected "Order {{saved:number}} has been submitted." is not in an expected-result quote'],
-  ['an expected text that is only the run marker', changed((s) => { s.steps[16].value = '{{run}}'; }), 'step 17: expected "{{run}}" is not in an expected-result quote'],
-  ['a quote that only a save covers', changed((s) => { s.steps.splice(SAVE, 1); }), 'expected result "In general the message is Request <number> has been submitted." has no expect step'],
+  ['an expected text in no requirement text', changed((s) => { s.steps[SAVE].value = 'Order {{saved:number}} has been submitted.'; }), 'step 11: expected "Order {{saved:number}} has been submitted." is not in the text of SD-0'],
+  ['an expected text that is only the run marker', changed((s) => { s.steps[16].value = '{{run}}'; }), 'step 17: expected "{{run}}" is not in the text of SD-0'],
   ['a required role that never signs in', changed((s) => { s.steps.splice(ADMIN_GOTO, 3); }), 'requirement SD-011 has role admin, but the scenario signs in only with another role\'s credential placeholders'],
 ];
-/** The admin's number check would also cover SD-009's quote, so this case leaves only the save for it. */
-REFUSED.find(([name]) => name === 'a quote that only a save covers')![1].steps.splice(14, 1);
 
 describe('refused scenarios', () => {
   it.each(REFUSED)('the generator refuses %s', (_name, s, reason) => {
     expect(reasonsOf(s).join('\n')).toContain(reason);
+  });
+
+  it('the generator compares no stored quote with the checks (DEC-053)', () => {
+    expect(reasonsOf(changed((s) => { s.steps.splice(SAVE, 1); s.expectedResults[0].quote = 'Order lunch'; }))).toEqual([]);
   });
 
   it('the planner refuses the same scenarios with the same reasons', async () => {
@@ -166,10 +167,14 @@ describe('refused scenarios', () => {
 });
 
 describe('the planner', () => {
-  it('accepts the fixture and stores it with its actors', async () => {
+  it('accepts the fixture and stores it with its actors, derived quotes and requirement IDs', async () => {
     const { code, set } = await plan([asAnswer(fixture().scenarios[0])]);
     expect(code, logs).toBe(0);
-    expect(set).toMatchObject({ rejected: [], scenarios: fixture().scenarios });
+    const { expectedResults, steps, ...stored } = fixture().scenarios[0];
+    expect(set).toMatchObject({ rejected: [], scenarios: [{ ...stored, steps }] });
+    expect(set.scenarios[0].steps.flatMap((s: Step & { requirementIds?: string[] }, i: number) => (s.requirementIds ? [[i + 1, s.requirementIds]] : []))).toEqual([[11, ['SD-009']], [16, ['SD-011']], [17, ['SD-011']]]);
+    // Each quote is now the whole clause.
+    for (const { requirementId, quote } of expectedResults) expect(set.scenarios[0].expectedResults.some((e: { requirementId: string; quote: string }) => e.requirementId === requirementId && e.quote.includes(quote)), quote).toBe(true);
   });
 
   it('stores a scenario without actors exactly as before: no actors and no step actor', async () => {

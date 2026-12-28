@@ -104,8 +104,12 @@ export const TEST_SCENARIO = plannedScenario.omit({ journeyPath: true }).extend(
     items: step.shape.items.optional(),
     wait: step.shape.wait.optional(),
     locatorSource: z.enum(LOCATOR_SOURCES).nullable(),
+    /** With actors, on each expect step: the requirements it proves (docs/TRACE_RULES.md, DEC-053); absent in older plans. */
+    requirementIds: z.array(z.string()).optional(),
   }).strict()),
-  /** What `plan` changed in the model's journey scenario, one line per change, with the model's step numbers (P16 fix 3); absent when nothing. */
+  /** With actors: the quoted texts of the listed requirements and cited journey parts, and whether a check shows them (docs/TRACE_RULES.md C1 and C2); absent in older plans. */
+  coverage: z.object({ items: z.array(z.object({ owner: z.string(), item: z.string(), clause: z.string(), address: z.string().nullable(), covered: z.boolean() }).strict()) }).strict().optional(),
+  /** What `plan` changed in the model's journey scenario, one line per change, with the model's step numbers (P16 fix 3), then the trace lines, with stored step numbers (DEC-053); absent when nothing. */
   adjustments: z.array(z.string()).optional(),
   status: z.enum(SCENARIO_STATUSES),
   /** Workspace-relative candidate file, set by `generate` (Task Q4). */
