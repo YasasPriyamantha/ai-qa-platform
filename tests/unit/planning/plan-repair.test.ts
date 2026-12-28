@@ -136,6 +136,17 @@ describe('what the AI is told', () => {
     expect(instructions).not.toContain('signs in once');
   });
 
+  it('words the save, value, count and order lines of scenarios with actors without quotes (Phase 10 T2)', async () => {
+    await plan([answer([])]);
+    const { instructions } = requests[0];
+    expect(instructions).toContain('A save is not a check.');
+    expect(instructions).not.toContain('every expected result still needs an expect step');
+    expect(instructions).toContain('in expected text, {{saved:<name>}} stands where the requirement or journey text has the placeholder of that name.');
+    expect(instructions).toContain('which is copied like expected text');
+    expect(instructions).toContain('Except for exactly 0 or 1 of the rows of a within, the number must stand, as a whole number, in the text of a listed requirement or of a journey part that cites one.');
+    expect(instructions).toContain('items lists two or more texts copied like expected text,');
+  });
+
   it("limits the saved-value scope rule to list items, and keeps a row's cells in their row (P16 fix 5)", async () => {
     await plan([answer([])]);
     const line = requests[0].instructions.split('\n').find((l) => l.startsWith('A page heading whose name holds no marker'))!;

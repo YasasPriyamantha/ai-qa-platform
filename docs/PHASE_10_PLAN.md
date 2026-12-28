@@ -273,7 +273,7 @@ T2, T4, T5, T6 and T7 stay: they are the detection goal.
 
 **Size:** about 250–350 lines changed in `src/` (an estimate; the quote-fix code removed offsets part of it).
 
-**T2 done (2026-12-28):** the platform derives which requirements each check of a journey or actor scenario proves, stores them with each step, and shows what a plan leaves uncovered, with one pinned fact not met (the recorded SCN-0003 is refused at render time, as before T2); rules in `docs/TRACE_RULES.md`.
+**T2 done (2026-12-28):** the platform derives which requirements each check of a journey or actor scenario proves, stores them with each step, and shows what a plan leaves uncovered; a follow-up corrected one pin (the recorded SCN-0003 is refused at render time only for its needs-observation step, a rule older than T2, and renders once that step is observed); rules in `docs/TRACE_RULES.md`.
 
 ---
 

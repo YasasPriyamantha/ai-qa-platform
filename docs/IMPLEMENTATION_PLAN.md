@@ -1592,10 +1592,17 @@ CI on the P19 commit (`0629e73`): green, confirmed by the user (2026-12-27).
 **Phase 10 task T1 done (2026-12-28).** The Phase 10 plan (`docs/PHASE_10_PLAN.md`) and DEC-052 are recorded. The user approved them on 2026-12-28, with the 10 tasks as planned, the client's month still ending about 2027-01-11, an AI budget of up to USD 2.50 for T5 to T7, and the licence to be decided by T9. Docs only: no code or test changed; unit tests 2,442 of 2,442 passed.
 
 **Phase 10 task T2 done (2026-12-28).** In scenarios with actors the platform, not the AI's quotes, decides which requirements each check proves, by `docs/TRACE_RULES.md` (DEC-053; `src/planning/trace.ts`, `src/planning/canonical.ts`). Every expect step stores its `requirementIds`; a listed requirement that no check proves is removed with a warning; every plan stores its `coverage`, and `plan` and `approve` print it. The code that added, moved, split and dropped quotes is gone. Scenarios without actors keep their rules.
-- **Pinned results:** every pinned credit, negative case, synthetic check and coverage count holds, and the results of the recorded plans are kept in `tests/fixtures/trace-golden/`. One pinned fact is not met: SCN-0003 of plan `85cfd0` does not pass the render check, because its recorded step 109 (heading "Access denied") is marked as needing an observation. That refusal is older than T2 and has nothing to do with the trace rules. Its test in `trace.test.ts` is left failing, so the unit suite, and CI, are red until the user decides. The other nine recorded scenarios pass `generate`, the check of `validate` and `approve`.
+- **Pinned results:** every pinned credit, negative case, synthetic check and coverage count holds, and the results of the recorded plans are kept in `tests/fixtures/trace-golden/`. The pin that every recorded scenario renders was wrong for SCN-0003 of plan `85cfd0`: its recorded step 109 (heading "Access denied") is marked as needing an observation, and a rule older than T2 refuses such a step at render time. A follow-up (T2's correction round) changed its test: it now expects exactly that one refusal, and shows that SCN-0003 renders once that step is marked observed. The other nine recorded scenarios pass `generate`, the check of `validate` and `approve`.
 - **Differences from the reference:** none. Coverage is 255 items with 136 covered (SCN-0005) and 165 with 87 (SCN-0010); the pipeline answer loses only SD-010, in its J02 scenario.
 - **Checks credited by R3 / by R4 / R7.4 lines (no requirement for a check of absence):** SCN-0001 0/0/0, SCN-0002 0/0/0, SCN-0003 12/0/0, SCN-0004 5/1/0, SCN-0005 9/0/0, SCN-0006 8/2/0, SCN-0007 1/0/0, SCN-0008 0/0/0, SCN-0009 8/2/0, SCN-0010 5/2/0.
-- **Tests:** unit 2,442 before, 2,501 after (2,500 passed, 1 failed as above); integration 75 of 75 before and after. **Lines changed in `src/`:** 745 (532 added, 213 removed).
+- **Tests:** unit 2,442 before, 2,502 after the follow-up, all passing (the follow-up added a test of four instruction lines); integration 75 of 75 before and after. **Lines changed in `src/`:** 745 (532 added, 213 removed).
+- **Readings of the rules:**
+  - an AI quote that equals a check's text is not logged as ignored;
+  - an unknown requirement ID from the AI is still refused, as before;
+  - a match that spans several clauses stores the whole text as its quote;
+  - `partNames` was removed with its last caller.
+
+  In the golden files each ID of a step shows the first rule that credited it, so by the log lines SCN-0006 and SCN-0010 have one more R3 credit each (9 and 6).
 
 **Known limitations (T2):**
 - R3's "last cited ID" is measured on these documents.
@@ -1607,6 +1614,7 @@ CI on the P19 commit (`0629e73`): green, confirmed by the user (2026-12-27).
 - A check that only screen or document text holds stands but credits nothing.
 - A count's number must stand in a listed requirement's own text or a cited journey part, which is stricter than before.
 - No live plan has used these rules yet (T5).
+- A count's number is credited wherever it stands as a whole number in a requirement's own text, so a row count of 404 is credited to SD-012, whose text names "HTTP status 404".
 
 **Later phases (DEC-052):**
 - **Phase 9 — Client features (closed 2026-12-27, with exit criterion 6 not met; `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.

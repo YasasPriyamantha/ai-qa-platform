@@ -301,8 +301,15 @@ describe('the recorded scenarios at render time, with their derived quotes and I
 
   const render = (s: Loose) => renderScenario(s as unknown as TestScenario, plan, ctx);
 
-  it.each(Object.keys(STORED).sort())('%s renders', (id) => {
+  it.each(Object.keys(STORED).filter((id) => id !== 'SCN-0003').sort())('%s renders', (id) => {
     expect(render(asDraft(id))).toHaveProperty('code');
+  });
+
+  it('SCN-0003 is refused only for its recorded needs-observation step, a rule older than T2, and renders once that step is observed', () => {
+    expect(render(asDraft('SCN-0003'))).toEqual({ reasons: ['step 109: locator heading "Access denied" needs observation'] });
+    const observed = asDraft('SCN-0003');
+    observed.steps[108].locatorSource = 'summary';
+    expect(render(observed)).toHaveProperty('code');
   });
 
   it('is refused for a stored ID that the rules do not give, and not for a listed requirement without a check', () => {
