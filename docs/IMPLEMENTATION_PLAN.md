@@ -1,6 +1,6 @@
 # Implementation Plan — AI-Powered QA Automation Platform
 
-**Document status:** Phase 9 (client features) closed (2026-12-27, exit criterion 6 not met), close review `docs/PHASE_9_CLOSE_REVIEW.md`; Phase 8 complete (2026-12-19); Phase 10 (handover) is not yet planned, then Phase 11 (local UI) (DEC-051)
+**Document status:** Phase 10 (handover) in progress, plan `docs/PHASE_10_PLAN.md` (DEC-052); Phase 9 (client features) closed (2026-12-27, exit criterion 6 not met), close review `docs/PHASE_9_CLOSE_REVIEW.md`; Phase 8 complete (2026-12-19); then Phase 11 (local UI)
 **Planning style:** Small, verifiable increments
 **Estimated focused effort:** Approximately 113–196 hours, including the separate hosted-provider/MCP feasibility spike; re-estimate after each phase
 **Actual Phase 1 effort:** To be filled in by the user
@@ -1026,7 +1026,7 @@ Tasks:
 **T9b done (2026-12-13):** platform files always come from the platform folder (audit A16). `src/platform-root.ts` exports `PLATFORM_ROOT`, the folder above `src/` (`dist/` when built); `generate`'s TypeScript check and the default `project-data/` folder now use it instead of their own computations. The runner passes the platform's own `playwright.config.ts` by its full path and starts Playwright in the platform folder, so running `node <repo>/dist/cli/index.js run …` from another folder no longer executes that folder's `playwright.config.ts` with role credentials in its environment. `run`, `validate`, `plan`, `explore`, `generate`, `ai-check` and `requirements propose` read `.env` and `config/` from the platform folder unless a test passes another folder, and `loadBudgetConfig` now requires its folder. A relative `--config` path is still resolved from the current folder. Both changes have a unit test that fails on the old code. `ai-check` run from another folder prints the same lines as `npm run qa -- ai-check` from the platform folder. `run` started from a folder whose `playwright.config.ts` throws ran the Release Demo's 9 approved tests against demo V2, and all passed. The integration tests pass.
 
 **Known limitations (T9b):**
-- `.env` and `config/` are read from the platform folder. If the platform is ever installed as a package for other users, where their settings live must be decided (Phase 10, the handover phase).
+- `.env` and `config/` are read from the platform folder. If the platform is ever installed as a package for other users, where their settings live must be decided (Phase 11, with the service layer; Phase 10 keeps the fork model, DEC-052 item 11).
 - Four unused defaults still depend on the current folder: `parseEnvFile`'s default path, `loadProvidersConfig`'s default, `createSecretResolutionContext(options = {})` and `DEFAULT_LEDGER_PATH`. Nothing calls them with the default; remove them with the dead code (T14, T15). (three removed in T14, DEFAULT_LEDGER_PATH in T15)
 
 **T9c done (2026-12-13):** CI token, demo app request limit and runner test writes (audit A11, A17, AGENTS rule 7). `ci.yml` has a top-level `permissions: contents: read` (the integration job's own block is gone), and every `actions/checkout` step sets `persist-credentials: false`, so the token is not kept for `npm ci` scripts and the Playwright tests; a green CI run on the pushed commit was confirmed. The Release Demo's `readForm` destroys the request once the body passes `MAX_BODY_BYTES`, so the rest of an oversized upload is never read; the new demo app test fails on the old code, where the server read all 20,971,582 bytes. `runner.test.ts` runs the fixture projects from a copy under `os.tmpdir()` (without their `artifacts/` folders, with a `node_modules` junction), so it writes nothing under `tests/fixtures`.
@@ -1218,7 +1218,7 @@ Unit tests went from 2,086 to 2,131.
 - Appendices are sections of their own, not document-level text.
 - Text is stored as written and compared with its typographic characters folded. An ellipsis is not folded. `---` separators and comments are not part of a section's text.
 - The section ID uses the author's screen number (`<documentId>#S<n>`), so renumbering a screen gives a new section.
-- DEC-051's Amends list should add "DEC-043 §1: optional section versions" when P11 adds them.
+- DEC-051's Amends list should add "DEC-043 §1: optional section versions" when P11 adds them. (fixed in P19)
 
 **Known limitations (P10):**
 - Typography in checks: P6's typographic widening applies to actor scenarios only. A single-actor check of text written with curly quotes stays exact. This is for P15 or P16 to decide.
@@ -1267,7 +1267,7 @@ The problem kinds:
 - `approve` refuses a scenario whose recorded section version is not the current one, or whose section was removed.
 - The document-level section is not recorded in scenarios: its text changes with every edit, so it would flag every test.
 - From P10: a second criteria list in one section is still imported.
-- **For the Amends list:** DEC-043 §1, §3 and §6 gain optional section and journey versions, and tests flagged by changed screen sections; scenarios gain the optional field `sectionVersions`. DEC-043's "Amended in part" line is P19's to fix.
+- **For the Amends list:** DEC-043 §1, §3 and §6 gain optional section and journey versions, and tests flagged by changed screen sections; scenarios gain the optional field `sectionVersions`. DEC-043's "Amended in part" line was fixed in P19.
 
 **Known limitations (P11):**
 - A change in the document-level text, which holds test data, never flags a test.
@@ -1584,14 +1584,17 @@ Fixed in P19:
 
 Checks on Windows, before the commit: `npm run typecheck` and `npm run build` passed; unit tests 2,442 of 2,442 passed; integration tests (serial) 74 of 75 passed, 1 failed.
 
-CI on the P19 commit: to be confirmed by the user.
+CI on the P19 commit (`0629e73`): green, confirmed by the user (2026-12-27).
 
 **Known limitations (P19):**
 - The leftover-process check in `tests/integration/mcp/tool-gateway.test.ts` failed intermittently on Windows. In the full run, "returns prompt-injection page text only as tool-result data, and nothing acts on it" failed with 162 processes "still alive". The file alone then failed once in another test ("withholds the message of an alert from an off-site iframe", 7 processes) and passed once (8 of 8). P19 changed nothing under `src/` or `tests/integration/`. Likely cause of the first failure: `descendants()` (`tests/integration/mcp/process-tree.ts`) follows parent process IDs, which Windows reuses, so it counted Windows' own processes. The cause of the second is not known. Not fixed in P19.
 
-**Later phases (DEC-051):**
+**Phase 10 task T1 done (2026-12-28).** The Phase 10 plan (`docs/PHASE_10_PLAN.md`) and DEC-052 are recorded. The user approved them on 2026-12-28, with the 10 tasks as planned, the client's month still ending about 2027-01-11, an AI budget of up to USD 2.50 for T5 to T7, and the licence to be decided by T9. Docs only: no code or test changed; unit tests 2,442 of 2,442 passed.
+
+**Later phases (DEC-052):**
 - **Phase 9 — Client features (closed 2026-12-27, with exit criterion 6 not met; `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
-- **Phase 10 — Handover:** a plain-language QA report; packaging for a company's own pipeline; the client features Service Desk can't prove (file upload and download, printing, another language, tablet sizes, hover, map pins, sums of several numbers, a person invited during a journey, two sessions of one account, and a result that says the prepared data a journey needs is missing); a reset command; and the Anthropic adapter (DEC-045 item 4). Its scope is decided when the user asks; section 6 of `docs/PHASE_9_CLOSE_REVIEW.md` lists what is carried to it.
+- **Phase 10 — Handover (in progress; `docs/PHASE_10_PLAN.md`):** detection the platform owns (traces, coverage, every failed check), a blind retest on Service Desk V3, a plain-language QA report, company setup with `init`, and safety (DEC-052).
+- **After Phase 10:** the client features Service Desk can't prove (except a second session, built in Phase 10), a reset command, the Anthropic adapter, sign-in by saved session, B1's reworded-text part and a client rehearsal, in an order decided when they are planned (DEC-052 item 13).
 - **Phase 11 — Local UI:** the application-service layer, a local API and screens, built on the finished workflows (DEC-045's Phase 10, including group K and T18's C2, C5, C7–C9 and A16), and free exploration by AI agents.
 
 ## 13. Development rules for every phase
@@ -1610,7 +1613,7 @@ CI on the P19 commit: to be confirmed by the user.
 
 ## 14. Immediate next actions
 
-1. Phase 10: planned only when the user asks. It starts with exit criterion 6's causes and a retest against a new secret version (`docs/PHASE_9_CLOSE_REVIEW.md` sections 5 and 6).
+1. Phase 10 (`docs/PHASE_10_PLAN.md`): T2, traces and coverage the platform derives. Independent helpers build Service Desk V3 in secret after T1 (T7).
 
 ## References
 

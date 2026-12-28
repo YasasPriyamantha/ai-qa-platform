@@ -5,7 +5,7 @@
 **Initial deployment:** Local-first, single-user  
 **Primary language:** TypeScript for new platform code  
 **Browser test runner:** Playwright Test  
-**AI strategy:** Hosted provider API: OpenAI (Responses API) only today; more providers are the target (Anthropic after Phase 9, DEC-045). The platform remains local-first for CLI, files, and tests
+**AI strategy:** Hosted provider API: OpenAI (Responses API) only today; more providers are the target (Anthropic after Phase 10, DEC-052). The platform remains local-first for CLI, files, and tests
 
 ---
 
@@ -259,7 +259,7 @@ The following rules are mandatory:
 
 - The non-AI platform core (CLI, project management, test execution, reporting) runs without paid AI services.
 - Use Playwright Test and freely available/open-source components where practical, checking each dependency's current license before adopting it.
-- AI features use a hosted provider API through a direct adapter; only OpenAI (Responses API) is built. Target design, not built: Anthropic Claude (after Phase 9, DEC-045) and Google Gemini adapters, and OpenAI-compatible Chat Completions for other providers.
+- AI features use a hosted provider API through a direct adapter; only OpenAI (Responses API) is built. Target design, not built: Anthropic Claude (after Phase 10, DEC-052) and Google Gemini adapters, and OpenAI-compatible Chat Completions for other providers.
 - Each provider ID maps to its own secret environment variable (today `OPENAI_API_KEY`). No universal API key or mandatory gateway is assumed.
 - Paid AI API calls remain disabled until the user explicitly approves usage and spending limits. Provider data-handling terms, rate limits, pricing, and context limits must be reviewed before enabling calls.
 - Document that platform operation requires computer hardware, electricity, storage, and setup effort; "no mandatory paid services" means the non-AI core works without subscriptions, not that all features are free.

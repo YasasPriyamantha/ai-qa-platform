@@ -4,7 +4,9 @@ An AI-powered QA automation platform for browser-based web applications. Combine
 
 ## Current Status
 
-**Phase 9, client features**: closed (2026-12-27), with exit criterion 6 not met; see [`docs/PHASE_9_PLAN.md`](docs/PHASE_9_PLAN.md) and the close review, [`docs/PHASE_9_CLOSE_REVIEW.md`](docs/PHASE_9_CLOSE_REVIEW.md). Phase 10 (handover) is not yet planned; Phase 11 (local UI) follows it (DEC-051). Phases 1–8 are complete (Phase 8 on 2026-12-19); Phase 7.5 closed after S7 (2026-12-11).
+**Phase 10, handover**: in progress; see [`docs/PHASE_10_PLAN.md`](docs/PHASE_10_PLAN.md).
+
+**Phase 9, client features**: closed (2026-12-27), with exit criterion 6 not met; see [`docs/PHASE_9_PLAN.md`](docs/PHASE_9_PLAN.md) and the close review, [`docs/PHASE_9_CLOSE_REVIEW.md`](docs/PHASE_9_CLOSE_REVIEW.md). Phase 11 (local UI) follows Phase 10 (DEC-052). Phases 1–8 are complete (Phase 8 on 2026-12-19); Phase 7.5 closed after S7 (2026-12-11).
 
 - Works today, through the CLI: requirement import, AI exploration and planning, template-based candidate tests, three-run validation, human approval, runs of the approved tests with trustworthy pass/fail reporting, and release records with regression reports (see [Commands](#commands)).
 - Detailed progress: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
@@ -22,7 +24,8 @@ Complete project specifications and architecture are maintained in the `docs/` d
 - **[ARCHITECTURE.md](docs/ARCHITECTURE.md)** — System design and component responsibilities
 - **[IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)** — Phased task breakdown with acceptance criteria
 - **[DECISIONS.md](docs/DECISIONS.md)** — Architecture and implementation decision record
-- **[PHASE_9_PLAN.md](docs/PHASE_9_PLAN.md)** — Phase 9 plan (closed 2026-12-27, exit criterion 6 not met; Phase 10 is not yet planned)
+- **[PHASE_10_PLAN.md](docs/PHASE_10_PLAN.md)** — Phase 10 plan (in progress)
+- **[PHASE_9_PLAN.md](docs/PHASE_9_PLAN.md)** — Phase 9 plan (closed 2026-12-27, exit criterion 6 not met)
 - **[PHASE_8_PLAN.md](docs/PHASE_8_PLAN.md)** — Phase 8 plan (complete)
 - **[PHASE_7_PLAN.md](docs/PHASE_7_PLAN.md)** — Phase 7 task list (complete)
 - **[PHASE_7_5_PLAN.md](docs/PHASE_7_5_PLAN.md)** — Phase 7.5 stabilisation plan (closed after S7)
@@ -38,7 +41,7 @@ Complete project specifications and architecture are maintained in the `docs/` d
 - **Browser automation:** Playwright Test
 - **Platform tests:** Vitest
 - **Initial interface:** CLI (local web UI in Phase 11)
-- **AI strategy:** one hosted provider API today, OpenAI (Responses API), chosen in `config/ai-providers.json`. More providers are the target design (an Anthropic adapter after Phase 9, DEC-045). The platform remains local-first for CLI, files, and tests
+- **AI strategy:** one hosted provider API today, OpenAI (Responses API), chosen in `config/ai-providers.json`. More providers are the target design (an Anthropic adapter after Phase 10, DEC-052). The platform remains local-first for CLI, files, and tests
 
 ## Development
 

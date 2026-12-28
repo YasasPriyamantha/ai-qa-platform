@@ -1140,6 +1140,8 @@ Diagnostics never contain:
 
 **Amended in part by DEC-051** (§1: screen text and journey text count as requirement text for quotes and values, and in journey scenarios `plan` supplies, moves, splits or drops quotes and edits steps; §2: the action and check set; §3: row targets; §4: optional screen section versions in scenarios; §7: actor placeholders and non-secret values) (P11, P15, P16 fix 2, P16 fix 3, P16 fix 5).
 
+**Amended in part by DEC-052** (§1: traces are derived by the platform, quotes are hints, credit is added and placeholders are bounded; §3: literal text checks match at word boundaries; §7: document text is scrubbed of secret values before every AI request that carries it).
+
 **Date:** 2026-11-26
 
 **Context:** Phase 5 turns requirements and Phase 4 observations into candidate test scenarios and files. The main risks are invented expected behaviour, unstable locators, leaked credentials and unreviewable model-written code. These decisions are fixed for the phase (`docs/PHASE_5_PLAN.md` §3) so that Tasks Q1–Q6 and Phases 6–7 stay compatible.
@@ -1202,6 +1204,8 @@ Diagnostics never contain:
 **Status:** Accepted
 
 **Amended in part by DEC-051** (§1: optional screen section and journey versions in release records; §3: tests flagged by changed screen sections; §6: how the report classes such tests) (P11).
+
+**Amended in part by DEC-052** (§5 and §6: release records keep every failed step, and the report compares check by check).
 
 **Date:** 2026-11-28
 
@@ -1267,6 +1271,8 @@ Diagnostics never contain:
 **Status:** Accepted
 
 **Amended in part by DEC-051** (item 3: the phase order).
+
+**Amended in part by DEC-052** (item 3: the phase order; item 4: multi-provider support stays the requirement, but the Anthropic adapter comes after Phase 10).
 
 **Date:** 2026-12-11
 
@@ -1414,6 +1420,8 @@ Diagnostics never contain:
 ## DEC-051 — Actors, Journeys and the Client's Document Format (Phase 9)
 
 **Status:** Accepted
+
+**Amended in part by DEC-052** (item 6: the new optional fields `saveAs`, `page` and `requirementIds`, and the plan's `coverage`; item 16: the phase order).
 
 **Date:** 2026-12-23 (design approved by the user on 2026-12-23, Phase 9 task P0)
 
@@ -1571,3 +1579,90 @@ Demo task 1 (2026-12-20) did this by hand on the Service Desk demo website. The 
 - **Per-actor locators:** when a project has several actors, `explore` needs `--actor`, and a version 3 observation record without `actor` counts for every actor (P13).
 - **Growing data.** Data grows with every run. Checks scoped to the run's own records keep tests stable without a reset.
 - **Client data stays local.** The client's documents and project stay local (DEC-044). Only the synthetic Service Desk material is committed.
+
+## DEC-052 — Detection the Platform Owns, and the Handover (Phase 10)
+
+**Status:** Accepted
+
+**Date:** 2026-12-28 (design approved by the user on 2026-12-28, before task T1 of `docs/PHASE_10_PLAN.md`)
+
+**Context:**
+- Phase 9 closed on 2026-12-27 with exit criterion 6 not met: on Service Desk V2, the AI-planned tests found 1 of 10 planted bugs (`docs/demo/p17/SCORE.md`, `docs/PHASE_9_CLOSE_REVIEW.md`). Of the other nine:
+  - two were caught but not traced, because the platform's quote rules removed the right requirements (SD-023, SD-024);
+  - two were hidden behind an earlier failure in the same test;
+  - five were in behaviour that no approved test checks.
+- A study of commit `0629e73` (two independent code reviews and one review of the docs and process) added three findings:
+  - coverage is overstated when a quote merely holds a check's text;
+  - a new failure inside an already failing test is reported as "still failing";
+  - text checks of 4 or more characters are unanchored, so "worker1" passes on "worker12".
+- It also judged (untested until V3) that the approach is sound, and that the weak point is the contract between the AI and the platform. The AI must keep exact quote bookkeeping across scenarios of about 100 steps, and the platform's repair rules (Q1–Q5) silently remove credit when it slips.
+- The user decided on 2026-12-27 that Phase 10 starts with criterion 6's causes and a blind retest. DEC-051 item 16 also places the handover in Phase 10: a plain-language QA report, packaging, the client features Service Desk can't prove, a reset command and the Anthropic adapter. This doesn't fit in the user's limit of 10 tasks.
+
+**Decision:**
+1. **The platform derives traces.**
+   - In journey and actor scenarios, each check gets one first credit. If cited journey parts hold its text, it is the first listed cited ID of the first such part, taking the check's own actor's parts first, then the chosen path's, then the others. Otherwise it is the one listed criterion with the shortest holding case among those whose clause names the check's actor and page, or else the shortest overall. It is also credited to every other listed requirement whose own text holds the check's text, when all of these hold: the text has at least 3 words; the clause holding it names the check's actor; and, if that clause names addresses, one matches the check's page, comparing whole paths segment by segment. Any other match is logged as "also matches" and credits nothing.
+   - Texts are compared after canonicalising: `{{saved:x}}` corresponds to `<x>` or `{x}`, `{{run}}` is removed, and typography is folded.
+   - A placeholder that is not a saved value matches only a whole token from a bounded set: the scenario's actor IDs and aliases, their public values, and values typed earlier in the scenario. It never matches freely.
+   - A check whose text no document holds is still refused (DEC-041 §1).
+2. **The AI's quotes are hints.**
+   - The quote rules Q1–Q3 are removed, and Q4 only logs.
+   - A listed requirement that no check credits is removed with a visible warning: at `plan`, in the plan's `adjustments`, and at `approve`.
+   - Derived quotes are stored in the existing `expectedResults` format, so old plan files stay valid.
+3. **Every check carries its requirements.**
+   - An expect step of an actor scenario stores the IDs it credits, in an optional step field `requirementIds`.
+   - The generated step title ends with them, for example `(SD-021, SD-024)`.
+   - The test's `// Requirements:` header is their union.
+4. **Coverage is shown, never enforced.**
+   - Each plan stores, for every listed requirement and cited journey part, its double-quoted screen texts. Each comes with its clause, the address that clause names before it (if any), and whether a check covers it.
+   - `approve` shows the uncovered ones.
+   - It never refuses a plan, because states ("while Booked") can only be found heuristically.
+5. **Journeys that need more.**
+   - A `save` step may set `saveAs`, to save a second value of one kind.
+   - A step may set `page`: `"tab"` for a new page in the actor's context, or `"session"` for a new context signed in with the actor's own credentials.
+   - A path plan plans only its listed paths.
+   - Both fields are optional.
+6. **Every failed check counts.**
+   - In actor scenarios, each check's outermost assertion is soft (`expect.soft`, or `expect.soft(async …).toPass()` for a `wait` check). Inner assertions, actions, saves and waits stay hard.
+   - In actor scenarios, step titles start with their step number and end with their requirement IDs, so repeated titles can be told apart.
+   - Release records gain an optional `failedSteps` list (title and error message, with credential values removed). `failedStep` stays as the first.
+   - The release report compares check by check: a new failed step inside a test that was already failing is a regression (`NEW FAILURE:`).
+   - Literal text of 4 or more characters is matched at word boundaries, in every new render.
+7. **Approved files are never re-rendered.**
+   - Approved tests keep running as they are.
+   - New credit and new behaviour need a new plan and a new approval.
+8. **Blind proof.**
+   - Phase 10's criterion 6 is measured on Service Desk V3, built secretly by an independent helper from V1 at the T1 commit, under the rules fixed in `docs/PHASE_10_PLAN.md` section 4.
+   - One failed check credits at most one bug, replacing P17's "one failing test". The rule is fixed before V3 exists.
+   - V3 has a secret switch per bug. A failed check is explained only if a run with a single bug switched on reproduces it, and a disputed failure counts against the platform.
+   - The approved set is frozen by its hashes before V3 is unsealed, and "not met" is a valid, recorded outcome.
+9. **Live tasks.**
+   - Each has a pass rule and a stop rule fixed in the plan.
+   - A fix found during a live task is made only in a later planned task (T6, or the next phase), proven on the recorded answers.
+10. **The QA report** is deterministic, with no AI (DEC-042 §8 still applies). It reads release records, plans and the registry, and never puts screenshots or credential values in committed files.
+11. **Packaging is the fork model.**
+    - A company forks or clones the platform and runs `init`, which writes the project's config, prints its `.env` lines, and (unless `--no-workflow`) writes a CI workflow listing exactly the secrets that config names. A client's project and workflow stay outside Git (DEC-044).
+    - A real npm package with a separate data folder (audit item A16) moves to Phase 11, with the service layer.
+12. **No document secrets reach the AI.** Document text is scrubbed of secret credential values before `plan`, `requirements propose` and `explore --requirement` send it, as `explore --journey` already does.
+13. **The phase order** (amends DEC-051 item 16):
+    - **Phase 10:** detection (decisions 1–9), the QA report, the fork-model setup, document scrubbing and CI hardening.
+    - **After Phase 10, in an order decided when it is planned:** the client features Service Desk can't prove (except a second session of one account, decision 5), the reset command, the Anthropic adapter, sign-in by saved session, B1's reworded-text part, and a client rehearsal with the D10 check.
+    - **Phase 11** stays the local UI and the service layer, now including A16, and free exploration by AI agents.
+
+14. **Task size.** Under the limit of 10 tasks, T2 and T9 carry more than the six criteria `docs/REVIEW_RULES.md` suggests. Their prompts keep each criterion observable and name every existing test allowed to change.
+
+**Amends:**
+- **DEC-041 §1:** traces are derived by the platform; quotes are hints; credit is added; placeholders are bounded.
+- **DEC-041 §3:** literal text checks match at word boundaries.
+- **DEC-041 §7:** document text is scrubbed of secret values before every AI request that carries it.
+- **DEC-043 §5 and §6:** release records keep every failed step; the report compares check by check.
+- **DEC-051 item 6:** the new optional fields `saveAs`, `page` and `requirementIds`, and the plan's `coverage`.
+- **DEC-051 item 16, and DEC-045 item 3 through it:** the phase order above.
+- **DEC-045 item 4:** multi-provider support stays the requirement, but the Anthropic adapter comes after Phase 10.
+- **`docs/REVIEW_RULES.md` rule 2:** the task-size deviation in decision 14 (recorded here, not as an edit to that file).
+
+**Consequences:**
+- **Old data stays valid.** Old plan files and release records still load. Approved tests, including the 22 of the other projects, keep running unchanged.
+- **Credit needs new approvals.** The 11 Service Desk tests approved in Phase 9 keep their old requirement lists until their scenarios are planned and approved again.
+- **Golden files change.** 13 single-actor golden files change once, because of word-boundary matching.
+- **Reviewers see more at approval:** each check's requirements, the uncovered texts and any removed requirement.
+- **A company's own project** gets its workflow from `init`. The platform's `ci.yml` and `release.yml` keep running its example projects.

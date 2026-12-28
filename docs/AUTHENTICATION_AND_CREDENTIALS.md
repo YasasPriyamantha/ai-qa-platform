@@ -20,7 +20,7 @@ Both categories require careful handling to prevent accidental exposure through 
 
 ### 2.1 Provider keys
 
-Only one adapter is built: OpenAI Responses (`openai-responses`, DEC-039). Only the first enabled entry in `config/ai-providers.json` is used, and its `apiKeyEnvVar` names the key; today that is `OPENAI_API_KEY`. The other names below are reserved for adapters that are not built yet (Anthropic after Phase 9, DEC-045):
+Only one adapter is built: OpenAI Responses (`openai-responses`, DEC-039). Only the first enabled entry in `config/ai-providers.json` is used, and its `apiKeyEnvVar` names the key; today that is `OPENAI_API_KEY`. The other names below are reserved for adapters that are not built yet (Anthropic after Phase 10, DEC-052):
 
 | Provider | Environment Variable | Description |
 |----------|---------------------|-------------|

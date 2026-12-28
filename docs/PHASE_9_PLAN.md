@@ -325,7 +325,7 @@ Each of these gets full criteria and a prompt when we reach it.
 
 | Item | What it is | Task |
 |---|---|---|
-| B1 (`propose` part) | Accepted requirements may show as missing after `propose` on a changed document | P9: fixed when the requirement's source text is still in its document. An AI requirement whose text changed stays missing until a retire or replace command exists: moved to Phase 10 (handover), to be confirmed in P19. Reason: Phase 9's client and Service Desk documents are imported with author-assigned IDs (P10, P11), so they never take the AI path. |
+| B1 (`propose` part) | Accepted requirements may show as missing after `propose` on a changed document | P9: fixed when the requirement's source text is still in its document. An AI requirement whose text changed stays missing until a retire or replace command exists: moved to Phase 10 (handover), confirmed in P19. Reason: Phase 9's client and Service Desk documents are imported with author-assigned IDs (P10, P11), so they never take the AI path. |
 | C items 4 and 6 | Registry changes written twice; test-only branches; two long functions; unread `ParseContext` fields | P9: done (2026-12-24) |
 | D2d | A requirement's `Role:` is not checked against the roles | P4; journey actors: done in P11 (2026-12-24) |
 | D2a, D3b | One fixed account per role; no acting on a specific row | P4, P6 |

@@ -121,7 +121,7 @@ Structured documents should use author-assigned stable requirement IDs. The same
 
 The model provider adapter is a provider-neutral port that separates agent/workflow logic from provider-specific API details.
 
-**Implementation status (DEC-039):** The MVP implements only the OpenAI adapter. The Anthropic, Gemini and OpenAI-compatible adapters below remain the target design but are deferred (the Anthropic adapter after Phase 9, DEC-045). The persistent usage ledger (DEC-038) was removed in T15 (DEC-044); its design stays the reference, and the MVP enforces per-run limits from `config/ai-budget.json` plus the provider's account spend limit.
+**Implementation status (DEC-039):** The MVP implements only the OpenAI adapter. The Anthropic, Gemini and OpenAI-compatible adapters below remain the target design but are deferred (the Anthropic adapter after Phase 10, DEC-052). The persistent usage ledger (DEC-038) was removed in T15 (DEC-044); its design stays the reference, and the MVP enforces per-run limits from `config/ai-budget.json` plus the provider's account spend limit.
 
 **Direct provider adapters (target design; only OpenAI is built):**
 
