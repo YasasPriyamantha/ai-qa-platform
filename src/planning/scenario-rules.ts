@@ -97,8 +97,8 @@ const ACTOR_CHECKS: Readonly<Record<string, { readonly target?: boolean; readonl
   order: { target: false, value: false },
 };
 
-/** What is wrong with the shape of a P6 check, `back`, `within`, `items` or `wait`. */
-function shapeReasons({ action, target, value, assertion, within, items, wait }: Step): string[] {
+/** What is wrong with the shape of a P6 check, `back`, `within`, `items`, `wait` or `saveAs`. */
+function shapeReasons({ action, target, value, assertion, within, items, wait, saveAs }: Step): string[] {
   const reasons: string[] = [];
   const isExpect = action === 'expect';
   const check = ACTOR_CHECKS[assertion ?? ''];
@@ -116,6 +116,7 @@ function shapeReasons({ action, target, value, assertion, within, items, wait }:
   if (within && !hasScope) reasons.push('within is allowed only on a step with a target and on text, hidden, count and order checks');
   if (assertion === 'order' ? (items?.length ?? 0) < 2 : items != null) reasons.push(assertion === 'order' ? 'the check order needs two or more items' : 'items are allowed only for the check order');
   if (wait && !isExpect) reasons.push('wait is allowed only on expect');
+  if (saveAs != null && action !== 'save') reasons.push('saveAs is allowed only on save');
   return reasons;
 }
 
@@ -124,6 +125,12 @@ export function savedNameOf(template: string | null): string | undefined {
   const slots = templateSlots(template ?? '');
   return slots.length === 1 ? slots[0].name : undefined;
 }
+
+/** The name a save step stores its value under: its `saveAs`, or else its template's slot (Phase 10 T3). */
+export const effectiveNameOf = ({ value, saveAs }: Pick<Step, 'value' | 'saveAs'>): string | undefined => saveAs ?? savedNameOf(value);
+
+/** An actor's page: the actor together with the step's `page` (none, tab or session). */
+export const actorPageOf = ({ actor, page }: Pick<Step, 'actor' | 'page'>): string => `${actor ?? ''} ${page ?? ''}`;
 
 /** Whether a text is a denied outcome: from a negative case, or from a criterion's sentence, which holds its negative clauses. */
 export const isDeniedOutcome = (text: string, ids: readonly string[], lookup: RequirementLookup): boolean => ids.some((id) => {
@@ -157,6 +164,8 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       if (step.within) refuse('uses within');
       if (step.items != null) refuse('uses items');
       if (step.wait) refuse('waits');
+      if (step.saveAs != null) refuse('uses saveAs');
+      if (step.page != null) refuse('uses page');
       if ([step.value, step.target?.role, step.target?.name].some((t) => t && hasMarker(t))) refuse('uses a {{saved:<name>}} or {{run}} marker');
     });
     return reasons;
@@ -168,6 +177,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
 
   const source = `the text of ${s.requirementIds.join(', ')}${journeyTexts ? ' or the journey' : ''}`;
   const inTexts = requirementTextCheck(s.requirementIds, lookup, sections, journeyTexts);
+  /** The actors' pages that a step has opened (actorPageOf). */
   const acted = new Set<string>();
   const saved = new Set<string>();
   /** `<actor> <name>` of each saved value that an actor has seen on its own screen (DEC-051 item 10). */
@@ -175,7 +185,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
   const savedNames = (text: string) => valueParts(text).flatMap((p) => (p.kind === 'saved' ? [p.text] : []));
 
   s.steps.forEach((step, i) => {
-    const { actor, action, target, value, assertion, within, items } = step;
+    const { actor, action, target, value, assertion, within, items, saveAs, page } = step;
     const refuse = (reason: string) => reasons.push(`step ${i + 1}: ${reason}`);
     const needSaved = (text: string) => {
       for (const name of savedNames(text)) {
@@ -194,8 +204,10 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
     if (actor == null) refuse('names no actor, but the scenario has actors');
     else {
       if (!actors.includes(actor)) refuse(`actor ${actor} is not in the scenario's actors`);
-      if (!acted.has(actor) && action !== 'goto') refuse(`the first step of actor ${actor} must be a goto, because a new browser context starts on an empty page`);
-      acted.add(actor);
+      if (!acted.has(actorPageOf(step)) && action !== 'goto') {
+        refuse(page ? `the first step of actor ${actor} on its ${page} page must be a goto, because a new page starts empty` : `the first step of actor ${actor} must be a goto, because a new browser context starts on an empty page`);
+      }
+      acted.add(actorPageOf(step));
     }
     if (target && hasMarker(target.role + target.name)) refuse('a target cannot hold a marker');
     refusals[i]?.forEach(refuse);
@@ -214,14 +226,16 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
 
     if (action === 'save') {
       const slots = templateSlots(value ?? '');
+      if (saveAs != null && !new RegExp(`^${NAME}$`).test(saveAs)) refuse(`saveAs "${saveAs}" is not a valid name`);
       if (target || assertion !== null) refuse('save takes only a template: target and assertion must be null');
       if (!value) return void refuse('save has no template');
       if (value.includes('{{')) return void refuse(`the template "${value}" cannot hold a marker or a placeholder`);
       if (slots.length !== 1) return void refuse(`the template "${value}" must have exactly one slot such as <name> or {name}, and has ${slots.length}`);
       if (!inTexts(value)) refuse(`the template "${value}" is not in ${source}`);
-      if (saved.has(slots[0].name)) refuse(`the name ${slots[0].name} is already saved`);
-      saved.add(slots[0].name);
-      seen.add(`${actor} ${slots[0].name}`);
+      const name = saveAs ?? slots[0].name;
+      if (saved.has(name)) refuse(`the name ${name} is already saved`);
+      saved.add(name);
+      seen.add(`${actor} ${name}`);
       return;
     }
     if (value === null) return;
@@ -248,7 +262,7 @@ export function actorReasons(s: PlannedScenario | TestScenario, lookup: Requirem
       // Only a check that access is denied may open the address of a record the actor has not seen.
       const next = s.steps[i + 1];
       const nextText = normalise(next?.value ?? '');
-      const denied = action === 'goto' && next?.actor === actor && next?.action === 'expect' && next.assertion === 'text' && nextText !== '' && isDeniedOutcome(nextText, s.requirementIds, lookup);
+      const denied = action === 'goto' && next !== undefined && actorPageOf(next) === actorPageOf(step) && next.action === 'expect' && next.assertion === 'text' && nextText !== '' && isDeniedOutcome(nextText, s.requirementIds, lookup);
       for (const name of denied ? [] : names) {
         if (seen.has(`${actor} ${name}`)) continue;
         refuse(`{{saved:${name}}} is used in an address before actor ${actor} has seen it`);

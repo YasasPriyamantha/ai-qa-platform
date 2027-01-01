@@ -103,7 +103,7 @@ function scenario(more: Loose[] = [], quotes: Quote[] = [], changes: Loose = {})
 
 const planDir = () => join(workspace, 'specs', 'candidates');
 const ALL = Object.keys(TURNS).map((actor) => `exp-${actor}`);
-const JOURNEY: Partial<PlanCommandOptions> = { journeyId: 'J01', pathIds: ['J01-C'] };
+const JOURNEY: Partial<PlanCommandOptions> = { journeyId: 'J01' };
 const PLAIN: Partial<PlanCommandOptions> = { requirementIds: ['SD-009'], explorationIds: ['exp-customer1'] };
 async function plan(s: Loose, options = JOURNEY) {
   const adapter = createOpenAIAdapter(() => ({ responses: { create: async (body) => {

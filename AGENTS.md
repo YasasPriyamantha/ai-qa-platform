@@ -115,7 +115,7 @@ Vitest is configured to discover only `tests/unit/**/*.test.ts` and `tests/integ
 - **Phase 8 (complete, 2026-12-19):** stabilise and complete the platform: a real rehearsal, a whole-pipeline test, audit fixes, release triggers in CI, dead-code removal and docs that match the code. See `docs/PHASE_8_PLAN.md`.
 - **Phase 9 (closed, 2026-12-27; exit criterion 6 not met):** client features: import of the client's document format, and multi-role journeys (DEC-045, DEC-051). See `docs/PHASE_9_PLAN.md` and `docs/PHASE_9_CLOSE_REVIEW.md`.
 - **Phase 10 (handover, current):** detection the platform owns, a blind retest on Service Desk V3, a plain-language QA report, company setup with `init`, and safety (DEC-052). See `docs/PHASE_10_PLAN.md`.
-- **After Phase 10:** the client features Service Desk can't prove, a reset command, the Anthropic adapter, sign-in by saved session and a client rehearsal, in an order decided when they are planned (DEC-052 item 13).
+- **After Phase 10:** the client features Service Desk can't prove (except a second session, built in Phase 10), a reset command, the Anthropic adapter, sign-in by saved session, B1's reworded-text part and a client rehearsal, in an order decided when they are planned (DEC-052 item 13).
 - **Phase 11:** the local UI, the application-service layer it needs, and free exploration by AI agents (DEC-051).
 
 Phase 6 added candidate validation and approval. Phase 7 adds release comparison; Phase 11 adds a local UI (DEC-051).

@@ -66,6 +66,7 @@ function loadPlans(options: DecisionCommandOptions, verb: string) {
 
 /** One line per expect step, as the reviewer should read it. */
 function describeCheck(step: TestScenario['steps'][number]): string {
+  if (step.page) return `(${step.page}) ${describeCheck({ ...step, page: undefined })}`;
   if (step.within || step.wait || !['visible', 'text', 'url'].includes(step.assertion ?? '')) return stepTitle(step).replace(/^expect /, '');
   if (step.assertion === 'visible') return `${step.target?.role} "${step.target?.name}" is visible`;
   if (step.assertion === 'text') return `text "${step.value}" is shown`;

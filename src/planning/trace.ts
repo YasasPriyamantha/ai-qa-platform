@@ -9,7 +9,7 @@ import { foldTypography } from '../requirements/screen-parser.js';
 import { canonical, canonicalWithPositions } from './canonical.js';
 import type { JourneyPart } from './journey-text.js';
 import type { PlannedScenario, TestScenario } from './scenario.js';
-import { NAME, savedNameOf, sectionsOf, type RequirementLookup } from './scenario-rules.js';
+import { actorPageOf, NAME, savedNameOf, sectionsOf, type RequirementLookup } from './scenario-rules.js';
 
 type Rule = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R7' | 'count';
 type Quote = TestScenario['expectedResults'][number];
@@ -124,7 +124,7 @@ function parse(raw: string): DocumentText {
 }
 
 /** An address or a page without its host, query, fragment and trailing slash. */
-const pathOf = (address: string) => canonical(address).replace(/^[a-z]+:\/\/[^/]+/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
+const pathOf = (address: string, slots?: ReadonlyMap<string, string>) => canonical(address, slots).replace(/^[a-z]+:\/\/[^/]+/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
 
 /** Whole paths, segment by segment; a placeholder or a record number matches exactly one segment (D8). */
 function isSamePath(a: string, b: string): boolean {
@@ -147,12 +147,18 @@ export function traceScenario(s: PlannedScenario | TestScenario, { lookup, secti
     return r ? [r.expectedResult ?? '', ...r.negativeCases.map((n) => `${n.condition}: ${n.expectedOutcome}`)].map(read) : [];
   };
   const chosenPath = parts.find((p) => p.name.startsWith('path '));
+  /** The slots of the save templates, also of a save that stores its value under another name. */
   const savedNames = new Set(s.steps.flatMap((step) => (step.action === 'save' ? savedNameOf(step.value) ?? [] : [])));
+  /** From each `saveAs` to the slot its template reads: the documents know only the slot. */
+  const slots = new Map(s.steps.flatMap(({ action, value, saveAs }): Array<[string, string]> => {
+    const slot = action === 'save' && saveAs != null ? savedNameOf(value) : undefined;
+    return slot === undefined ? [] : [[saveAs!, slot]];
+  }));
   const isUnsaved = (slot: { name: string } | undefined) => slot !== undefined && !savedNames.has(slot.name);
   const namesOf = (id: string) => [id, ...(actors.find((a) => a.actorId === id)?.aliases ?? [])];
-  const actorNames = [...new Set(s.actors ?? [])].flatMap(namesOf).map(canonical);
+  const actorNames = [...new Set(s.actors ?? [])].flatMap(namesOf).map((name) => canonical(name));
   const typedBy = (steps: typeof s.steps) => steps.flatMap(({ action, value }) =>
-    ((action === 'fill' || action === 'select') && value !== null && !value.includes('{{credential:') && canonical(value) !== '' ? [canonical(value)] : []));
+    ((action === 'fill' || action === 'select') && value !== null && !value.includes('{{credential:') && canonical(value, slots) !== '' ? [canonical(value, slots)] : []));
   /** Whether a text is made only of placeholders: of saved ones, or of any. */
   const isOnlySlots = (text: string, onlySaved: boolean) => {
     for (let i = 0; i < text.length;) {
@@ -218,7 +224,7 @@ export function traceScenario(s: PlannedScenario | TestScenario, { lookup, secti
       const before = doc.quoted.find((q) => !q.isAddress && isInside(hit, q))?.start ?? hit.start;
       const address = doc.quoted.filter((q) => q.isAddress && q.end <= before && !isExample(doc, q)).at(-1);
       if (address) return page !== undefined && isSamePath(address.text, page);
-      const names = new RegExp(`(?<![\\w-])(?:${namesOf(actor).map(canonical).map(escaped).join('|')})(?![\\w-])`, 'g');
+      const names = new RegExp(`(?<![\\w-])(?:${namesOf(actor).map((name) => escaped(canonical(name))).join('|')})(?![\\w-])`, 'g');
       return [...doc.text.matchAll(names)].some((m) => {
         const named = { start: m.index, end: m.index + m[0].length };
         return isInside(named, clause) && !isExample(doc, named);
@@ -278,7 +284,7 @@ export function traceScenario(s: PlannedScenario | TestScenario, { lookup, secti
     return texts.flatMap((shown) => (shown === null || shown.includes('{{credential:') ? [] : [checkText(shown, values)]));
   };
   const checkText = (shown: string, values: readonly string[]): CheckText => {
-    const text = canonical(shown);
+    const text = canonical(shown, slots);
     return { text, shown, values: values.includes(text) ? [] : values, isCount: false };
   };
   /** Whether a scope's text says more than saved values, the run marker and typed values (R7.1). */
@@ -297,16 +303,16 @@ export function traceScenario(s: PlannedScenario | TestScenario, { lookup, secti
 
   /** One round over the steps, with a list of IDs. */
   const derive = (listed: readonly string[]) => {
-    /** Per actor: the page (D6), whether it was opened after the last click, press or back, and the part that credited the previous check. */
+    /** Per actor's page (actorPageOf): the address (D6), whether it was opened after the last click, press or back, and the part that credited the previous check. */
     const states = new Map<string, { page?: string; isOpened: boolean; part?: JourneyPart }>();
     const quotes: Quote[] = [];
     const checks: Array<{ actor: string; ids: readonly string[]; texts: readonly CheckText[] }> = [];
     const steps = s.steps.map((step, i): StepTrace => {
       const { action, assertion, target, value, within } = step;
       const actor = step.actor ?? '';
-      const state = states.get(actor) ?? { isOpened: false };
-      states.set(actor, state);
-      if (value !== null && (action === 'goto' || (action === 'expect' && assertion === 'url'))) Object.assign(state, { page: pathOf(value), isOpened: true });
+      const state = states.get(actorPageOf(step)) ?? { isOpened: false };
+      states.set(actorPageOf(step), state);
+      if (value !== null && (action === 'goto' || (action === 'expect' && assertion === 'url'))) Object.assign(state, { page: pathOf(value, slots), isOpened: true });
       if (['click', 'press', 'back'].includes(action)) state.isOpened = false;
       if (['goto', 'click', 'press', 'back'].includes(action)) state.part = undefined;
       if (action !== 'expect') return { requirementIds: [], credits: [], refusals: [], log: [] };

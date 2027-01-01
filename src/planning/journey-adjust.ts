@@ -6,7 +6,7 @@
  */
 
 import type { PlannedScenario } from './scenario.js';
-import { hasMarker, isDeniedOutcome, savedNameOf, valueParts, type RepairFindings, type RequirementLookup } from './scenario-rules.js';
+import { actorPageOf, effectiveNameOf, hasMarker, isDeniedOutcome, valueParts, type RepairFindings, type RequirementLookup } from './scenario-rules.js';
 
 type Step = PlannedScenario['steps'][number];
 
@@ -47,12 +47,14 @@ export function adjustJourney(draft: JourneyDraft, found: JourneyFindings, texts
 /** Whether a text holds the marker of a saved value: of the one named, or of any. */
 const holdsSaved = (text: string | null, name?: string) => valueParts(text ?? '').some((p) => p.kind === 'saved' && (name === undefined || p.text === name));
 
+/** Whether two steps act on the same page of the same actor: a repair never reads or moves a step across pages. */
+const isSamePage = (a: Step, b: Step) => actorPageOf(a) === actorPageOf(b);
+
 /** Whether step `i` is checked on the page that a goto to an address with a saved value opened: the rule for a denied address and S4 read these steps. */
 function isInAddressWindow(steps: readonly Step[], i: number): boolean {
-  const { actor } = steps[i];
   let before = i - 1;
-  while (before >= 0 && steps[before].actor === actor && steps[before].action === 'expect' && !steps[before].wait) before--;
-  return before >= 0 && steps[before].actor === actor && steps[before].action === 'goto' && holdsSaved(steps[before].value);
+  while (before >= 0 && isSamePage(steps[before], steps[i]) && steps[before].action === 'expect' && !steps[before].wait) before--;
+  return before >= 0 && isSamePage(steps[before], steps[i]) && steps[before].action === 'goto' && holdsSaved(steps[before].value);
 }
 
 /** The name of the saved value that a scope holds alone. */
@@ -62,16 +64,17 @@ function loneSavedName(within: Step['within']): string | undefined {
 }
 
 /**
- * The index of the row check whose row an unscoped text without a marker belongs to: the first scoped check of the same
- * actor, going back over that actor's unscoped checks only (S9).
+ * The index of the row check whose row an unscoped text without a marker belongs to: the first scoped check on the same
+ * actor's page, going back over that page's unscoped checks only (S9).
  */
 function rowCheckBefore(steps: readonly Step[], i: number): number | undefined {
-  const { actor, target, value, assertion, within } = steps[i];
+  const { target, value, assertion, within } = steps[i];
   if (assertion !== 'text' || target || within || value === null || hasMarker(value)) return undefined;
   let before = i - 1;
-  while (before >= 0 && steps[before].actor === actor && steps[before].action === 'expect' && !steps[before].within) before--;
+  while (before >= 0 && isSamePage(steps[before], steps[i]) && steps[before].action === 'expect' && !steps[before].within) before--;
+  if (before < 0) return undefined;
   const row = steps[before];
-  return row?.actor === actor && row.action === 'expect' && row.within?.role === 'row' && loneSavedName(row.within) !== undefined ? before : undefined;
+  return isSamePage(row, steps[i]) && row.action === 'expect' && row.within?.role === 'row' && loneSavedName(row.within) !== undefined ? before : undefined;
 }
 
 /** The name of the saved value that a check's list-item scope holds alone, when the checked text does not hold it (S8). */
@@ -132,20 +135,20 @@ function adjustSteps({ scenario, numbers }: JourneyDraft, { unseenLocators, supp
   });
 
   const at = (index: number) => steps.findIndex(({ n }) => n === numbers[index]);
-  /** Whether all steps from one position up to another are checks or saves (`actions`) of one actor that don't open the page again. */
-  const staysOnPage = (from: number, to: number, actor: string | null, actions: ReadonlyArray<Step['action']>) =>
-    steps.slice(from, to).every(({ step }) => step.actor === actor && actions.includes(step.action) && !step.wait);
+  /** Whether all steps from one position up to another are checks or saves (`actions`) on the page of the step `like` that don't open the page again. */
+  const staysOnPage = (from: number, to: number, like: Step, actions: ReadonlyArray<Step['action']>) =>
+    steps.slice(from, to).every(({ step }) => isSamePage(step, like) && actions.includes(step.action) && !step.wait);
   const move = (from: number, to: number) => steps.splice(to, 0, ...steps.splice(from, 1));
 
   // The first use of each value counts. One in an address or a click is left alone: the page may differ after it.
   const early = supply.usedEarly.filter(({ name }, i, all) => all.findIndex((u) => u.name === name) === i);
   for (const { step: index, name } of early) {
     const use = at(index);
-    const save = steps.findIndex(({ step }, i) => i > use && step.action === 'save' && savedNameOf(step.value) === name);
+    const save = steps.findIndex(({ step }, i) => i > use && step.action === 'save' && effectiveNameOf(step) === name);
     if (use < 0 || save < 0) continue;
     const { step: first, n: useNumber } = steps[use];
-    const { step: { actor }, n: saveNumber } = steps[save];
-    if (!['expect', 'fill', 'select'].includes(first.action) || first.actor !== actor || first.wait || !staysOnPage(use + 1, save, actor, ['expect', 'save'])) continue;
+    const { step: saving, n: saveNumber } = steps[save];
+    if (!['expect', 'fill', 'select'].includes(first.action) || !isSamePage(first, saving) || first.wait || !staysOnPage(use + 1, save, saving, ['expect', 'save'])) continue;
     move(save, use);
     log.push(`step ${saveNumber} moved before step ${useNumber}, which uses the value it saves`);
   }
@@ -153,10 +156,10 @@ function adjustSteps({ scenario, numbers }: JourneyDraft, { unseenLocators, supp
   for (const index of new Set(supply.unseenAddress)) {
     const goto = at(index);
     if (goto < 0 || steps[goto].step.action !== 'goto') continue;
-    const { step: { actor }, n: gotoNumber } = steps[goto];
-    const denied = steps.findIndex(({ step }, i) => i > goto && step.actor === actor && step.action === 'expect' && step.assertion === 'text'
+    const { step: opening, n: gotoNumber } = steps[goto];
+    const denied = steps.findIndex(({ step }, i) => i > goto && isSamePage(step, opening) && step.action === 'expect' && step.assertion === 'text'
       && (step.value ?? '').trim() !== '' && isDeniedOutcome(step.value ?? '', scenario.requirementIds, lookup));
-    if (denied <= goto + 1 || !staysOnPage(goto + 1, denied, actor, ['expect'])) continue;
+    if (denied <= goto + 1 || !staysOnPage(goto + 1, denied, opening, ['expect'])) continue;
     const { n } = steps[denied];
     move(denied, goto + 1);
     log.push(`step ${n} moved directly after step ${gotoNumber}, whose address it checks as denied`);

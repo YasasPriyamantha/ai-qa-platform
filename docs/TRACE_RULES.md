@@ -19,12 +19,12 @@ These rules decide which requirements each check of a journey or actor scenario 
 
 - **D1. Canonical text.** One shared module produces it, for `plan` and for every render-time check:
   - whitespace is collapsed and backticks removed, as `normalise` does;
-  - `{{saved:x}}` becomes `<x>` (the document's placeholder styles `<x>` and `{x}` are treated as the same);
+  - `{{saved:x}}` becomes `<s>`, where `s` is the slot of the template that the save of `x` reads (`x` itself when that save has no `saveAs`); the document's placeholder styles `<x>` and `{x}` are treated as the same;
   - `{{run}}` is removed;
   - typography is folded as `foldTypography` does.
 
   Comparisons are case-sensitive, and a match never starts or ends inside a word.
-- **D2. Bounded placeholders.** A document placeholder whose name the scenario doesn't save matches exactly one whole value from:
+- **D2. Bounded placeholders.** A document placeholder whose name is not the slot of any save template in the scenario matches exactly one whole value from:
   - the scenario's actor IDs and their configured aliases;
   - the canonical values typed by `fill` or `select` in earlier steps of the scenario (never credential placeholders).
 
@@ -37,7 +37,7 @@ These rules decide which requirements each check of a journey or actor scenario 
   - Split each text into clauses at `.` and `;` outside double quotes and backticks.
   - Inside a clause, an example span runs from "for example" to the next `)` outside quotes and backticks when "for example" directly follows `(`, or else to the end of the clause.
   - Sentences that begin with "Example:" are not treated as example spans.
-- **D6. A check's page** is the path of its actor's last `goto` step or `url` check.
+- **D6. A check's page** is the path of the last `goto` step or `url` check on its actor's page (the actor together with the step's `page`: none, tab or session).
 - **D7. The address of a held text** is the nearest address before the quoted text that holds the check, outside example spans. It is looked for in its own clause first, then in the earlier clauses of the same requirement. When the held text isn't inside a quoted text, the address is the nearest address before the held text, in the same way.
 - **D8. Fitting.** A requirement fits a check when a clause of its `expectedResult` (not its negative cases) holds the check, and the held text in that clause fits. A held text fits the check when either:
   - its address exists and matches the check's page, comparing whole paths segment by segment, where a placeholder or a record number matches exactly one segment;
@@ -73,8 +73,8 @@ For each text of a check:
 - **R7. Checks of absence** (an expect step with no text, which is a `hidden` check without a target). The step's IDs are the union of what steps 1 and 2–3 give:
   1. **Scope text.** If its scope (`within.containing`) holds literal text besides saved values, the run marker and values typed in earlier steps, the scope's whole canonical text (D1) is credited under R1–R5, as if it were checked. If nothing holds it, it credits nothing and is not refused.
   2. **Find one journey part:**
-     - the first part of the check's actor whose text names the check's page as an address (segment match as in D8), when the actor's last `goto` or `url` check comes after the actor's last click, press or back;
-     - otherwise, or when no part names the page, the part that gave R1 or R3 credit to the actor's previous check, if no `goto`, click, press or back of that actor comes between the two.
+     - the first part of the check's actor whose text names the check's page as an address (segment match as in D8), when the last `goto` or `url` check on the actor's page comes after that page's last click, press or back;
+     - otherwise, or when no part names the page, the part that gave R1 or R3 credit to the previous check on the actor's page, if no `goto`, click, press or back on that page comes between the two.
   3. **That part credits** each listed ID it cites whose `expectedResult` has a clause, outside example spans, containing one of: "never", "nobody else", "no other", "nothing else", "does not list", "not listed", "does not change", "do not change".
   4. **When steps 1–3 give no ID,** the step has no IDs. Log `absence check without requirement: stored step N`. The step is never refused.
 - **The "own sentence" rule stays:** screen or document text alone never credits a requirement.
@@ -118,3 +118,7 @@ For each credited requirement, the plan stores in `expectedResults` the raw docu
   - `item` is canonical;
   - `clause` is raw;
   - `address` is a string or `null`.
+
+## Changes
+
+- Phase 10 T3 (plan T3 AC1–AC2, DEC-052 decision 5): `saveAs` (D1, D2) and an actor's second page (D6, R7.2); no change for steps without them.

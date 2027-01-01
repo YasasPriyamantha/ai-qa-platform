@@ -201,7 +201,7 @@ describe('what the AI receives', () => {
       `- J01-B No worker chosen (cites SD-013, SD-022): ${J01.paths[1].text}`,
       `- J01-E Another role's page (cites SD-005): ${J01.paths[4].text}`,
       '',
-      'Plan exactly one scenario for the main path and one for each listed path. Set journeyPath to "main" or to the path ID.',
+      'Plan exactly one scenario for each listed path, and none for the main path, which is planned separately. Set journeyPath to the path ID.',
       "In a journey scenario, set actors and each step's actor, even when only one actor takes part.",
       "A path's scenario follows the main path up to the step the path names, then the path.",
       "A target can't hold a saved value. To open a record that another actor created (for example 'click the request number from step 3'), the actor first checks, on its own screen, a text or a row that holds {{saved:<name>}}, then uses goto with that address. Open a link whose name holds a changing number, such as 'Notifications (<count>)', with goto to its address; never check a fixed count such as 'Notifications (0)'.",
@@ -211,7 +211,7 @@ describe('what the AI receives', () => {
       'When you check that another account did not receive a notification, put the notification\'s text in the row or list item\'s "containing", not only the number.',
       'Add {{run}} to the data a journey scenario creates, for example to the title, and check that text with {{run}} too.',
       'The agents performed only the main path; plan a path only with elements the observations show, otherwise add a question.',
-      "Plan only the scenarios of the main path and the listed paths, and no other scenario: never set journeyPath to null in this plan. This replaces the instruction to plan every requirement's expected result and negative case; cases outside the journey are planned later, in a separate plan.",
+      "Plan only the scenarios of the listed paths, and no other scenario: never set journeyPath to null in this plan. This replaces the instruction to plan every requirement's expected result and negative case; cases outside the journey are planned later, in a separate plan.",
       "Never plan a step that acts on an email or SMS; add a question that starts with 'Manual step:' instead.",
     ]);
   });
@@ -259,9 +259,9 @@ describe('the rules for a journey scenario', () => {
 
   it('refuses a check whose text no listed requirement and no part citing one holds', async () => {
     const { set } = await plan([
-      scenario({}, [text('Signed in as customer1')], [{ requirementId: 'SD-009', quote: SIGNED_IN }]),
+      scenario({ journeyPath: 'J01-C' }, [text('Signed in as customer1')], [{ requirementId: 'SD-009', quote: SIGNED_IN }]),
       scenario({ journeyPath: 'J01-C' }, [text('Status: Accepted')], [{ requirementId: 'SD-002', quote: 'Status: Accepted' }]),
-      scenario({}, [text('Order lunch')], [{ requirementId: 'SD-009', quote: 'Order lunch' }]),
+      scenario({ journeyPath: 'J01-C' }, [text('Order lunch')], [{ requirementId: 'SD-009', quote: 'Order lunch' }]),
     ], { journeyId: 'J01', pathIds: ['J01-C'] });
     expect(set.rejected.map((r: Loose) => r.reasons)).toEqual([
       ['step 10: expected "Signed in as customer1" is not in the text of SD-009 or the journey'],
@@ -272,28 +272,48 @@ describe('the rules for a journey scenario', () => {
 
   it("counts a path's text only for that path", async () => {
     const stays = { requirementId: 'SD-013', quote: 'the line "Status: Submitted" stays' };
-    const { set } = await plan([scenario({ journeyPath: 'J01-B' }, [text('Status: Submitted')], [stays]), scenario({}, [text('Status: Submitted')], [stays])], { journeyId: 'J01', pathIds: ['J01-B'] });
+    const { set } = await plan([scenario({ journeyPath: 'J01-B' }, [text('Status: Submitted')], [stays]), scenario({ journeyPath: 'J01-C' }, [text('Status: Submitted')], [stays])], { journeyId: 'J01', pathIds: ['J01-B', 'J01-C'] });
     // The path cites SD-013, whose own text holds the line (R1); without it, step 6 gives its last listed ID (R3).
     expect(set.scenarios.map((s: Loose) => [s.journey.pathId, s.steps[9].requirementIds, s.adjustments?.filter((l: string) => l.startsWith('credited')) ?? []])).toEqual([
-      ['J01-B', ['SD-013'], []], [null, ['SD-013'], ["credited by step 6's last cited ID: stored step 10"]],
+      ['J01-B', ['SD-013'], []], ['J01-C', ['SD-013'], ["credited by step 6's last cited ID: stored step 10"]],
     ]);
   });
 
   it('keeps one scenario per chosen path, lists a missing path, and prints both', async () => {
-    const { code, set } = await plan([scenario(), scenario(), scenario({ journeyPath: 'J01-B' }), scenario({ journeyPath: 'J01-B' }), scenario({ journeyPath: 'J01-C' }), scenario({ journeyPath: null })], { journeyId: 'J01', pathIds: ['J01-B', 'J01-E'] });
+    const { code, set } = await plan([scenario({ journeyPath: 'J01-D' }), scenario({ journeyPath: 'J01-D' }), scenario({ journeyPath: 'J01-B' }), scenario({ journeyPath: 'J01-B' }), scenario({ journeyPath: 'J01-C' }), scenario({ journeyPath: null })], { journeyId: 'J01', pathIds: ['J01-D', 'J01-B', 'J01-E'] });
     expect(code, logs).toBe(0);
-    expect(set.scenarios.map((s: Loose) => s.journey.pathId)).toEqual([null, 'J01-B']);
+    expect(set.scenarios.map((s: Loose) => s.journey.pathId)).toEqual(['J01-D', 'J01-B']);
     expect(set.rejected.map((r: Loose) => r.reasons)).toEqual([
-      ['main path is already planned'], ['path J01-B is already planned'],
-      ['journeyPath J01-C is not one of the planned paths: main, J01-B, J01-E'], ['journeyPath null is not one of the planned paths: main, J01-B, J01-E'],
+      ['path J01-D is already planned'], ['path J01-B is already planned'],
+      ['journeyPath J01-C is not one of the planned paths: J01-D, J01-B, J01-E'], ['journeyPath null is not one of the planned paths: J01-D, J01-B, J01-E'],
     ]);
     expect(set.notCovered.filter((n: Loose) => n.requirementId === 'J01')).toEqual([{ requirementId: 'J01', case: 'path J01-E' }]);
-    for (const line of [`Journey:      ${KEY} (version 1)`, 'Paths:        main, J01-B, J01-E', `Run ID:       ${RUN}`, '- SCN-0001 (main path) [SD-009]', '- SCN-0002 (path J01-B) [SD-009]', 'Not covered:  J01 path J01-E']) expect(logs).toContain(`  ${line}`);
+    for (const line of [`Journey:      ${KEY} (version 1)`, 'Paths:        J01-D, J01-B, J01-E', `Run ID:       ${RUN}`, '- SCN-0001 (path J01-D) [SD-009]', '- SCN-0002 (path J01-B) [SD-009]', 'Not covered:  J01 path J01-E']) expect(logs).toContain(`  ${line}`);
   });
 
   it('lists the main path as not covered when no scenario of it is kept', async () => {
     const { set } = await plan();
     expect(set.notCovered.at(-1)).toEqual({ requirementId: 'J01', case: 'main path' });
+  });
+
+  it('plans only the listed paths with --paths, and counts only what they cite as not covered (Phase 10 T3)', async () => {
+    const { set } = await plan([scenario(), scenario({ journeyPath: 'J01-B' })], { journeyId: 'J01', pathIds: ['J01-B', 'J01-E'] });
+    expect(set.scenarios.map((s: Loose) => s.journey.pathId)).toEqual(['J01-B']);
+    expect(set.rejected.map((r: Loose) => r.reasons)).toEqual([['journeyPath main is not one of the planned paths: J01-B, J01-E']]);
+    // J01-B cites SD-013 and SD-022, J01-E cites SD-005; the main steps' other requirements are left to the main plan.
+    expect([...new Set(set.notCovered.map((n: Loose) => n.requirementId))].sort()).toEqual(['J01', 'SD-005', 'SD-013', 'SD-022']);
+    expect(set.notCovered.filter((n: Loose) => n.requirementId === 'J01')).toEqual([{ requirementId: 'J01', case: 'path J01-E' }]);
+    expect(logs).toContain('  Paths:        J01-B, J01-E\n');
+  });
+
+  it('plans only the main path without --paths, with the lines and the message of before', async () => {
+    const { set } = await plan([scenario(), scenario({ journeyPath: 'J01-B' })]);
+    expect(set.scenarios.map((s: Loose) => s.journey.pathId)).toEqual([null]);
+    expect(set.rejected.map((r: Loose) => r.reasons)).toEqual([['journeyPath J01-B is not one of the planned paths: main']]);
+    expect(set.notCovered.map((n: Loose) => n.requirementId)).toContain('SD-019');
+    expect(logs).toContain('  Paths:        main\n');
+    expect(messages[0]).toContain('\nPlan exactly one scenario for the main path and one for each listed path. Set journeyPath to "main" or to the path ID.\n');
+    expect(messages[0]).toContain('\nPlan only the scenarios of the main path and the listed paths, and no other scenario: never set journeyPath to null in this plan. This replaces ');
   });
 
   it('refuses a journeyPath in a plan without a journey', async () => {
@@ -358,7 +378,7 @@ describe('the stored journey and the later commands', { timeout: 30_000 }, () =>
   const approve = () => executeApproveCommand({ configPath, scenarioIds: ['SCN-0001'], reviewer: 'Dana Reviewer' });
   /** Plan, generate and record a passed validation of the candidate. */
   async function validated(path = 'main'): Promise<string> {
-    const { planId } = await plan([scenario({ journeyPath: path })], { journeyId: 'J01', pathIds: ['J01-B'] });
+    const { planId } = await plan([scenario({ journeyPath: path })], { journeyId: 'J01', ...(path !== 'main' && { pathIds: [path] }) });
     expect(generate(planId), logs).toBe(0);
     editJson(planPath(planId), (set) => Object.assign(set.scenarios[0], { status: 'validated', validation: {
       validatedAt: '2026-12-24T00:00:00.000Z', verdict: 'validated', reason: null, candidateSha256: createHash('sha256').update(candidate()).digest('hex'),
@@ -368,8 +388,8 @@ describe('the stored journey and the later commands', { timeout: 30_000 }, () =>
   }
 
   it('stores key, ID, path and version, and never journeyPath; a scenario without a journey has neither', async () => {
-    const { set } = await plan([scenario(), scenario({ journeyPath: 'J01-B' })], { journeyId: 'J01', pathIds: ['J01-B'] });
-    expect(set.scenarios.map((s: Loose) => s.journey)).toEqual([null, 'J01-B'].map((pathId) => ({ key: KEY, journeyId: 'J01', pathId, contentVersion: 1 })));
+    const { set } = await plan([scenario({ journeyPath: 'J01-C' }), scenario({ journeyPath: 'J01-B' })], { journeyId: 'J01', pathIds: ['J01-B', 'J01-C'] });
+    expect(set.scenarios.map((s: Loose) => s.journey)).toEqual(['J01-C', 'J01-B'].map((pathId) => ({ key: KEY, journeyId: 'J01', pathId, contentVersion: 1 })));
     expect(JSON.stringify(set)).not.toContain('journeyPath');
     rmSync(planDir(), { recursive: true });
     const s = scenario({ journeyPath: null });

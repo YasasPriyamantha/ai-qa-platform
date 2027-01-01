@@ -107,11 +107,11 @@ The full list, as `npm run qa -- help` prints it. Each step is its own command; 
 **Explore and plan** (AI)
 
 - `npm run qa -- explore --config <project-config-path> [--actor <actorId>] [--start <url>] [--requirement <ID>[,…]]`: saves `observations/<exploration-id>/`. `--actor` is required for projects with several actors.
-- `npm run qa -- explore --config <project-config-path> --journey <journeyId> [--max-tool-calls <n>] [--max-minutes <n>]`: explores one imported journey with one AI agent and one browser per actor, in journey order, and saves one observation record per actor. Needs `exploration.mode` `interactive`.
-  - Limits of the whole journey: 200 tool calls (`--max-tool-calls`, 1 to 500) and 30 minutes (`--max-minutes`, 1 to 120). Each turn also has its own limits, which follow its number of steps.
+- `npm run qa -- explore --config <project-config-path> --journey <journeyId> [--max-tool-calls <n>] [--max-minutes <n>] [--max-turn-requests <n>] [--max-turn-tool-calls <n>]`: explores one imported journey with one AI agent and one browser per actor, in journey order, and saves one observation record per actor. Needs `exploration.mode` `interactive`.
+  - Limits of the whole journey: 200 tool calls (`--max-tool-calls`, 1 to 500) and 30 minutes (`--max-minutes`, 1 to 120). Each turn also has its own limits, which follow its number of steps (15 AI requests and 30 tool calls, or 5 and 6 per step); `--max-turn-requests` (1 to 60) and `--max-turn-tool-calls` (1 to 200) set them for every turn.
   - All agents share the AI requests and tokens of `config/ai-budget.json`. The journey stops at the first turn that doesn't complete.
 - `npm run qa -- plan --config <project-config-path> --requirements <IDs> --observations <exploration-IDs>`: saves `specs/candidates/<plan-id>.json`
-- `npm run qa -- plan --config <project-config-path> --journey <journeyId> [--paths <IDs>] --observations <exploration-IDs>`: plans one imported journey instead, with one scenario for its main path and one for each alternative path in `--paths` (for example `J01-B,J01-C`).
+- `npm run qa -- plan --config <project-config-path> --journey <journeyId> [--paths <IDs>] --observations <exploration-IDs>`: plans one imported journey instead, with one scenario for its main path, or, with `--paths`, one for each listed alternative path instead (for example `J01-B,J01-C`).
   - The requirements are those the journey cites. The observations are all the records of one complete `explore --journey` run, as that command prints them.
   - The journey is checked again before any AI request. If it changes later, `approve` refuses its scenarios until they are planned again.
   - `plan` repairs small slips in a journey scenario's steps itself, such as a save placed too late, and derives which requirements each check proves by `docs/TRACE_RULES.md`. It prints each change and keeps it in the scenario's `adjustments` in the plan file.
@@ -177,7 +177,7 @@ A config without `actors`, whose roles hold the `credentials`, still works: each
 
 ### Multi-actor scenarios
 
-A planned scenario can list its `actors`; each step then names its actor. The generated test gives every actor a guarded browser context of its own, opened when the actor first acts and kept until the test ends, and names each step after its actor (`admin1: click button "Sign in"`). Each actor starts with a `goto` and signs in through its own steps with its own placeholders.
+A planned scenario can list its `actors`; each step then names its actor. The generated test gives every actor a guarded browser context of its own, opened when the actor first acts and kept until the test ends, and names each step after its actor (`admin1: click button "Sign in"`). Each actor starts with a `goto` and signs in through its own steps with its own placeholders. A step can also act in a second tab of its actor (`page: "tab"`) or in a second signed-in browser of the same account (`page: "session"`), and a `save` can store a second value under its own name (`saveAs`).
 
 - **`save`** reads a value from the screen. Its template is copied from the requirement text and has one slot, `<name>` or `{name}`: `Request <number> has been submitted.` saves `number`.
 - **`{{saved:number}}`** is that value and **`{{run}}`** is a marker unique to each test run. Both work in typed values and expected text, for every actor.

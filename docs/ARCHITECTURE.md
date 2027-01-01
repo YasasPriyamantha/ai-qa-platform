@@ -237,7 +237,7 @@ Responsibilities:
 - Check that generated tests use durable locators and explicit assertions.
 - Require meaningful assertions to trace to requirement text, not merely to observed website behavior.
 
-**Multi-actor scenarios (DEC-051):** a scenario may list `actors`, and each of its steps then names one. The rules for actors, `save` templates and the markers `{{saved:<name>}}` and `{{run}}` are in `src/planning/scenario-rules.ts`, and both the planner's checks and the generator apply them. The generated test opens one browser context per actor when the actor first acts, installs the DEC-049 guard on it and keeps it until the test ends; every step is a `test.step` named after its actor. The matching rule of a `save` is built from requirement text, never by the AI. An observation record that names an `actor` supplies locators only to that actor's steps; a record without one counts for every actor. Scenarios without actors render as before (`tests/fixtures/generator-golden/`).
+**Multi-actor scenarios (DEC-051):** a scenario may list `actors`, and each of its steps then names one. The rules for actors, `save` templates and the markers `{{saved:<name>}}` and `{{run}}` are in `src/planning/scenario-rules.ts`, and both the planner's checks and the generator apply them. The generated test opens one browser context per actor when the actor first acts, installs the DEC-049 guard on it and keeps it until the test ends; every step is a `test.step` named after its actor. A step may set `page`: `"tab"` opens a second page in the actor's context, and `"session"` a second context that signs in again (Phase 10 T3). A `save` may set `saveAs`, so that one template can save two values. The matching rule of a `save` is built from requirement text, never by the AI. An observation record that names an `actor` supplies locators only to that actor's steps; a record without one counts for every actor. Scenarios without actors render as before (`tests/fixtures/generator-golden/`).
 
 Such a scenario can also (Phase 9 task P6):
 
@@ -248,7 +248,7 @@ Such a scenario can also (Phase 9 task P6):
 
 A curly quote or dash in an expected text matches every form of the same mark.
 
-**Journey planning (Phase 9 task P15):** `plan --journey` plans one stored journey, with one scenario for the main path and one for each path in `--paths`.
+**Journey planning (Phase 9 task P15):** `plan --journey` plans one stored journey, with one scenario for the main path, or, with `--paths`, one for each listed path instead (Phase 10 T3); a path's scenario still follows the main path up to its branch.
 
 - **Before the AI request:** `checkJourney` (`src/requirements/journeys.ts`) checks the journey again against the config and the registry, and `src/planning/journey-plan.ts` checks that the records are one complete run of its current version.
 - **Journey text:** the steps, the outcome and the scenario's own path count as requirement text. The planner and the generator take them from the same helper, `src/planning/journey-text.ts`. In journey and actor scenarios the platform derives which requirements each check proves, by `docs/TRACE_RULES.md` (Phase 10 T2); the model's quotes are only hints.

@@ -1195,7 +1195,7 @@ Existing tests deleted or changed in P9 (for exit criterion 7):
 Unit tests went from 2,061 to 2,086: 4 deleted, 29 added.
 
 **Known limitations (P9):**
-- An AI requirement whose source text changed stays missing and flagged in every release; moved to Phase 10, confirmed in P19. Until then, confirm it with `release review --confirm` in each release.
+- An AI requirement whose source text changed stays missing and flagged in every release; moved to Phase 10, confirmed in P19 (moved after Phase 10, DEC-052 item 13). Until then, confirm it with `release review --confirm` in each release.
 - Authored documents, a rare case: a new document version was added but its import did not complete. A failed `requirements import` restores `documents.json`, so this needs a failed restore, a killed process, or `requirements propose` run on an authored document. Requirements whose text is unchanged now count as present, instead of all being missing. The last requirement of a document that ends with a line break still counts as missing, because its recorded line range ends one line after the text.
 - Authored documents, another rare case: a block that is still word for word in the document but is no longer parsed, for example because it is now inside a fenced code block, counts as present. A changed heading level changes the text of the heading line, so that requirement stays missing.
 
@@ -1638,7 +1638,7 @@ CI on the P19 commit (`0629e73`): green, confirmed by the user (2026-12-27).
 
 ## 14. Immediate next actions
 
-1. Phase 10 (`docs/PHASE_10_PLAN.md`): T3, journeys that need more. Independent helpers build Service Desk V3 in secret (T7).
+1. Phase 10 (`docs/PHASE_10_PLAN.md`): T4, every failed check counts. Independent helpers build Service Desk V3 in secret (T7).
 
 ## References
 

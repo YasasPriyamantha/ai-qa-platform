@@ -1,6 +1,6 @@
 # Phase 10 Plan: Find bugs reliably, then hand over
 
-**Status:** In progress (approved by the user on 2026-12-28). Done: T1 (2026-12-28), T2 (2026-12-28).
+**Status:** In progress (approved by the user on 2026-12-28). Done: T1 (2026-12-28), T2 (2026-12-28), T3 (2026-12-28).
 **Follows:** `docs/PHASE_9_CLOSE_REVIEW.md` (Phase 9 closed on 2026-12-27, with exit criterion 6 not met) and DEC-051 item 16. **Baseline:** commit `0629e73`.
 **Decision:** DEC-052 (drafted with this plan, approved with it, and recorded in T1).
 **Rules:**
@@ -278,6 +278,8 @@ T2, T4, T5, T6 and T7 stay: they are the detection goal.
 ---
 
 ## T3: Journeys that need more
+
+**Amended in T3 (2026-12-28):** the path rule is a `mainPath` flag that only `plan --paths` turns off, so direct callers keep checking stored main scenarios, and a path plan's not-covered list holds only its paths and the requirements they cite; the existing tests allowed to change also include the `plan` calls in `journey-quotes`, `plan-repair` and `journey-adjustments` that plan main scenarios with paths (a call that planned the main path with a path now plans two paths), the `validated()` helper of `journey-plan`, and the tests that compare stored tries or the repair round's answer, which now hold `saveAs` and `page` as null; each actor has at most one tab and one session; a step on a tab or session is titled `<actor> (<page>): …`, which T4's step numbers and IDs keep, and T4's step-title changes also cover T3's pipeline test; `docs/TRACE_RULES.md` D1, D2, D6 and R7.2 now cover `saveAs` and pages; the three proof scenarios are plain scenarios with actors; the size estimate is 300–450 lines.
 
 **Goal:** a scenario can express the journeys behind the P17 bugs that no test could reach, and J03 can be explored:
 - two records of one kind (J03: another customer's request);

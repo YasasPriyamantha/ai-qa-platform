@@ -54,6 +54,9 @@ export interface ParsedArgs {
     /** Limits of the whole journey; only with journeyId */
     maxToolCalls?: number;
     maxMinutes?: number;
+    /** Limits of each turn; only with journeyId */
+    maxTurnRequests?: number;
+    maxTurnToolCalls?: number;
   };
 
   /** Options for the requirements command */
@@ -117,7 +120,7 @@ export interface ParsedArgs {
  *   npm run qa -- ai-check [--live]
  *   npm run qa -- mcp-check --config <project-config-path>
  *   npm run qa -- explore --config <project-config-path> [--actor <actorId>] [--start <url>] [--requirement <ID>[,…]]
- *   npm run qa -- explore --config <project-config-path> --journey <journeyId> [--max-tool-calls <n>] [--max-minutes <n>]
+ *   npm run qa -- explore --config <project-config-path> --journey <journeyId> [--max-tool-calls <n>] [--max-minutes <n>] [--max-turn-requests <n>] [--max-turn-tool-calls <n>]
  *   npm run qa -- requirements import --config <project-config-path> --document <documentId>
  *   npm run qa -- requirements list --config <project-config-path>
  *   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
@@ -217,8 +220,11 @@ export function parseArgs(args: string[]): ParsedArgs {
       const others = [requirementIds && '--requirement', startUrl && '--start', actorId && '--actor'].filter(Boolean);
       if (others.length > 0) return { command: 'explore', errors: [`--journey cannot be combined with ${others.join(', ')}`] };
     }
-    const limits: { maxToolCalls?: number; maxMinutes?: number } = {};
-    for (const [flag, key, max] of [['--max-tool-calls', 'maxToolCalls', 500], ['--max-minutes', 'maxMinutes', 120]] as const) {
+    const limits: { maxToolCalls?: number; maxMinutes?: number; maxTurnRequests?: number; maxTurnToolCalls?: number } = {};
+    for (const [flag, key, max] of [
+      ['--max-tool-calls', 'maxToolCalls', 500], ['--max-minutes', 'maxMinutes', 120],
+      ['--max-turn-requests', 'maxTurnRequests', 60], ['--max-turn-tool-calls', 'maxTurnToolCalls', 200],
+    ] as const) {
       const at = rest.indexOf(flag);
       if (at === -1) continue;
       const [, value] = rest.splice(at, 2);
@@ -533,7 +539,7 @@ Usage:
   npm run qa -- ai-check [--live]
   npm run qa -- mcp-check --config <project-config-path>
   npm run qa -- explore --config <project-config-path> [--actor <actorId>] [--start <url>] [--requirement <ID>[,…]]
-  npm run qa -- explore --config <project-config-path> --journey <journeyId> [--max-tool-calls <n>] [--max-minutes <n>]
+  npm run qa -- explore --config <project-config-path> --journey <journeyId> [--max-tool-calls <n>] [--max-minutes <n>] [--max-turn-requests <n>] [--max-turn-tool-calls <n>]
   npm run qa -- requirements import --config <project-config-path> --document <documentId>
   npm run qa -- requirements list --config <project-config-path>
   npm run qa -- requirements propose --config <project-config-path> --document <documentId>
@@ -613,6 +619,10 @@ explore Options:
                         500 (default 200)
   --max-minutes <n>     With --journey: time of the whole journey, 1 to 120
                         minutes (default 30)
+  --max-turn-requests <n>  With --journey: AI requests of each turn, 1 to 60
+                        (default: 15, or 5 per step of the turn)
+  --max-turn-tool-calls <n> With --journey: tool calls of each turn, 1 to 200
+                        (default: 30, or 6 per step of the turn)
 
 requirements Options:
   --config, -c <path>   Path to the project configuration file (required)
@@ -630,11 +640,11 @@ plan Options:
                         without --journey)
   --journey <id>        Plan one imported journey (J01, or the full key
                         <documentId>#J01) instead: one scenario for its main
-                        path and one for each path in --paths. The
-                        observations must be all records of one complete
-                        explore --journey run.
+                        path, or, with --paths, one for each listed path
+                        instead. The observations must be all records of one
+                        complete explore --journey run.
   --paths <IDs>         With --journey: comma-separated alternative paths to
-                        plan too (J01-B,J01-C)
+                        plan instead of the main path (J01-B,J01-C)
   --observations <IDs>  Comma-separated exploration IDs from observations/
                         (required). Requires AI_ENABLED=true, the API key
                         in .env and config/ai-budget.json.

@@ -14,7 +14,7 @@ import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths,
 import { checkJourney, isActionable, loadRequirementRegistry, loadSections, type SectionRecords } from '../requirements/index.js';
 import { getEnvSecret } from '../provider-secrets/index.js';
 import type { ProviderAdapter } from '../model-providers/index.js';
-import { journeyRunOf, plannedIdsOf, type JourneyPlan } from '../planning/journey-plan.js';
+import { journeyRunOf, plannedIdsOf, plannedPathNames, type JourneyPlan } from '../planning/journey-plan.js';
 import { pathName } from '../planning/journey-text.js';
 import { loadObservation, planScenarios, type LoadedObservation } from '../planning/planner.js';
 import { loadAiSetup } from './ai-setup.js';
@@ -29,7 +29,7 @@ export interface PlanCommandOptions {
   readonly requirementIds?: readonly string[];
   /** Plan this imported journey instead, by ID or full key (P15). */
   readonly journeyId?: string;
-  /** Alternative paths of the journey to plan besides its main path. */
+  /** Alternative paths of the journey to plan instead of its main path. */
   readonly pathIds?: readonly string[];
   readonly explorationIds: readonly string[];
   /** Directory holding .env and config/ (default: the platform folder). */
@@ -69,7 +69,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
     const pathIds = options.pathIds ?? [];
     const others = pathIds.filter((id) => !journey.paths.some((p) => p.pathId === id));
     if (others.length > 0) return refuse(`not a path of journey ${options.journeyId}: ${others.join(', ')}`, `Its paths: ${journey.paths.map((p) => p.pathId).join(', ') || 'none'}`);
-    plan = { journey, pathIds };
+    plan = { journey, pathIds, mainPath: pathIds.length === 0 };
   }
   const requirementIds = plan ? plannedIdsOf(plan) : options.requirementIds ?? [];
   const unknown = requirementIds.filter((id) => stored[id]?.status !== 'active');
@@ -111,7 +111,7 @@ export async function executePlanCommand(options: PlanCommandOptions): Promise<n
   console.log(`  Planning ${requirements.map((r) => r.requirementId).join(', ')} (${config.projectId}, ${provider.providerId} ${provider.defaultModelId})...`);
   if (plan && run) {
     console.log(`  Journey:      ${plan.journey.journeyKey} (version ${plan.journey.contentVersion})`);
-    console.log(`  Paths:        ${['main', ...plan.pathIds].join(', ')}`);
+    console.log(`  Paths:        ${plannedPathNames(plan).join(', ')}`);
     console.log(`  Run ID:       ${run.runId}`);
   }
   let saved;

@@ -28,6 +28,10 @@ const step = z.object({
   items: z.array(z.string()).nullable(),
   /** Only for `expect`: open the page again until the check passes (DEC-051 item 9). */
   wait: z.boolean().nullable(),
+  /** Only on `save`, with actors: the name the save stores its value under, instead of the template's slot. */
+  saveAs: z.string().nullable(),
+  /** With actors: the page the step acts on, a second tab of the actor's browser or a second browser of the same account; null for the actor's own page. */
+  page: z.enum(['tab', 'session']).nullable(),
 }).strict();
 
 const plannedScenario = z.object({
@@ -96,13 +100,15 @@ export const TEST_SCENARIO = plannedScenario.omit({ journeyPath: true }).extend(
   sectionVersions: z.record(z.string(), z.number().int().positive()).optional(),
   /** The journey path it was planned from, filled in by the platform; `pathId` is null for the main path (DEC-051 item 6). Absent without a journey. */
   journey: z.object({ key: z.string(), journeyId: z.string(), pathId: z.string().nullable(), contentVersion: z.number().int().positive() }).strict().optional(),
-  /** Absent in a scenario without actors, as in plans made before Phase 9 task P5; so is each step's `actor`. A step's unused `within`, `items` and `wait` are absent too. */
+  /** Absent in a scenario without actors, as in plans made before Phase 9 task P5; so is each step's `actor`. A step's unused `within`, `items`, `wait`, `saveAs` and `page` are absent too. */
   actors: z.array(z.string()).nullish(),
   steps: z.array(step.extend({
     actor: z.string().nullish(),
     within: step.shape.within.optional(),
     items: step.shape.items.optional(),
     wait: step.shape.wait.optional(),
+    saveAs: z.string().optional(),
+    page: z.enum(['tab', 'session']).optional(),
     locatorSource: z.enum(LOCATOR_SOURCES).nullable(),
     /** With actors, on each expect step: the requirements it proves (docs/TRACE_RULES.md, DEC-053); absent in older plans. */
     requirementIds: z.array(z.string()).optional(),

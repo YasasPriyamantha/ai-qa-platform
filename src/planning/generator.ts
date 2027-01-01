@@ -28,7 +28,7 @@ import type { JourneyRecords, RequirementWithHistory, SectionRecords } from '../
 import { journeyParts, type JourneyPart } from './journey-text.js';
 import { candidateFileOf, loadPlan, savePlan } from './plan-store.js';
 import type { ScenarioSet, TestScenario } from './scenario.js';
-import { actorReasons, normalise, PLACEHOLDER, requirementTextCheck, roleReasons, templatePattern, textPattern, valueParts, type RequirementLookup } from './scenario-rules.js';
+import { actorPageOf, actorReasons, effectiveNameOf, normalise, PLACEHOLDER, requirementTextCheck, roleReasons, templatePattern, textPattern, valueParts, type RequirementLookup } from './scenario-rules.js';
 import { traceScenario } from './trace.js';
 
 /** Maximum candidate files written per run. */
@@ -151,10 +151,52 @@ const typographicPattern = (text: string) => TYPOGRAPHIC.reduce((pattern, [mark,
 /** Code with its single-quoted strings emptied (str() writes no line break), to look for code and not for text. */
 const withoutStrings = (code: string) => code.replace(/'(?:[^'\\]|\\.)*'/g, "''");
 
+/** pageOf() of a test whose steps all act on their actor's own page. */
+const PAGE_OF_LINES = [
+  '  // One browser context per actor, opened when the actor first acts and kept until the test ends.',
+  '  const contexts = new Map<string, BrowserContext>();',
+  '  const pages = new Map<string, Page>();',
+  '  const pageOf = async (actor: string): Promise<Page> => {',
+  '    const open = pages.get(actor);',
+  '    if (open) return open;',
+  '    const context = await browser.newContext();',
+  '    contexts.set(actor, context);',
+  '    await guard(context);',
+  '    const page = await context.newPage();',
+  '    pages.set(actor, page);',
+  '    return page;',
+  '  };',
+];
+/** pageOf() of a test in which an actor also acts in a second tab or a second session (Phase 10 T3). */
+const SECOND_PAGE_OF_LINES = [
+  '  // One browser context per actor and one per second session, opened when first used and kept until the test ends. A tab shares its actor\'s context.',
+  '  const contexts = new Map<string, BrowserContext>();',
+  '  const pages = new Map<string, Page>();',
+  '  const contextOf = async (key: string): Promise<BrowserContext> => {',
+  '    const open = contexts.get(key);',
+  '    if (open) return open;',
+  '    const context = await browser.newContext();',
+  '    contexts.set(key, context);',
+  '    await guard(context);',
+  '    return context;',
+  '  };',
+  "  const pageOf = async (actor: string, which: '' | 'tab' | 'session'): Promise<Page> => {",
+  '    const key = `${actor} ${which}`;',
+  '    const open = pages.get(key);',
+  '    if (open) return open;',
+  "    const context = await contextOf(which === 'session' ? key : actor);",
+  '    const page = await context.newPage();',
+  '    pages.set(key, page);',
+  '    return page;',
+  '  };',
+];
+
 /** The test() block of a scenario with actors, after the helpers it uses: `lines` holds one statement per step, which acts on `page`. */
 function actorTestLines(s: TestScenario, lines: readonly string[], runMarkerLabel: string): string[] {
   const used = withoutStrings(lines.join('\n'));
-  const seconds = Math.max(60, 30 * new Set(s.actors).size + 10 * s.steps.filter((step) => step.wait).length);
+  const hasPages = s.steps.some((step) => step.page);
+  const sessions = new Set(s.steps.filter((step) => step.page === 'session').map(actorPageOf)).size;
+  const seconds = Math.max(60, 30 * (new Set(s.actors).size + sessions) + 10 * s.steps.filter((step) => step.wait).length);
   return [
     ...(used.includes('readValue(') ? READ_VALUE_LINES : []),
     ...(used.includes('escapeText(') ? ESCAPE_TEXT_LINES : []),
@@ -173,23 +215,11 @@ function actorTestLines(s: TestScenario, lines: readonly string[], runMarkerLabe
       '    return value;',
       '  };',
     ] : []),
-    '  // One browser context per actor, opened when the actor first acts and kept until the test ends.',
-    '  const contexts = new Map<string, BrowserContext>();',
-    '  const pages = new Map<string, Page>();',
-    '  const pageOf = async (actor: string): Promise<Page> => {',
-    '    const open = pages.get(actor);',
-    '    if (open) return open;',
-    '    const context = await browser.newContext();',
-    '    contexts.set(actor, context);',
-    '    await guard(context);',
-    '    const page = await context.newPage();',
-    '    pages.set(actor, page);',
-    '    return page;',
-    '  };',
+    ...(hasPages ? SECOND_PAGE_OF_LINES : PAGE_OF_LINES),
     '  try {',
     ...s.steps.flatMap((step, i) => [
-      `    await test.step(${str(`${step.actor}: ${stepTitle(step)}`)}, async () => {`,
-      `      const page = await pageOf(${str(step.actor ?? '')});`,
+      `    await test.step(${str(`${step.actor}${step.page ? ` (${step.page})` : ''}: ${stepTitle(step)}`)}, async () => {`,
+      `      const page = await pageOf(${str(step.actor ?? '')}${hasPages ? `, ${str(step.page ?? '')}` : ''});`,
       `      ${lines[i]}`,
       '    });',
     ]),
@@ -201,12 +231,12 @@ function actorTestLines(s: TestScenario, lines: readonly string[], runMarkerLabe
 }
 
 /** What a step does, for its test.step title and the reviewer: never a typed value. */
-export function stepTitle({ action, target, value, assertion, within, items, wait }: TestScenario['steps'][number]): string {
+export function stepTitle({ action, target, value, assertion, within, items, wait, saveAs }: TestScenario['steps'][number]): string {
   const scope = within ? `${within.role}${within.containing ? ` containing "${within.containing}"` : ''}` : '';
   const inScope = scope && ` in ${scope}`;
   const element = target ? `${target.role} "${target.name}"${inScope}` : '';
   if (action === 'back') return 'go back';
-  if (action === 'save') return `save ${templatePattern(value ?? '').name} from "${value}"`;
+  if (action === 'save') return `save ${effectiveNameOf({ value, saveAs })} from "${value}"`;
   if (action === 'goto') return `goto ${value}`;
   if (action === 'expect') {
     const expected = assertion === 'order' ? (items ?? []).map((item) => ` "${item}"`).join(',') : assertion === 'value' || assertion === 'count' ? ` "${value}"` : '';
@@ -352,7 +382,8 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     }
     if (action === 'back') return 'await page.goBack();';
     if (action === 'save' && value) {
-      const { name, pattern } = templatePattern(value);
+      const { pattern } = templatePattern(value);
+      const name = effectiveNameOf(step) ?? '';
       return `saved.set(${str(name)}, await readValue(page, ${str(name)}, new RegExp(${str(pattern)})));`;
     }
     reasons.push(`step ${n}: unsupported ${action} step (target ${target ? 'set' : 'null'}, value ${value === null ? 'null' : 'set'}, assertion ${assertion})`);

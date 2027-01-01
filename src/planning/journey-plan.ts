@@ -7,11 +7,16 @@ import type { ObservationRecord } from '../exploration/record.js';
 import { journeyTurns } from '../exploration/journey-goals.js';
 import type { JourneyRecord } from '../requirements/index.js';
 
-/** The journey to plan, and the alternative paths to plan besides the main path. */
+/** The journey to plan, and its alternative paths to plan. */
 export interface JourneyPlan {
   readonly journey: JourneyRecord;
   readonly pathIds: readonly string[];
+  /** Whether the plan includes the main path; true when absent. `plan --paths` plans only its paths (Phase 10 T3). */
+  readonly mainPath?: boolean;
 }
+
+/** The planned paths as journeyPath names them. */
+export const plannedPathNames = ({ pathIds, mainPath = true }: JourneyPlan): string[] => [...(mainPath ? ['main'] : []), ...pathIds];
 
 /** The IDs cited by the steps, the outcome and the chosen paths: the requirements a journey plan covers. */
 export const plannedIdsOf = ({ journey, pathIds }: JourneyPlan): string[] =>
@@ -43,7 +48,7 @@ export function journeyRunOf(journey: JourneyRecord, records: readonly Observati
 }
 
 /** The journey block of the planner's message, with the rules that hold only for journey scenarios. */
-export function journeyLines({ journey, pathIds }: JourneyPlan): string[] {
+export function journeyLines({ journey, pathIds, mainPath = true }: JourneyPlan): string[] {
   const cites = (ids: readonly string[]) => (ids.length > 0 ? `cites ${ids.join(', ')}` : 'cites nothing');
   return [
     '', `Journey ${journey.journeyKey}: ${journey.title}`,
@@ -56,7 +61,9 @@ export function journeyLines({ journey, pathIds }: JourneyPlan): string[] {
     ...(pathIds.length > 0 ? ['Alternative paths:'] : []),
     ...journey.paths.filter((p) => p.pathId !== null && pathIds.includes(p.pathId)).map((p) => `- ${p.pathId} ${p.title} (${cites(p.citedIds)}): ${p.text}`),
     '',
-    'Plan exactly one scenario for the main path and one for each listed path. Set journeyPath to "main" or to the path ID.',
+    mainPath
+      ? 'Plan exactly one scenario for the main path and one for each listed path. Set journeyPath to "main" or to the path ID.'
+      : 'Plan exactly one scenario for each listed path, and none for the main path, which is planned separately. Set journeyPath to the path ID.',
     "In a journey scenario, set actors and each step's actor, even when only one actor takes part.",
     "A path's scenario follows the main path up to the step the path names, then the path.",
     "A target can't hold a saved value. To open a record that another actor created (for example 'click the request number from step 3'), the actor first checks, on its own screen, a text or a row that holds {{saved:<name>}}, then uses goto with that address. Open a link whose name holds a changing number, such as 'Notifications (<count>)', with goto to its address; never check a fixed count such as 'Notifications (0)'.",
@@ -66,7 +73,7 @@ export function journeyLines({ journey, pathIds }: JourneyPlan): string[] {
     'When you check that another account did not receive a notification, put the notification\'s text in the row or list item\'s "containing", not only the number.',
     'Add {{run}} to the data a journey scenario creates, for example to the title, and check that text with {{run}} too.',
     'The agents performed only the main path; plan a path only with elements the observations show, otherwise add a question.',
-    "Plan only the scenarios of the main path and the listed paths, and no other scenario: never set journeyPath to null in this plan. This replaces the instruction to plan every requirement's expected result and negative case; cases outside the journey are planned later, in a separate plan.",
+    `Plan only the scenarios of ${mainPath ? 'the main path and the listed paths' : 'the listed paths'}, and no other scenario: never set journeyPath to null in this plan. This replaces the instruction to plan every requirement's expected result and negative case; cases outside the journey are planned later, in a separate plan.`,
     "Never plan a step that acts on an email or SMS; add a question that starts with 'Manual step:' instead.",
   ];
 }

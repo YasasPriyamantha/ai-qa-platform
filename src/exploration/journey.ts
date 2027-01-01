@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import type { ExplorationSetup } from '../cli/exploration-setup.js';
 import { buildPlaywrightMcpLaunch, McpConnection } from '../mcp/playwright-mcp.js';
 import { ToolGateway } from '../mcp/tool-gateway.js';
-import { createInitialBudgetState, type BudgetConfig } from '../model-providers/index.js';
+import { createInitialBudgetState } from '../model-providers/index.js';
 import type { ResolvedPhase2Config } from '../projects/index.js';
 import { signInPagesOf } from '../projects/sign-in-pages.js';
 import { credentialForms } from '../provider-secrets/credential-forms.js';
@@ -25,7 +25,7 @@ import { newExplorationId, recordedBudget, saveExplorationRecord, type JourneyCo
 export const JOURNEY_LIMITS = {
   turnToolCalls: { least: 30, perStep: 6 },
   turnAiRequests: { least: 15, perStep: 5 },
-  /** Whole journey; `explore --journey` can override these two. */
+  /** Whole journey; `explore --journey` can override these two and each turn's own limits. */
   toolCalls: 200,
   minutes: 30,
   callTimeoutMs: 30_000,
@@ -47,6 +47,9 @@ export interface JourneyExplorationOptions extends Pick<ExplorationAgentOptions,
   readonly setupOf: (actorId: string) => ExplorationSetup;
   readonly maxToolCalls: number;
   readonly maxDurationMs: number;
+  /** For every turn, instead of its own limits from defaultTurnLimits(). */
+  readonly turnAiRequests?: number;
+  readonly turnToolCalls?: number;
   /** Called after each finished turn, for progress. */
   readonly onTurn: (finished: FinishedTurn) => void;
 }
@@ -88,8 +91,9 @@ async function closeBrowsers(browsers: readonly Browser[]): Promise<string[]> {
 }
 
 /** The turn's limits, capped by what is left of the journey; a cap that applies is the reason the turn stops with. */
-function cappedLimits(steps: number, state: SharedExplorationState, maxToolCalls: number, budget: BudgetConfig): TurnLimits & Required<Pick<TurnLimits, 'toolCalls'>> {
-  const own = defaultTurnLimits(steps);
+function cappedLimits(steps: number, state: SharedExplorationState, { maxToolCalls, budgetConfig: budget, turnToolCalls, turnAiRequests }: JourneyExplorationOptions): TurnLimits & Required<Pick<TurnLimits, 'toolCalls'>> {
+  const defaults = defaultTurnLimits(steps);
+  const own = { toolCalls: turnToolCalls ?? defaults.toolCalls, aiRequests: turnAiRequests ?? defaults.aiRequests };
   const toolsLeft = Math.max(0, maxToolCalls - state.toolCalls);
   const requestsLeft = budget.maxTotalRequests - state.budgetState.requestCount;
   return {
@@ -165,7 +169,7 @@ export async function runJourneyExploration(options: JourneyExplorationOptions):
         const known = agents.get(turn.actorId);
         const entry = known ?? await openAgent(turn.actorId);
         agents.set(turn.actorId, entry);
-        const limits = cappedLimits(turn.steps.length, state, maxToolCalls, budgetConfig);
+        const limits = cappedLimits(turn.steps.length, state, options);
         const goal = scrubGoal(goalMessage(journey, turn, known ? undefined : entry.introduction), entry.secretForms, entry.setup.placeholders);
         const result = await entry.agent.turn(goal, limits);
         finished.push({ turn, result, limits: { toolCalls: limits.toolCalls.max, aiRequests: limits.aiRequests.max } });

@@ -525,6 +525,8 @@ describe('the commands', { timeout: 60_000 }, () => {
   /** customer1 sends a request; each of the `wrong` typed values, which are in no requirement text, is one reason. */
   const request = (wrong: number, title = 'Main', changes: Loose = {}) => scenario(Array.from({ length: wrong }, (_, i) => step('fill', `Buy gate ${i}`, null, ['textbox', 'Title'])), [], { title, ...changes });
   const badValues = (wrong: number) => Array.from({ length: wrong }, (_, i) => `step ${10 + i}: value "Buy gate ${i}" is not in the text of SD-009 or the journey`);
+  /** An answer as the platform validates it: with the step fields it does not set. */
+  const asValidated = (s: Loose): Loose => ({ ...s, steps: s.steps.map((x: Loose) => ({ ...x, saveAs: null, page: null })) });
   /** Plan J01; request n gets answer n, and an Error is thrown. */
   async function plan(answers: Array<Loose[] | Error>, options: Loose = { journeyId: 'J01' }): Promise<Loose> {
     requests = [];
@@ -552,13 +554,14 @@ describe('the commands', { timeout: 60_000 }, () => {
     // Each request holds the first message, the last answer only, and the reasons still left.
     expect(requests[3]).toHaveLength(3);
     expect(requests[3][0]).toBe(requests[0][0]);
-    expect(JSON.parse(requests[3][1]).scenarios).toEqual([request(1)]);
+    expect(JSON.parse(requests[3][1]).scenarios).toEqual([asValidated(request(1))]);
     expect(requests[3][2].split('\n').slice(1)).toEqual([`- Main: ${badValues(1)[0]}`]);
   });
 
   it('sends only the scenarios that are still rejected', async () => {
     const b = (wrong: number) => request(wrong, 'B', { journeyPath: 'J01-B' });
-    const set = await plan([[request(1), b(2)], [request(0), b(2)], [b(0)]], { journeyId: 'J01', pathIds: ['J01-B'] });
+    const c = (wrong: number) => request(wrong, 'C', { journeyPath: 'J01-C' });
+    const set = await plan([[c(1), b(2)], [c(0), b(2)], [b(0)]], { journeyId: 'J01', pathIds: ['J01-B', 'J01-C'] });
     expect(requests[2][2].split('\n').slice(1)).toEqual([`- B: ${badValues(2).join('; ')}`]);
     expect(set).toMatchObject({ rejected: [], repair: { status: 'done', sent: 3, kept: 2, rounds: 2 } });
   });
@@ -602,7 +605,7 @@ describe('the commands', { timeout: 60_000 }, () => {
       return s;
     };
     const set = await plan([[slip(1)], [slip(0)]]);
-    expect(set.tries).toEqual([{ round: 1, title: 'Main', reasons: [badValues(1)[0].replace('SD-009', 'SD-009, SD-003')], scenario: slip(1) }]);
+    expect(set.tries).toEqual([{ round: 1, title: 'Main', reasons: [badValues(1)[0].replace('SD-009', 'SD-009, SD-003')], scenario: asValidated(slip(1)) }]);
     const adjustments = ['step 10 removed: the option "worker1" can\'t be checked as visible', 'quote ignored: ""Sign out"" (no check needs it)'];
     expect(set.scenarios[0].adjustments).toEqual(adjustments);
     const { items } = set.scenarios[0].coverage;

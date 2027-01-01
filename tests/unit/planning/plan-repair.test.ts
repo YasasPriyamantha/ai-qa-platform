@@ -76,7 +76,7 @@ afterEach(() => {
 });
 
 const step = (action: string, value: string | null, assertion: string | null = null, target: [string, string] | null = null, actor = 'customer1'): Loose =>
-  ({ actor, action, target: target && { role: target[0], name: target[1] }, value, assertion, within: null, items: null, wait: null });
+  ({ actor, action, target: target && { role: target[0], name: target[1] }, value, assertion, within: null, items: null, wait: null, saveAs: null, page: null });
 const signIn = (actor: string) => [
   step('goto', '/login', null, null, actor), step('fill', `{{credential:${actor}.username}}`, null, ['textbox', 'Username'], actor),
   step('fill', `{{credential:${actor}.password}}`, null, ['textbox', 'Password'], actor), step('click', null, null, ['button', 'Sign in'], actor),
@@ -119,7 +119,7 @@ const candidate = (id = 'SCN-0001') => readFileSync(join(workspace, 'tests', 'ca
 
 describe('what the AI is told', () => {
   it('asks a journey plan only for path scenarios, and says how its quotes count', async () => {
-    await plan([answer([])], { ...JOURNEY, pathIds: ['J01-B'] });
+    await plan([answer([])], JOURNEY);
     const lines = requests[0].messages[0].text.split('\n');
     expect(lines).toContain("Plan only the scenarios of the main path and the listed paths, and no other scenario: never set journeyPath to null in this plan. This replaces the instruction to plan every requirement's expected result and negative case; cases outside the journey are planned later, in a separate plan.");
     expect(lines).toContain('Journey step, outcome and path text counts as requirement text for typed values and checks.');
@@ -145,6 +145,15 @@ describe('what the AI is told', () => {
     expect(instructions).toContain('which is copied like expected text');
     expect(instructions).toContain('Except for exactly 0 or 1 of the rows of a within, the number must stand, as a whole number, in the text of a listed requirement or of a journey part that cites one.');
     expect(instructions).toContain('items lists two or more texts copied like expected text,');
+  });
+
+  it('explains a second saved value and a second page (Phase 10 T3)', async () => {
+    await plan([answer([])]);
+    const { instructions } = requests[0];
+    expect(instructions).toContain('It saves the value under that name, or under saveAs when saveAs is set; each name is saved once per scenario. To save a second value that the same template reads, for example a second request number, set saveAs to a new name such as number2 and use {{saved:number2}}; otherwise set saveAs to null. Never write');
+    expect(instructions).toContain('\nIn a scenario with actors, page opens a second page for one actor: "tab" is a second tab of the same browser, already signed in; "session" is a second browser of the same account, which signs in again on that page with the actor\'s own placeholders. The first step on each page is a goto. Set page on every step done on that page and null on the actor\'s other steps; each actor has at most one tab and one session.\n');
+    expect(instructions).toContain('The fields within, items, wait, saveAs and page, the action back');
+    expect(instructions).toContain('otherwise set within, items, wait, saveAs and page to null.');
   });
 
   it("limits the saved-value scope rule to list items, and keeps a row's cells in their row (P16 fix 5)", async () => {
@@ -266,12 +275,12 @@ describe('the repair round', () => {
   it('refuses a correction for a path that is already kept, and keeps one for a free path', async () => {
     const path = (title: string, journeyPath: string | null) => scenario(title, undefined, { journeyPath });
     const { set } = await plan([
-      answer([path('Main', 'main'), path('Extra', null), path('B', null)]), answer([path('Extra', 'main'), path('B', 'J01-B')]), answer([]),
-    ], { ...JOURNEY, pathIds: ['J01-B'] });
-    expect(set.scenarios.map((s: Loose) => s.journey.pathId)).toEqual([null, 'J01-B']);
-    expect(set.rejected).toEqual([{ title: 'Extra', reasons: ['main path is already planned'] }]);
+      answer([path('Main', 'J01-C'), path('Extra', null), path('B', null)]), answer([path('Extra', 'J01-C'), path('B', 'J01-B')]), answer([]),
+    ], { ...JOURNEY, pathIds: ['J01-B', 'J01-C'] });
+    expect(set.scenarios.map((s: Loose) => s.journey.pathId)).toEqual(['J01-C', 'J01-B']);
+    expect(set.rejected).toEqual([{ title: 'Extra', reasons: ['path J01-C is already planned'] }]);
     expect(set.notCovered.filter((n: Loose) => n.requirementId === 'J01')).toEqual([]);
-    expect(set.tries.map((t: Loose) => [t.round, t.title, t.scenario.journeyPath])).toEqual([[1, 'Extra', null], [1, 'B', null], [2, 'Extra', 'main']]);
+    expect(set.tries.map((t: Loose) => [t.round, t.title, t.scenario.journeyPath])).toEqual([[1, 'Extra', null], [1, 'B', null], [2, 'Extra', 'J01-C']]);
   });
 
   it('stops at the scenario limit', async () => {

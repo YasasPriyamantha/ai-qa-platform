@@ -273,6 +273,22 @@ describe('limits', () => {
     expect(records().customer1).toMatchObject({ stopReason: 'turn_request_limit', limits: { maxAiRequests: 20 } });
   });
 
+  it('takes the turn limits of the command instead of the defaults, for every turn (Phase 10 T3)', async () => {
+    expect(await explore([snapshots(1), snapshots(1), summary('partial')], { maxTurnRequests: 3 })).toBe(1);
+    expect(logs).toContain('turn 1: customer1, steps 1–2: turn_request_limit (2/30 tool calls, 3/3 AI requests, 1 blockers)');
+    const calls = snapshots(3);
+    expect(await explore([snapshots(2), summary('a'), calls, summary('b')], { maxTurnToolCalls: 2 })).toBe(1);
+    expect(logs).toContain('turn 1: customer1, steps 1–2: completed (2/2 tool calls,');
+    expect(logs).toContain('turn 2: admin1, step 3: turn_tool_limit (3/2 tool calls, 2/15 AI requests, 1 blockers)');
+    expect(resultOf(calls[2].call_id)).toBe('Tool error: turn tool call limit (2) reached');
+  });
+
+  it('still caps the turn limits of the command by the journey and the budget (Phase 10 T3)', async () => {
+    writeBudget({ maxTotalRequests: 2 });
+    expect(await explore([snapshots(3), summary('partial')], { maxTurnRequests: 60, maxTurnToolCalls: 200, maxToolCalls: 2 })).toBe(1);
+    expect(logs).toContain('turn 1: customer1, steps 1–2: journey_tool_limit (3/2 tool calls, 2/2 AI requests, 1 blockers)');
+  });
+
   it("stops the journey at its tool limit, counted over all agents", async () => {
     const last = snapshots(3);
     expect(await explore([snapshots(3), summary('a'), last, summary('b')], { maxToolCalls: 5 })).toBe(1);
@@ -435,7 +451,8 @@ describe('options', () => {
   it('parses --journey and its limits', () => {
     expect(parse('--journey', 'J01')).toEqual({ command: 'explore', exploreOptions: { configPath: 'p.json', journeyId: 'J01' }, errors: [] });
     expect(parse('--max-minutes', '120', '--journey', KEY, '--max-tool-calls', '500').exploreOptions).toEqual({ configPath: 'p.json', journeyId: KEY, maxToolCalls: 500, maxMinutes: 120 });
-    for (const flag of ['--journey <journeyId>', '--max-tool-calls <n>', '--max-minutes <n>']) expect(getHelpText()).toContain(flag);
+    expect(parse('--max-turn-requests', '60', '--journey', 'J01', '--max-turn-tool-calls', '200').exploreOptions).toEqual({ configPath: 'p.json', journeyId: 'J01', maxTurnRequests: 60, maxTurnToolCalls: 200 });
+    for (const flag of ['--journey <journeyId>', '--max-tool-calls <n>', '--max-minutes <n>', '--max-turn-requests <n>', '--max-turn-tool-calls <n>']) expect(getHelpText()).toContain(flag);
   });
 
   it.each<[string[], string]>([
@@ -447,6 +464,10 @@ describe('options', () => {
     [['--max-minutes', '10', '--actor', 'admin1'], '--max-minutes is only valid with --journey'],
     ...['0', '501', '1.5', '-3', 'ten', ''].map((n): [string[], string] => [['--journey', 'J01', '--max-tool-calls', n], '--max-tool-calls requires a whole number from 1 to 500']),
     ...['0', '121'].map((n): [string[], string] => [['--journey', 'J01', '--max-minutes', n], '--max-minutes requires a whole number from 1 to 120']),
+    ...(['requests', 'tool-calls'] as const).flatMap((what): Array<[string[], string]> => {
+      const [flag, max] = [`--max-turn-${what}`, what === 'requests' ? 60 : 200];
+      return [[[flag, '10'], `${flag} is only valid with --journey`], ...['0', String(max + 1), 'ten'].map((n): [string[], string] => [['--journey', 'J01', flag, n], `${flag} requires a whole number from 1 to ${max}`])];
+    }),
   ])('refuses %j', (args, message) => {
     expect(parse(...args).errors[0]).toContain(message);
   });

@@ -71,6 +71,8 @@ export async function executeExploreJourney(options: ExploreOptions & { readonly
       budgetConfig: budget,
       maxToolCalls,
       maxDurationMs: minutes * 60_000,
+      turnAiRequests: options.maxTurnRequests,
+      turnToolCalls: options.maxTurnToolCalls,
       onTurn: ({ turn, limits, result: r }) => console.log(`${name(turn)} ${r.stopReason} (${r.toolCalls}/${limits.toolCalls} tool calls, ${r.aiRequests}/${limits.aiRequests} AI requests, ${r.summary?.blockers.length ?? 0} blockers)${r.error ? `: ${r.error}` : ''}`),
     });
   } catch (err) {

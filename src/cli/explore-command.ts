@@ -52,6 +52,9 @@ export interface ExploreOptions {
   /** Overrides of the whole journey's limits; only with journeyId. */
   readonly maxToolCalls?: number;
   readonly maxMinutes?: number;
+  /** Overrides of each turn's own limits; only with journeyId. */
+  readonly maxTurnRequests?: number;
+  readonly maxTurnToolCalls?: number;
   /** Adapter override; tests inject a fake. Default: the OpenAI adapter. */
   readonly adapter?: ProviderAdapter;
 }
