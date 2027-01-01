@@ -20,8 +20,11 @@ import {
   loadPhase2ProjectConfig,
   ConfigValidationError,
   checkCredentialPresence,
+  secretVariables,
+  type ActorProfile,
 } from '../projects/index.js';
 import { parseEnvFile, getEnvSecret } from '../provider-secrets/index.js';
+import { credentialForms } from '../provider-secrets/credential-forms.js';
 import {
   runPlaywrightTests,
   ProcessStartupError,
@@ -70,6 +73,12 @@ export function roleCredentialEnv(actors: ReadonlyArray<{ credentials: Record<st
     if (value !== undefined && value.trim() !== '') credentialEnv[variable] = value;
   }
   return credentialEnv;
+}
+
+/** Every form of the actors' secret credential values, to remove from error text; public ones stay visible. */
+export function secretCredentialForms(actors: readonly ActorProfile[], credentialEnv: Readonly<Record<string, string>>): string[] {
+  const secret = secretVariables(actors);
+  return credentialForms(Object.entries(credentialEnv).filter(([variable]) => secret.has(variable)).map(([, value]) => value));
 }
 
 /**
@@ -254,6 +263,7 @@ export async function executeRunCommand(configPath: string, rootDir: string = PL
   const result = reconcileRunResult({
     processResult: metadata.processResult,
     runDir: metadata.runDirectory,
+    secretForms: secretCredentialForms(config.actors, credentialEnv),
   });
 
   // Display completion information with final status

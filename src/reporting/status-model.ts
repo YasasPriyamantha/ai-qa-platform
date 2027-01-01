@@ -97,6 +97,9 @@ export interface ReconciliationInput {
 
   /** Spawn error message if spawn failed */
   spawnError?: string;
+
+  /** Forms of the secret credential values (credentialForms) to remove from the errors of failed steps */
+  secretForms?: readonly string[];
 }
 
 /**
@@ -126,7 +129,7 @@ export function reconcileRunResult(input: ReconciliationInput): RunResult {
   // Parse JSON report if it exists
   let parsedReport: ParsedReport | undefined;
   if (reportFiles.jsonExists) {
-    parsedReport = parseReportFile(reportFiles.jsonPath);
+    parsedReport = parseReportFile(reportFiles.jsonPath, input.secretForms);
   }
 
   // Determine report status

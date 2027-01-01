@@ -126,7 +126,7 @@ test('SCN-0001: Every action', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page).toHaveURL('https://www.example.com/inventory.html');
   await expect(page.getByRole('heading', { name: 'Products', exact: true })).toBeVisible();
-  await expect(page.getByText(new RegExp('Epic\\\\s+sadface:\\\\s+it\\'s\\\\s+no\\\\s+match'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\\\p{L}\\\\p{N}_])Epic\\\\s+sadface:\\\\s+it\\'s\\\\s+no\\\\s+match(?![\\\\p{L}\\\\p{N}_])', 'u'))).toBeVisible();
 });
 `;
 
@@ -215,8 +215,8 @@ describe('generate', { timeout: 30_000 }, () => {
     const line = (n: number) => readFileSync(join(candidates(), `SCN-000${n}.spec.ts`), 'utf-8').split('\n').at(-3);
     expect(line(1)).toBe("  await expect(page.getByText('1', { exact: true })).toBeVisible();");
     expect(line(2)).toBe("  await expect(page.getByText('Yes', { exact: true })).toBeVisible();");
-    expect(line(3)).toBe("  await expect(page.getByText(new RegExp('Done'))).toBeVisible();");
-    expect(line(4)).toBe(String.raw`  await expect(page.getByText(new RegExp('Total:\\s+\\$5\\.00\\s+\\(a\\)\\s+\\[b\\]\\s+\\+c\\?\\s+\\*d\\s+\\^e\\s+\\{f\\}\\s+g\\|h\\s+\\\\i'))).toBeVisible();`);
+    expect(line(3)).toBe("  await expect(page.getByText(new RegExp('(?<![\\\\p{L}\\\\p{N}_])Done(?![\\\\p{L}\\\\p{N}_])', 'u'))).toBeVisible();");
+    expect(line(4)).toBe(String.raw`  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Total:\\s+\\$5\\.00\\s+\\(a\\)\\s+\\[b\\]\\s+\\+c\\?\\s+\\*d\\s+\\^e\\s+\\{f\\}\\s+g\\|h\\s+\\\\i(?![\\p{L}\\p{N}_])', 'u'))).toBeVisible();`);
   });
 
   it('renders a pattern that is case-sensitive and allows extra whitespace, checked in Node (S5b)', () => {
@@ -226,7 +226,7 @@ describe('generate', { timeout: 30_000 }, () => {
     /** The RegExp the generated test passes to getByText, from evaluating the rendered expression. */
     const pattern = (n: number): RegExp => {
       const line = readFileSync(join(candidates(), `SCN-000${n}.spec.ts`), 'utf-8').split('\n').at(-3) ?? '';
-      const expr = /^ {2}await expect\(page\.getByText\((new RegExp\('.*'\))\)\)\.toBeVisible\(\);$/.exec(line)?.[1];
+      const expr = /^ {2}await expect\(page\.getByText\((new RegExp\('.*', 'u'\))\)\)\.toBeVisible\(\);$/.exec(line)?.[1];
       if (!expr) throw new Error(`not a pattern check: ${line}`);
       return new Function(`return ${expr};`)() as RegExp;
     };
@@ -248,7 +248,7 @@ describe('generate', { timeout: 30_000 }, () => {
     const rendered = renderScenario(set.scenarios[0], set, { config: loadPhase2ProjectConfig(configPath), requirements: {}, credentialValues: new Map() });
     if (!('code' in rendered)) throw new Error(rendered.reasons.join('; '));
     const code = rendered.code.split('\n').filter((l) => !l.trimStart().startsWith('//'));
-    expect(code.at(-3)).toBe(String.raw`  await expect(page.getByText(new RegExp('Pay\\s+\\$\\(5\\)\\s+now'))).toBeVisible();`);
+    expect(code.at(-3)).toBe(String.raw`  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Pay\\s+\\$\\(5\\)\\s+now(?![\\p{L}\\p{N}_])', 'u'))).toBeVisible();`);
     // FORBIDDEN's selector pattern in generator.ts; "(" is always escaped, so "nth(" and ".locator(" cannot occur either.
     for (const l of code) expect(l).not.toMatch(/\.locator\(|\$\$?\(|nth\(/);
   });

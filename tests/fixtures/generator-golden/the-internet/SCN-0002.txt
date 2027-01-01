@@ -72,5 +72,5 @@ test('SCN-0002: Log in with valid standard credentials', async ({ page }) => {
   await page.getByRole('button', { name: ' Login', exact: true }).click();
   await expect(page).toHaveURL('https://the-internet.herokuapp.com/secure');
   await expect(page.getByRole('heading', { name: 'Secure Area', exact: true })).toBeVisible();
-  await expect(page.getByText(new RegExp('You\\s+logged\\s+into\\s+a\\s+secure\\s+area!'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])You\\s+logged\\s+into\\s+a\\s+secure\\s+area!', 'u'))).toBeVisible();
 });

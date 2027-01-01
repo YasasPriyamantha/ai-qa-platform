@@ -70,5 +70,5 @@ test('SCN-0004: Prevent login when the password is empty', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Username', exact: true }).fill(credential(page, 'RELEASE_DEMO_USERNAME', process.env.RELEASE_DEMO_USERNAME));
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL('http://localhost:4310/');
-  await expect(page.getByText(new RegExp('Password\\s+is\\s+required\\.'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Password\\s+is\\s+required\\.', 'u'))).toBeVisible();
 });

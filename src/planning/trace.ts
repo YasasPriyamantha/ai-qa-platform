@@ -64,7 +64,10 @@ interface CheckText {
 
 const SLOT = new RegExp(`<(${NAME})>`, 'y');
 const WORD = /[\p{L}\p{N}_]/u;
-const isWord = (c: string | undefined) => c !== undefined && WORD.test(c);
+export const isWord = (c: string | undefined) => c !== undefined && WORD.test(c);
+/** Sources of the word boundaries of a text, for a pattern with the u flag: no word character before its start, none after its end. */
+export const WORD_START = `(?<!${WORD.source})`;
+export const WORD_END = `(?!${WORD.source})`;
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wordCount = (text: string) => text.split(' ').length;
 const isInside = (inner: Span, outer: Span) => outer.start <= inner.start && inner.end <= outer.end;
@@ -381,7 +384,7 @@ export function traceScenario(s: PlannedScenario | TestScenario, { lookup, secti
     const contains = ({ text, values }: CheckText, item: string) => {
       const pattern = item.split(new RegExp(`(<${NAME}>)`)).map((piece) => (isUnsaved(slotAt(piece, 0)) ? `(?:${values.map(escaped).join('|') || '(?!)'})` : escaped(piece))).join('');
       const isEdge = (c: string) => isWord(c) || c === '<' || c === '>';
-      return new RegExp(`${isEdge(item[0]) ? '(?<![\\p{L}\\p{N}_])' : ''}${pattern}${isEdge(item.at(-1)!) ? '(?![\\p{L}\\p{N}_])' : ''}`, 'u').test(text);
+      return new RegExp(`${isEdge(item[0]) ? WORD_START : ''}${pattern}${isEdge(item.at(-1)!) ? WORD_END : ''}`, 'u').test(text);
     };
     return owners.flatMap(({ owner, docs, actorId, id }) => {
       const listed = new Set<string>();

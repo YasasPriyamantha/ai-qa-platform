@@ -331,7 +331,7 @@ describe('run --release (criterion 1)', () => {
     expect(await executeRunCommand(configPath, root, 'v2')).toBe(1);
     expect(readJson(releaseFile('v2')).runs[0].tests).toEqual([
       { file: 'SCN-0001.spec.ts', title: 'SCN-0001.spec.ts > checks it', scenarioId: 'SCN-0001', status: 'passed' },
-      { file: 'J01.spec.ts', title: 'J01.spec.ts > checks it', scenarioId: null, status: 'failed', failedStep: 'worker1: accept job REQ-0007' },
+      { file: 'J01.spec.ts', title: 'J01.spec.ts > checks it', scenarioId: null, status: 'failed', failedStep: 'worker1: accept job REQ-0007', failedSteps: [{ title: 'worker1: accept job REQ-0007', error: 'failed' }] },
     ]);
   });
 
@@ -506,9 +506,15 @@ describe('release report: the step a regression failed at (Phase 9 Demo task 1)'
       '',
       '- REGRESSION: SCN-0001.spec.ts > checks it (failed at step: worker1: see REQ-0007 › open \\| it now)',
       '',
+      // Every failed step of the latest run, also those that are not regressions (Phase 10 T4).
+      '## Failed steps',
+      '',
+      '- SCN-0001.spec.ts > checks it › worker1: see REQ-0007 › open \\| it now',
+      '- SCN-0002.spec.ts > checks it › admin1: book REQ-0008',
+      '',
       '## Requirement changes',
     ].join('\n'));
-    expect(md).not.toContain('admin1: book');
+    expect(md.split('## Failed steps')[0]).not.toContain('admin1: book');
   });
 });
 

@@ -10,7 +10,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import type { RunStatus, TestResult } from '../reporting/index.js';
+import { stripAnsi, type RunStatus, type TestResult } from '../reporting/index.js';
 import { renderScenario, type GenerateContext } from './generator.js';
 import type { ScenarioSet, ScenarioValidation, TestScenario } from './scenario.js';
 import { candidateFileOf } from './plan-store.js';
@@ -28,9 +28,6 @@ export interface Execution {
 }
 
 export type Verdict = Pick<ScenarioValidation, 'verdict' | 'reason' | 'runs'>;
-
-/** Playwright colours its error text; the ANSI escape sequences are removed before storing or printing it. */
-const stripAnsi = (text: string) => text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
 
 /** A candidate's result in one execution, matched by file name. */
 function testStatus(file: string, execution: Execution): ScenarioValidation['runs'][number]['testStatus'] {

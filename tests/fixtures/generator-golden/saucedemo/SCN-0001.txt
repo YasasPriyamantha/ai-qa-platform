@@ -71,5 +71,5 @@ test('SCN-0001: Log in with valid standard-user credentials', async ({ page }) =
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(credential(page, 'SAUCEDEMO_STANDARD_USER_PASSWORD', process.env.SAUCEDEMO_STANDARD_USER_PASSWORD));
   await page.getByRole('button', { name: 'Login', exact: true }).click();
   await expect(page).toHaveURL('https://www.saucedemo.com/inventory.html');
-  await expect(page.getByText(new RegExp('Products'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Products(?![\\p{L}\\p{N}_])', 'u'))).toBeVisible();
 });

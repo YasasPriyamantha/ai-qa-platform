@@ -7,12 +7,25 @@
 
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { scrubForms } from '../provider-secrets/credential-forms.js';
+import { stripAnsi } from './ansi.js';
 
 /**
  * Individual test status from Playwright report.
  * Note: Playwright's 'timedOut' maps to 'failed'; 'interrupted' is tracked separately.
  */
 export type TestStatus = 'passed' | 'failed' | 'skipped';
+
+/** Longest error kept for a failed step, in characters. */
+const MAX_STEP_ERROR = 300;
+
+/** A failing top-level test.step of a failed test. */
+export interface FailedStep {
+  /** The titles of the step and its failing nested steps, joined with ›. */
+  title: string;
+  /** The step's error on one line: no colour codes, secret credential values as [REDACTED], at most 300 characters. */
+  error: string;
+}
 
 /**
  * Individual test result extracted from the report.
@@ -34,8 +47,10 @@ export interface TestResult {
   retried: boolean;
   /** Original Playwright status if different from normalized status */
   originalStatus?: string;
-  /** Failed tests only: the titles of the failing test.step and its failing nested steps, joined with ›. */
+  /** Failed tests only: the title of the first of `failedSteps`. */
   failedStep?: string;
+  /** Failed tests only: every failing top-level test.step, in report order; absent when there is none. */
+  failedSteps?: FailedStep[];
 }
 
 /**
@@ -134,9 +149,10 @@ export function checkReportFiles(runDir: string): ReportFilesStatus {
  * Parse a Playwright JSON report from a file.
  *
  * @param jsonPath - Absolute path to results.json
+ * @param secretForms - Forms of the secret credential values (credentialForms) to remove from the errors of failed steps
  * @returns Parsed report or invalid result
  */
-export function parseReportFile(jsonPath: string): ParsedReport {
+export function parseReportFile(jsonPath: string, secretForms: readonly string[] = []): ParsedReport {
   // Check file exists
   if (!existsSync(jsonPath)) {
     return createInvalidReport(`Report file does not exist: ${jsonPath}`);
@@ -161,16 +177,17 @@ export function parseReportFile(jsonPath: string): ParsedReport {
   }
 
   // Validate and extract
-  return parseReportJson(rawReport);
+  return parseReportJson(rawReport, secretForms);
 }
 
 /**
  * Parse a Playwright JSON report from a raw object.
  *
  * @param rawReport - Raw parsed JSON
+ * @param secretForms - Forms of the secret credential values (credentialForms) to remove from the errors of failed steps
  * @returns Parsed report
  */
-export function parseReportJson(rawReport: unknown): ParsedReport {
+export function parseReportJson(rawReport: unknown, secretForms: readonly string[] = []): ParsedReport {
   if (typeof rawReport !== 'object' || rawReport === null) {
     return createInvalidReport('Report must be a JSON object');
   }
@@ -184,7 +201,7 @@ export function parseReportJson(rawReport: unknown): ParsedReport {
   }
 
   // Extract tests (separates interrupted tests from normal results)
-  const { tests, interruptedTests } = extractTests(report);
+  const { tests, interruptedTests } = extractTests(report, secretForms);
 
   // Extract top-level errors
   const errors = extractErrors(report);
@@ -239,7 +256,7 @@ interface ExtractedTests {
  * Extract individual test results from the report.
  * Separates interrupted tests from normal results.
  */
-function extractTests(report: Record<string, unknown>): ExtractedTests {
+function extractTests(report: Record<string, unknown>, secretForms: readonly string[]): ExtractedTests {
   const tests: TestResult[] = [];
   const interruptedTests: InterruptedTest[] = [];
 
@@ -250,7 +267,7 @@ function extractTests(report: Record<string, unknown>): ExtractedTests {
   }
 
   // Recursively extract tests from suites
-  extractTestsFromSuites(suites, tests, interruptedTests);
+  extractTestsFromSuites(suites, tests, interruptedTests, secretForms);
 
   return { tests, interruptedTests };
 }
@@ -263,6 +280,7 @@ function extractTestsFromSuites(
   suites: unknown[],
   results: TestResult[],
   interruptedTests: InterruptedTest[],
+  secretForms: readonly string[],
   titlePath: string[] = []
 ): void {
   for (const suite of suites) {
@@ -321,7 +339,7 @@ function extractTestsFromSuites(
                   const needsOriginalStatus =
                     rawStatus.toLowerCase() === 'timedout' ||
                     rawStatus.toLowerCase() === 'flaky';
-                  const failedStep = internalStatus === 'failed' ? extractFailedStep(r.steps) : undefined;
+                  const failedSteps = internalStatus === 'failed' ? extractFailedSteps(r.steps, secretForms) : [];
 
                   results.push({
                     titlePath: testPath,
@@ -332,7 +350,7 @@ function extractTestsFromSuites(
                     error,
                     retried: testResults.length > 1,
                     ...(needsOriginalStatus && { originalStatus: rawStatus }),
-                    ...(failedStep !== undefined && { failedStep }),
+                    ...(failedSteps.length > 0 && { failedStep: failedSteps[0].title, failedSteps }),
                   });
                 }
               }
@@ -345,7 +363,7 @@ function extractTestsFromSuites(
     // Recurse into nested suites
     const nestedSuites = s.suites;
     if (Array.isArray(nestedSuites)) {
-      extractTestsFromSuites(nestedSuites, results, interruptedTests, currentPath);
+      extractTestsFromSuites(nestedSuites, results, interruptedTests, secretForms, currentPath);
     }
   }
 }
@@ -415,21 +433,19 @@ function extractErrorMessage(result: Record<string, unknown>): string | undefine
 }
 
 /**
- * The failing step of a test result. Playwright's JSON report lists only test.step entries in `steps`
- * (which may be missing): take the first step with an error, then its first child with an error, and so on.
- * Undefined when no step has an error.
+ * The failing top-level steps of a test result, in report order. Playwright's JSON report lists only test.step entries
+ * in `steps` (which may be missing), and a step with a failed soft check carries its error too. The title goes down
+ * through the first child with an error at each level; the error is the top-level step's.
  */
-function extractFailedStep(steps: unknown): string | undefined {
-  const titles: string[] = [];
-  let level = steps;
-  while (Array.isArray(level)) {
-    const failing = level.find((s): s is Record<string, unknown> =>
-      typeof s === 'object' && s !== null && typeof s.title === 'string' && typeof s.error === 'object' && s.error !== null);
-    if (!failing) break;
-    titles.push(failing.title as string);
-    level = failing.steps;
-  }
-  return titles.length > 0 ? titles.join(' › ') : undefined;
+function extractFailedSteps(steps: unknown, secretForms: readonly string[]): FailedStep[] {
+  const failing = (level: unknown) => (Array.isArray(level) ? level : []).filter((s): s is Record<string, unknown> & { title: string; error: object } =>
+    typeof s === 'object' && s !== null && typeof s.title === 'string' && typeof s.error === 'object' && s.error !== null);
+  return failing(steps).map((step) => {
+    const titles = [step.title];
+    for (let [child] = failing(step.steps); child; [child] = failing(child.steps)) titles.push(child.title);
+    const message = 'message' in step.error && typeof step.error.message === 'string' ? step.error.message : '';
+    return { title: titles.join(' › '), error: scrubForms(stripAnsi(message), secretForms).replace(/\s+/g, ' ').trim().slice(0, MAX_STEP_ERROR) };
+  });
 }
 
 /**

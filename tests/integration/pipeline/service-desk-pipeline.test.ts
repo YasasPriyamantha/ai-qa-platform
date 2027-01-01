@@ -1,7 +1,8 @@
 /**
  * Multi-actor whole-pipeline test on Service Desk (Phase 9 tasks P7 and P8): the twin of release-demo-pipeline.test.ts (T3) for
  * import → plan → generate → validate → approve → release create → run --release → release report, with a planted bug
- * that release v2 must report as a regression at the step of the actor it affects.
+ * that release v2 must report as a regression at the step of the actor it affects, and a second one in the same journey
+ * that release v3 must report as a new failure (Phase 10 T4).
  *
  * `plan` uses the OpenAI adapter on a fake client that returns tests/fixtures/service-desk-pipeline/model-output.json (the
  * approved and rejected journeys and the access rules), so there is no live AI. The requirements are a fixed copy in the
@@ -46,9 +47,9 @@ const J01 = 'SCN-0001.spec.ts > SCN-0001: J01 An approved request is accepted, b
 const J02 = 'SCN-0002.spec.ts > SCN-0002: J02 A rejected request is shown to the customer and not to a worker';
 const SCENARIO_IDS = ['SCN-0001', 'SCN-0002', 'SCN-0003'];
 /** The step titles as the generator writes them. */
-const NOTIFICATION_STEP = 'worker1: expect text "New job {{saved:number}} has been assigned to you." in listitem containing "{{saved:number}}"';
-const HIDDEN_ROW_STEP = 'worker1: expect row containing "{{saved:number}}" hidden';
-const BOOKED_TIME_STEP = 'customer1: expect text "Booked time: 10:00"';
+const NOTIFICATION_STEP = '[32] worker1: expect text "New job {{saved:number}} has been assigned to you." in listitem containing "{{saved:number}}" (SD-022)';
+const HIDDEN_ROW_STEP = '[34] worker1: expect row containing "{{saved:number}}" hidden (no requirement)';
+const BOOKED_TIME_STEP = '[53] customer1: expect text "Booked time: 10:00" (SD-010)';
 
 /** Paths, sizes and modification times of every file under a folder, ignored ones included. */
 const fingerprint = (dir: string) => (readdirSync(dir, { recursive: true }) as string[]).sort()
@@ -239,6 +240,36 @@ describe('Service Desk whole pipeline with several actors (P7+P8)', () => {
     // J02 and the access rules pass.
     expect(read('releases/v2.json').runs.at(-1).tests.map((t: { scenarioId: string; status: string }) => `${t.scenarioId} ${t.status}`).sort())
       .toEqual(['SCN-0001 failed', 'SCN-0002 passed', 'SCN-0003 passed']);
+  }, RUN_TIMEOUT);
+
+  it('release v3 with a second fault in J01 records both failed checks and reports the new one (Phase 10 T4)', async () => {
+    const handler = createServiceDeskHandler({ bug: 'no-worker-notification' });
+    // The whole paragraph: customer1's notification also holds "10:00". The request body is left alone: the app reads it.
+    app = (req, res) => {
+      const end = res.end.bind(res) as (body?: unknown) => typeof res;
+      res.end = ((body?: unknown) => end(typeof body === 'string' ? body.replaceAll('<p>Booked time: 10:00</p>', '<p>Booked time: 11:00</p>') : body)) as typeof res.end;
+      handler(req, res);
+    };
+    await createRelease('v3');
+    const ran = await run('v3');
+    expect(ran.code, ran.out).toBe(1);
+    expect(linesWith(ran.out, 'failed at step: ')).toEqual([NOTIFICATION_STEP, BOOKED_TIME_STEP].map((step) => `failed at step: ${step}`));
+    expect(linesWith(ran.out, '      error: ')).toEqual([expect.stringMatching(/^error: .*toBeVisible/), expect.stringMatching(/^error: .*toBeVisible/)]);
+
+    const { tests } = read('releases/v3.json').runs.at(-1);
+    const { failedStep, failedSteps } = tests.find((t: { scenarioId: string }) => t.scenarioId === 'SCN-0001');
+    console.log(JSON.stringify(failedSteps, null, 2));
+    expect(failedStep).toBe(NOTIFICATION_STEP);
+    expect(failedSteps).toEqual([NOTIFICATION_STEP, BOOKED_TIME_STEP].map((title) => ({ title, error: expect.stringMatching(/toBeVisible/) })));
+    // J02 and the access rules pass, as in v2.
+    expect(tests.map((t: { scenarioId: string; status: string }) => `${t.scenarioId} ${t.status}`).sort()).toEqual(['SCN-0001 failed', 'SCN-0002 passed', 'SCN-0003 passed']);
+
+    const { code, out } = await report('v3');
+    expect(code, out).toBe(1);
+    expect(linesWith(out, 'NEW FAILURE: ')).toEqual([`NEW FAILURE: ${J01} (failed at step: ${BOOKED_TIME_STEP})`]);
+    expect(linesWith(out, 'FAILED STEP: ')).toEqual([NOTIFICATION_STEP, BOOKED_TIME_STEP].map((step) => `FAILED STEP: ${J01} › ${step}`));
+    expect(linesWith(out, 'REGRESSION: ')).toEqual([]);
+    expect(linesWith(out, 'Result: ')).toEqual(['Result: FAIL (1 regression(s))']);
   }, RUN_TIMEOUT);
 
   it('rejected-visible-to-worker fails only J02, where worker1 must not see the request', async () => {

@@ -224,9 +224,9 @@ describe('the generated test', () => {
 
     const titles = [...code.matchAll(/test\.step\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
     expect(titles).toHaveLength(17);
-    expect(titles.slice(0, 5)).toEqual(['customer1: goto /login', 'customer1: fill textbox "Username"', 'customer1: fill textbox "Password"', 'customer1: click button "Sign in"', 'customer1: click link "New request"']);
-    expect(titles[SAVE - 1]).toBe('customer1: save number from "Request <number> has been submitted."');
-    expect(titles.slice(15)).toEqual(['admin1: expect text "{{saved:number}}"', 'admin1: expect text "Fix kitchen tap {{run}}"']);
+    expect(titles.slice(0, 5)).toEqual(['[1] customer1: goto /login', '[2] customer1: fill textbox "Username"', '[3] customer1: fill textbox "Password"', '[4] customer1: click button "Sign in"', '[5] customer1: click link "New request"']);
+    expect(titles[SAVE - 1]).toBe('[10] customer1: save number from "Request <number> has been submitted."');
+    expect(titles.slice(15)).toEqual(['[16] admin1: expect text "{{saved:number}}" (SD-011)', '[17] admin1: expect text "Fix kitchen tap {{run}}" (SD-011)']);
     expect(titles.join()).not.toContain('drips');
   });
 
@@ -235,9 +235,9 @@ describe('the generated test', () => {
     expect(code.match(/const RUN = 'qa-run-' \+ Date\.now\(\)/g)).toHaveLength(1);
     expect(code).toContain(".fill('Fix kitchen tap ' + RUN);");
     expect(code).toContain("saved.set('number', await readValue(page, 'number', new RegExp('^Request\\\\s+(.+?)\\\\s+has\\\\s+been\\\\s+submitted\\\\.$')));");
-    expect(code).toContain("new RegExp('Request\\\\s+' + escapeText(savedValue('number')) + '\\\\s+has\\\\s+been\\\\s+submitted\\\\.')");
+    expect(code).toContain("new RegExp('(?<![\\\\p{L}\\\\p{N}_])Request\\\\s+' + escapeText(savedValue('number')) + '\\\\s+has\\\\s+been\\\\s+submitted\\\\.', 'u')");
     expect(code).toContain("page.getByText(savedValue('number'), { exact: true })");
-    expect(code).toContain("new RegExp('Fix\\\\s+kitchen\\\\s+tap\\\\s+' + escapeText(RUN) + '(?!\\\\w)')");
+    expect(code).toContain("new RegExp('(?<![\\\\p{L}\\\\p{N}_])Fix\\\\s+kitchen\\\\s+tap\\\\s+' + escapeText(RUN) + '(?!\\\\w)', 'u')");
     expect(codeOf(fixture().scenarios[0])).toBe(code);
   });
 
@@ -251,7 +251,7 @@ describe('the generated test', () => {
     }));
     expect(code).toContain("new RegExp('^request\\\\s+is\\\\s+(\\\\S+)$')");
     // REQ-0001 at the end of a text never matches REQ-00010.
-    expect(code).toContain("'Your\\\\s+request\\\\s+is\\\\s+' + escapeText(savedValue('number')) + '(?!\\\\w)'");
+    expect(code).toContain("'(?<![\\\\p{L}\\\\p{N}_])Your\\\\s+request\\\\s+is\\\\s+' + escapeText(savedValue('number')) + '(?!\\\\w)'");
   });
 
   it('allows 30 seconds per actor and uses the configured marker label', () => {

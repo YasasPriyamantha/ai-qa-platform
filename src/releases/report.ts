@@ -17,13 +17,21 @@ export interface ReportTest {
   baseline: string | null;
   latest: string | null;
   classification: TestClass;
-  /** For `newly failing` only: a regression when every linked requirement and screen section is unchanged (none linked counts as unchanged). */
+  /** For `newly failing`, and `still failing` with new failed steps: a regression when every linked requirement and screen section is unchanged (none linked counts as unchanged). */
   regression: boolean | null;
   /** Linked requirements that are not unchanged, as `REQ-… (changed)`, and screen sections that changed or were removed in this release. */
   requirementChanges: string[];
   /** The step the test failed at in the latest run, when known. */
   failedStep?: string;
+  /** The titles of every step the test failed at in the latest run, when known. */
+  failedSteps?: string[];
+  /** For `still failing` only: those of `failedSteps` that the baseline did not fail at; absent when it recorded no step. */
+  newFailedSteps?: string[];
 }
+
+/** The titles of the steps a recorded test failed at; a record from before Phase 10 T4 has only the first. */
+const failedStepsOf = (t: ReleaseRun['tests'][number] | undefined): string[] =>
+  t?.failedSteps?.map((step) => step.title) ?? (t?.failedStep !== undefined ? [t.failedStep] : []);
 
 /** `blocked` for a run that is not clean (timed out, infrastructure error or an incomplete report); never passing. */
 export function runState(run: ReleaseRun): 'passed' | 'failed' | 'blocked' {
@@ -95,6 +103,9 @@ export function buildReleaseReport(input: {
       // A skipped test was not checked, so it is neither fixed nor still failing (audit B16); passed → skipped stays newly failing.
       else if (b.status === 'skipped' || c.status === 'skipped') classification = 'skipped';
       else classification = c.status === 'passed' ? 'fixed' : 'still failing';
+      const failedSteps = failedStepsOf(c);
+      const known = failedStepsOf(b);
+      const newFailedSteps = classification === 'still failing' && known.length > 0 ? failedSteps.filter((title) => !known.includes(title)) : [];
       return {
         file: t.file,
         title: t.title,
@@ -102,9 +113,11 @@ export function buildReleaseReport(input: {
         baseline: b?.status ?? null,
         latest: c?.status ?? null,
         classification,
-        regression: classification === 'newly failing' ? changes.length === 0 : null,
+        regression: classification === 'newly failing' || newFailedSteps.length > 0 ? changes.length === 0 : null,
         requirementChanges: changes,
         ...(c?.failedStep !== undefined && { failedStep: c.failedStep }),
+        ...(failedSteps.length > 0 && { failedSteps }),
+        ...(newFailedSteps.length > 0 && { newFailedSteps }),
       };
     });
     // An approved test missing from the latest run is not run, also when the baseline never ran it (audit B2, T18).
@@ -183,9 +196,13 @@ export function renderReleaseReport(report: ReleaseReport, previous: ReleaseReco
       lines.push(`| ${cell(t.title)} | ${t.scenarioId ?? 'none'} | ${t.baseline ?? '-'} | ${t.latest ?? '-'} | ${detail} |`);
     }
     lines.push('');
-    const failedAt = report.tests.filter((t) => t.regression && t.failedStep)
-      .map((t) => `- REGRESSION: ${cell(t.title)} (failed at step: ${cell(t.failedStep!)})`);
+    const failedAt = [
+      ...report.tests.filter((t) => t.classification === 'newly failing' && t.regression && t.failedStep).map((t) => `- REGRESSION: ${cell(t.title)} (failed at step: ${cell(t.failedStep!)})`),
+      ...report.tests.flatMap((t) => (t.newFailedSteps ?? []).map((step) => `- NEW FAILURE: ${cell(t.title)} (failed at step: ${cell(step)})`)),
+    ];
     if (failedAt.length > 0) lines.push(...failedAt, '');
+    const failedSteps = report.tests.flatMap((t) => (t.failedSteps ?? []).map((step) => `- ${cell(t.title)} › ${cell(step)}`));
+    if (failedSteps.length > 0) lines.push('## Failed steps', '', ...failedSteps, '');
   }
 
   lines.push('## Requirement changes', '', '| Requirement | Classification | Content version | Review |', '|---|---|---|---|');

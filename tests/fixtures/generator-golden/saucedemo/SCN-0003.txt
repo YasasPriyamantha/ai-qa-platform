@@ -70,5 +70,5 @@ test('SCN-0003: Prevent login with the standard username and a wrong password', 
   await page.getByRole('textbox', { name: 'Username', exact: true }).fill(credential(page, 'SAUCEDEMO_STANDARD_USER_USERNAME', process.env.SAUCEDEMO_STANDARD_USER_USERNAME));
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill('wrong_password');
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await expect(page.getByText(new RegExp('Epic\\s+sadface:\\s+Username\\s+and\\s+password\\s+do\\s+not\\s+match\\s+any\\s+user\\s+in\\s+this\\s+service'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Epic\\s+sadface:\\s+Username\\s+and\\s+password\\s+do\\s+not\\s+match\\s+any\\s+user\\s+in\\s+this\\s+service(?![\\p{L}\\p{N}_])', 'u'))).toBeVisible();
 });

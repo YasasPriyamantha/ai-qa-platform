@@ -73,5 +73,5 @@ test('SCN-0016: Do not add a task when the title is empty', async ({ page }) => 
   await page.goto('/tasks.html');
   await page.getByRole('textbox', { name: 'Task title', exact: true }).fill('');
   await page.getByRole('button', { name: 'Add task', exact: true }).click();
-  await expect(page.getByText(new RegExp('Please\\s+enter\\s+a\\s+task\\s+title\\.'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Please\\s+enter\\s+a\\s+task\\s+title\\.', 'u'))).toBeVisible();
 });

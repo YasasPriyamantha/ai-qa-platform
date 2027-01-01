@@ -28,8 +28,8 @@ import type { JourneyRecords, RequirementWithHistory, SectionRecords } from '../
 import { journeyParts, type JourneyPart } from './journey-text.js';
 import { candidateFileOf, loadPlan, savePlan } from './plan-store.js';
 import type { ScenarioSet, TestScenario } from './scenario.js';
-import { actorPageOf, actorReasons, effectiveNameOf, normalise, PLACEHOLDER, requirementTextCheck, roleReasons, templatePattern, textPattern, valueParts, type RequirementLookup } from './scenario-rules.js';
-import { traceScenario } from './trace.js';
+import { actorPageOf, actorReasons, effectiveNameOf, normalise, PLACEHOLDER, requirementTextCheck, roleReasons, templatePattern, textPattern, valueParts, type RequirementLookup, type ValuePart } from './scenario-rules.js';
+import { isWord, traceScenario, WORD_END, WORD_START } from './trace.js';
 
 /** Maximum candidate files written per run. */
 const MAX_FILES = 20;
@@ -137,9 +137,9 @@ const READ_VALUE_LINES = [
   '',
 ];
 const ESCAPE_TEXT_LINES = [
-  '/** A saved value or the run marker as part of an expected text: escaped, any whitespace between words. */',
+  '/** A saved value or the run marker as part of an expected text: escaped (">" too: Playwright splits a selector at ">>"), any whitespace between words. */',
   'function escapeText(text: string): string {',
-  "  return text.split(/\\s+/).map((word) => word.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')).join('\\\\s+');",
+  "  return text.split(/\\s+/).map((word) => word.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&').replace(/>/g, '\\\\x3E')).join('\\\\s+');",
   '}',
   '',
 ];
@@ -191,8 +191,8 @@ const SECOND_PAGE_OF_LINES = [
   '  };',
 ];
 
-/** The test() block of a scenario with actors, after the helpers it uses: `lines` holds one statement per step, which acts on `page`. */
-function actorTestLines(s: TestScenario, lines: readonly string[], runMarkerLabel: string): string[] {
+/** The test() block of a scenario with actors, after the helpers it uses: `lines` holds one statement and `stepIds` the requirement IDs of each step, which acts on `page`. */
+function actorTestLines(s: TestScenario, lines: readonly string[], stepIds: ReadonlyArray<readonly string[]>, runMarkerLabel: string): string[] {
   const used = withoutStrings(lines.join('\n'));
   const hasPages = s.steps.some((step) => step.page);
   const sessions = new Set(s.steps.filter((step) => step.page === 'session').map(actorPageOf)).size;
@@ -217,8 +217,9 @@ function actorTestLines(s: TestScenario, lines: readonly string[], runMarkerLabe
     ] : []),
     ...(hasPages ? SECOND_PAGE_OF_LINES : PAGE_OF_LINES),
     '  try {',
+    // The number tells repeated titles apart; the IDs trace a failed check to its requirements (Phase 10 T4).
     ...s.steps.flatMap((step, i) => [
-      `    await test.step(${str(`${step.actor}${step.page ? ` (${step.page})` : ''}: ${stepTitle(step)}`)}, async () => {`,
+      `    await test.step(${str(`[${i + 1}] ${step.actor}${step.page ? ` (${step.page})` : ''}: ${stepTitle(step)}${step.action === 'expect' ? ` (${stepIds[i].join(', ') || 'no requirement'})` : ''}`)}, async () => {`,
       `      const page = await pageOf(${str(step.actor ?? '')}${hasPages ? `, ${str(step.page ?? '')}` : ''});`,
       `      ${lines[i]}`,
       '    });',
@@ -230,7 +231,7 @@ function actorTestLines(s: TestScenario, lines: readonly string[], runMarkerLabe
   ];
 }
 
-/** What a step does, for its test.step title and the reviewer: never a typed value. */
+/** What a step does, for the reviewer and, after its number and actor, its test.step title: never a typed value. */
 export function stepTitle({ action, target, value, assertion, within, items, wait, saveAs }: TestScenario['steps'][number]): string {
   const scope = within ? `${within.role}${within.containing ? ` containing "${within.containing}"` : ''}` : '';
   const inScope = scope && ` in ${scope}`;
@@ -287,12 +288,28 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
 
   /** A typed value of a scenario with actors: its literal parts, saved values and run marker, joined when the test runs. */
   const joined = (value: string): string => valueParts(value).map((p) => (p.kind === 'text' ? str(p.text) : p.kind === 'run' ? 'RUN' : `savedValue(${str(p.text)})`)).join(' + ') || str('');
-  /** An expected text with markers. At an edge, a saved value must be whole: REQ-0001 never matches REQ-00010. */
-  const markedPattern = (value: string, literalPattern = typographicPattern): string => valueParts(value).map((p, i, all) => {
-    if (p.kind === 'text') return str(literalPattern(p.text));
-    const code = `escapeText(${joined(p.kind === 'run' ? '{{run}}' : `{{saved:${p.text}}}`)})`;
-    return `${i === 0 ? "'(?<!\\\\w)' + " : ''}${code}${i === all.length - 1 ? " + '(?!\\\\w)'" : ''}`;
-  }).join(' + ');
+  /**
+   * The RegExp of an expected text, with or without markers. At an edge, a saved value must be whole: REQ-0001 never
+   * matches REQ-00010. So must a literal word at the edge of a text of 4 or more characters ("Total: 10" never matches
+   * "Total: 100"), unless the text is a fragment with "…"; an edge next to punctuation is left open (Phase 10 T4).
+   */
+  const textRegExp = (value: string, literalPattern = typographicPattern): string => {
+    const parts = valueParts(value);
+    const isExact = normalise(value).length >= 4 && !/…|\.\.\./.test(value);
+    const isWordEdge = (part: ValuePart | undefined, at: 0 | -1) => isExact && part?.kind === 'text' && isWord([...part.text].at(at));
+    const [start, end] = [isWordEdge(parts[0], 0), isWordEdge(parts.at(-1), -1)];
+    const source = parts.map((p, i) => {
+      const [isFirst, isLast] = [i === 0, i === parts.length - 1];
+      if (p.kind === 'text') {
+        const pattern = literalPattern(p.text);
+        // Playwright splits a selector at a ">>" in a pattern with the u flag.
+        return str(`${isFirst && start ? WORD_START : ''}${start || end ? pattern.replaceAll('>', '\\x3E') : pattern}${isLast && end ? WORD_END : ''}`);
+      }
+      const code = `escapeText(${joined(p.kind === 'run' ? '{{run}}' : `{{saved:${p.text}}}`)})`;
+      return `${isFirst ? "'(?<!\\\\w)' + " : ''}${code}${isLast ? " + '(?!\\\\w)'" : ''}`;
+    }).join(' + ');
+    return `new RegExp(${source}${start || end ? ", 'u'" : ''})`;
+  };
 
   /** An address of a scenario with actors: each saved value is URL-encoded when the test runs. */
   const addressExpr = (value: string): string => valueParts(value).map((p) => (p.kind === 'text' ? str(p.text) : `encodeURIComponent(${joined(`{{saved:${p.text}}}`)})`)).join(' + ') || str('');
@@ -326,13 +343,18 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     const { action, target, value, assertion, within, items } = step;
     if (step.locatorSource === 'needs-observation') reasons.push(`step ${n}: locator ${target?.role} "${target?.name}" needs observation`);
     // The row is found by an element inside it (or itself), not by hasText: a row's own text joins its cells without a space.
-    const scope = `page${within ? `.getByRole(${str(within.role)})${within.containing ? `.filter({ has: page.getByText(new RegExp(${markedPattern(within.containing.trim(), textPattern)})) })` : ''}` : ''}`;
+    const scope = `page${within ? `.getByRole(${str(within.role)})${within.containing ? `.filter({ has: page.getByText(${textRegExp(within.containing.trim(), textPattern)}) })` : ''}` : ''}`;
     const loc = target ? `${scope}.getByRole(${str(target.role)}, { name: ${str(target.name)}, exact: true })` : '';
     // A check that waits tries once per second, each time on the page opened again (DEC-051 item 9).
     const timeout = step.wait ? '{ timeout: 1_000 }' : '';
     const andTimeout = timeout && `, ${timeout}`;
-    const check = (code: string) => (step.wait ? `await expect(async () => { await page.goto(page.url()); ${code} }).toPass({ intervals: [1_000], timeout: 10_000 });` : code);
-    const textVisible = (pattern: string) => check(`await expect(${scope}.getByText(${pattern})).toBeVisible(${timeout});`);
+    // With actors, only the outermost assertion is soft, so the test runs on after a broken check (Phase 10 T4). One
+    // inside toPass stays hard: a soft one would fail the test even when a later try passes.
+    const outer = multiActor ? 'expect.soft' : 'expect';
+    const check = (assertion: (expect: string) => string) => (step.wait
+      ? `await ${outer}(async () => { await page.goto(page.url()); await ${assertion('expect')}; }).toPass({ intervals: [1_000], timeout: 10_000 });`
+      : `await ${assertion(outer)};`);
+    const textVisible = (pattern: string) => check((expect) => `${expect}(${scope}.getByText(${pattern})).toBeVisible(${timeout})`);
     if (action === 'goto' && value !== null && !target) {
       // Resolved as Playwright resolves it, so `//host` and `/\host` are checked as the hosts they name (A2).
       const error = urlError(URL.canParse(value, baseUrl) ? new URL(value, baseUrl).href : value, allowedDomains);
@@ -346,39 +368,40 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
     if (action === 'press' && value) return `await ${target ? loc : 'page.keyboard'}.press(${str(value)});`;
     if (action === 'expect' && assertion === 'visible' && target) {
       trace(n, [target.name]);
-      return check(`await expect(${loc}).toBeVisible(${timeout});`);
+      return check((expect) => `${expect}(${loc}).toBeVisible(${timeout})`);
     }
     if (action === 'expect' && assertion === 'text' && !target && value) {
       trace(n, [value]);
       const parts = multiActor ? valueParts(value.trim()) : [];
       if (parts.length === 1 && parts[0].kind === 'saved') return textVisible(`${joined(value.trim())}, { exact: true }`);
-      if (parts.some((p) => p.kind !== 'text')) return textVisible(`new RegExp(${markedPattern(value.trim())})`);
-      const pattern = (multiActor ? typographicPattern : textPattern)(value.trim());
+      if (parts.some((p) => p.kind !== 'text')) return textVisible(textRegExp(value.trim()));
+      const literalPattern = multiActor ? typographicPattern : textPattern;
+      const pattern = literalPattern(value.trim());
       // Under 4 characters the match is exact, so "1" does not match "10" (S5). Otherwise an escaped, case-sensitive
       // pattern that allows any whitespace between words: a message that shares its element with a close "×" or an icon
-      // still matches, but "Saved" does not match "Not saved" (S5b, D1). Several matching elements fail in strict mode.
+      // still matches, but "Saved" does not match "Not saved" (S5b, D1), nor "worker1" "worker12" (textRegExp). Several matching elements fail in strict mode.
       if (normalise(value).length < 4) return textVisible(pattern === textPattern(value.trim()) ? `${str(value)}, { exact: true }` : `new RegExp(${str(`^\\s*${pattern}\\s*$`)})`);
-      return textVisible(`new RegExp(${str(pattern)})`);
+      return textVisible(textRegExp(value.trim(), literalPattern));
     }
     if (action === 'expect' && assertion === 'url' && !target && value) {
       const error = urlError(value.startsWith('/') ? new URL(value, baseUrl).href : value, allowedDomains);
       if (error) reasons.push(`step ${n}: url ${value}: ${error}`);
       // With actors, the path only: a query, a fragment and a trailing slash do not count (DEC-051 item 6).
-      if (multiActor && !error) return check(`await expect(page).toHaveURL((url: URL) => url.pathname.replace(/\\/+$/, '') === ${pathExpr(value)}${andTimeout});`);
+      if (multiActor && !error) return check((expect) => `${expect}(page).toHaveURL((url: URL) => url.pathname.replace(/\\/+$/, '') === ${pathExpr(value)}${andTimeout})`);
       const url = error ? value : new URL(value, baseUrl).href;
       trace(n, [value, url]);
       return `await expect(page).toHaveURL(${str(url)});`;
     }
-    if (action === 'expect' && assertion === 'hidden') return check(target ? `await expect(${loc}).toBeHidden(${timeout});` : `await expect(${scope}).toHaveCount(0${andTimeout});`);
-    if (action === 'expect' && assertion === 'disabled') return check(`await expect(${loc}).toBeDisabled(${timeout});`);
-    if (action === 'expect' && assertion === 'value' && value !== null) return check(`await expect(${loc}).toHaveValue(${joined(value)}${andTimeout});`);
+    if (action === 'expect' && assertion === 'hidden') return check((expect) => (target ? `${expect}(${loc}).toBeHidden(${timeout})` : `${expect}(${scope}).toHaveCount(0${andTimeout})`));
+    if (action === 'expect' && assertion === 'disabled') return check((expect) => `${expect}(${loc}).toBeDisabled(${timeout})`);
+    if (action === 'expect' && assertion === 'value' && value !== null) return check((expect) => `${expect}(${loc}).toHaveValue(${joined(value)}${andTimeout})`);
     if (action === 'expect' && assertion === 'count' && value) {
       const limit = /^at most (\d+)$/.exec(value)?.[1];
-      return check(limit ? `await expect.poll(() => ${loc || scope}.count()${andTimeout}).toBeLessThanOrEqual(${limit});` : `await expect(${scope}).toHaveCount(${value}${andTimeout});`);
+      return check((expect) => (limit ? `${expect}.poll(() => ${loc || scope}.count()${andTimeout}).toBeLessThanOrEqual(${limit})` : `${expect}(${scope}).toHaveCount(${value}${andTimeout})`));
     }
     if (action === 'expect' && assertion === 'order' && items) {
       // useInnerText keeps the cells of a row apart.
-      return check(`await expect(${scope}).toContainText([${items.map((item) => `new RegExp(${markedPattern(item.trim())})`).join(', ')}], { useInnerText: true${step.wait ? ', timeout: 1_000' : ''} });`);
+      return check((expect) => `${expect}(${scope}).toContainText([${items.map((item) => textRegExp(item.trim())).join(', ')}], { useInnerText: true${step.wait ? ', timeout: 1_000' : ''} })`);
     }
     if (action === 'back') return 'await page.goBack();';
     if (action === 'save' && value) {
@@ -393,17 +416,20 @@ export function renderScenario(s: TestScenario, set: ScenarioSet, ctx: GenerateC
   if (!multiActor) quotes.forEach((q, i) => { if (!covered.has(i)) reasons.push(`expected result "${q}" has no expect step`); });
   if (reasons.length > 0) return { reasons };
 
+  // With actors, the requirements that the steps' checks prove (Phase 10 T4).
+  const stepIds = derived?.steps.map((step) => step.requirementIds) ?? [];
+  const headerIds = multiActor ? s.requirementIds.filter((id) => stepIds.some((ids) => ids.includes(id))) : s.requirementIds;
   const code = [
     '// Candidate test generated by the AI QA platform (DEC-041). Not approved; regenerate instead of editing.',
     `// Scenario: ${s.scenarioId}`,
-    normalise(`// Requirements: ${s.requirementIds.map((id) => `${id} (version ${s.requirementVersions[id]})`).join(', ')}`),
+    normalise(`// Requirements: ${headerIds.map((id) => `${id} (version ${s.requirementVersions[id]})`).join(', ')}`),
     `// Plan: ${set.planId}`,
     normalise(`// Explorations: ${set.explorationIds.join(', ')}`),
     ...(s.journey ? [normalise(`// Journey: ${s.journey.journeyId} (${s.journey.pathId ?? 'main'}), version ${s.journey.contentVersion}`)] : []),
     '',
     ...(multiActor ? [
       ...boundaryLines(ctx.config, usesCredential, true),
-      ...actorTestLines(s, lines, ctx.config.runMarkerLabel ?? 'qa-run'),
+      ...actorTestLines(s, lines, stepIds, ctx.config.runMarkerLabel ?? 'qa-run'),
     ] : [
       ...boundaryLines(ctx.config, usesCredential),
       `test(${str(`${s.scenarioId}: ${s.title}`)}, async ({ page }) => {`,

@@ -217,11 +217,11 @@ describe('second saved values and second pages on Service Desk (Phase 10 T3)', (
   }, RUN_TIMEOUT);
 
   it("a changed denied text fails only the two-numbers scenario, where customer2 opens customer1's request", async () => {
-    await expectOnlyFailure(() => (html, status) => (status === 403 ? html.replace(DENIED, 'Nothing to see here.') : html), TWO_NUMBERS, `customer2: expect text "${DENIED}"`);
+    await expectOnlyFailure(() => (html, status) => (status === 403 ? html.replace(DENIED, 'Nothing to see here.') : html), TWO_NUMBERS, `[25] customer2: expect text "${DENIED}" (SD-010)`);
   }, RUN_TIMEOUT);
 
   it('a missing message for a late action fails only the stale-tab scenario, in the tab of admin1', async () => {
-    await expectOnlyFailure(() => (html) => html.replaceAll(NOT_AVAILABLE, ''), STALE_TAB, `admin1 (tab): expect text "${NOT_AVAILABLE}"`);
+    await expectOnlyFailure(() => (html) => html.replaceAll(NOT_AVAILABLE, ''), STALE_TAB, `[23] admin1 (tab): expect text "${NOT_AVAILABLE}" (SD-007)`);
   }, RUN_TIMEOUT);
 
   it('a list that hides requests from another session fails only the two-sessions scenario, in the session', async () => {
@@ -231,7 +231,7 @@ describe('second saved values and second pages on Service Desk (Phase 10 T3)', (
       if (req.method === 'POST' && req.url === '/customer/requests/new') senders.add(req.headers.cookie);
       const isHidden = req.url === '/customer/requests' && !senders.has(req.headers.cookie);
       return (html) => (isHidden ? html.replace(/<tbody>[^]*<\/tbody>/, '<tbody></tbody>') : html);
-    }, TWO_SESSIONS, 'customer1 (session): expect text "Submitted" in row containing "{{saved:number}}"');
+    }, TWO_SESSIONS, '[16] customer1 (session): expect text "Submitted" in row containing "{{saved:number}}" (SD-009)');
   }, RUN_TIMEOUT);
 
   it('used no live AI and left the repository unchanged', () => {

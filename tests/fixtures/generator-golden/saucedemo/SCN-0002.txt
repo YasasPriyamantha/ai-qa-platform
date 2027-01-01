@@ -69,5 +69,5 @@ test('SCN-0002: Prevent login when the username is empty', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(credential(page, 'SAUCEDEMO_STANDARD_USER_PASSWORD', process.env.SAUCEDEMO_STANDARD_USER_PASSWORD));
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await expect(page.getByText(new RegExp('Epic\\s+sadface:\\s+Username\\s+is\\s+required'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Epic\\s+sadface:\\s+Username\\s+is\\s+required(?![\\p{L}\\p{N}_])', 'u'))).toBeVisible();
 });

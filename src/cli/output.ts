@@ -147,7 +147,7 @@ function displayPrimaryReason(reason: string, message: string): void {
 }
 
 /**
- * Display each failed test, with the step it failed at when known. No error message text.
+ * Display each failed test with every step it failed at, when known, and the step's error (cleaned by the report parser).
  */
 function displayFailedTests(tests: TestResult[]): void {
   const failed = tests.filter((t) => t.status === 'failed');
@@ -156,7 +156,11 @@ function displayFailedTests(tests: TestResult[]): void {
   console.log('  Failed tests:');
   for (const t of failed) {
     console.log(`    ✗ ${t.title}`);
-    if (t.failedStep) console.log(`      failed at step: ${t.failedStep}`);
+    if (!t.failedSteps && t.failedStep) console.log(`      failed at step: ${t.failedStep}`);
+    for (const step of t.failedSteps ?? []) {
+      console.log(`      failed at step: ${step.title}`);
+      console.log(`      error: ${step.error}`);
+    }
   }
 }
 

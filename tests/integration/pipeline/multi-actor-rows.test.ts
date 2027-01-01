@@ -54,6 +54,8 @@ describe('rows, saved addresses and new checks on the Service Desk demo app (P6)
   let baseUrl: string;
   /** Puts line breaks around the confirmation message in the HTML, as many apps have (the P5 save limitation). */
   let padMessages = false;
+  /** While on, the three lists that customer1 opens after admin1's approval still show the old status (Phase 10 T4). */
+  const lateChange = { isOn: false, isApproved: false, hidden: 0 };
   const servers: Server[] = [];
 
   const listen = async (handler: RequestListener, host: string, port: number) => {
@@ -84,6 +86,12 @@ describe('rows, saved addresses and new checks on the Service Desk demo app (P6)
     const handler: RequestListener = (req, res) => {
       const end = res.end.bind(res) as (body?: string) => ServerResponse;
       if (padMessages) res.end = ((body?: string) => end(body?.replace(/(role="status">)(.*?)(<\/p>)/, '$1\n    $2\n  $3'))) as typeof res.end;
+      if (lateChange.isOn && req.method === 'POST' && /^\/admin\/requests\/REQ-\d+$/.test(req.url ?? '')) lateChange.isApproved = true;
+      if (lateChange.isOn && lateChange.isApproved && lateChange.hidden < 3 && req.method === 'GET' && req.url === '/customer/requests') {
+        lateChange.hidden++;
+        const send = res.end.bind(res) as (body?: string) => ServerResponse;
+        res.end = ((body?: string) => send(body?.replaceAll('Assigned', 'Submitted'))) as typeof res.end;
+      }
       app(req, res);
     };
     const port = await listen(handler, '127.0.0.1', 0);
@@ -162,5 +170,15 @@ describe('rows, saved addresses and new checks on the Service Desk demo app (P6)
     padMessages = true;
     await validate('SCN-0002');
     expect((await requests()).map((r) => r.number)).toHaveLength(7);
+  }, TEST_TIMEOUT);
+
+  it('passes a wait check whose status changes late: only its third try shows it (Phase 10 T4)', async () => {
+    // The goto before the check and its first two tries see the old status. The tries inside toPass must not fail the test.
+    lateChange.isOn = true;
+    const ran = await cli(() => executeRunCommand(configPath, root)).finally(() => { lateChange.isOn = false; });
+    console.log(`late change: exit code ${ran.code}, ${/\d+ passed/.exec(ran.out)?.[0]}, ${lateChange.hidden} hidden responses`);
+    expect(ran.code, ran.out).toBe(0);
+    expect(ran.out).toMatch(/1 passed/);
+    expect(lateChange.hidden).toBe(3);
   }, TEST_TIMEOUT);
 });

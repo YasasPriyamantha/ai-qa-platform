@@ -1,8 +1,9 @@
 /**
- * Scenarios without actors render exactly as before multi-actor scenarios (Phase 9 task P5).
+ * Scenarios without actors render exactly as before multi-actor scenarios (Phase 9 task P5), except for anchored texts.
  *
  * tests/fixtures/generator-golden/ holds what the generator rendered, before P5 changed any code, for the 19
- * approved scenarios of the three projects that have plans. The files are .txt because typecheck includes tests/.
+ * approved scenarios of the three projects that have plans. Phase 10 T4 regenerated the 13 with a text check of 4 or
+ * more characters, which now matches only at word boundaries. The files are .txt because typecheck includes tests/.
  */
 
 import { describe, it, expect } from 'vitest';

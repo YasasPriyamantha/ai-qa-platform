@@ -71,5 +71,5 @@ test('SCN-0005: Prevent login with an incorrect password', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill('wrong-password');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL('http://localhost:4310/');
-  await expect(page.getByText(new RegExp('Username\\s+or\\s+password\\s+is\\s+incorrect\\.'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Username\\s+or\\s+password\\s+is\\s+incorrect\\.', 'u'))).toBeVisible();
 });

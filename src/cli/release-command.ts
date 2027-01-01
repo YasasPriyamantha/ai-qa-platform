@@ -347,7 +347,9 @@ export function executeReleaseReportCommand(options: ReleaseCreateOptions): numb
     const counts = new Map<string, number>();
     for (const t of report.tests) counts.set(t.classification, (counts.get(t.classification) ?? 0) + 1);
     console.log(`  Tests: ${[...counts].map(([c, n]) => `${n} ${c}`).join(', ') || 'none'}`);
-    for (const t of report.tests.filter((x) => x.regression)) console.log(`  REGRESSION: ${t.title}${t.failedStep ? ` (failed at step: ${t.failedStep})` : ''}`);
+    for (const t of report.tests.filter((x) => x.classification === 'newly failing' && x.regression)) console.log(`  REGRESSION: ${t.title}${t.failedStep ? ` (failed at step: ${t.failedStep})` : ''}`);
+    for (const t of report.tests) for (const step of t.newFailedSteps ?? []) console.log(`  NEW FAILURE: ${t.title} (failed at step: ${step})`);
+    for (const t of report.tests) for (const step of t.failedSteps ?? []) console.log(`  FAILED STEP: ${t.title} › ${step}`);
     for (const t of report.tests.filter((x) => x.classification === 'not run')) console.log(`  NOT RUN: ${t.title}`);
   }
   console.log(`  Pending reviews: ${report.pending.length}; needs tests: ${report.needsTests.length === 0 ? 'none' : report.needsTests.join(', ')}`);

@@ -1661,6 +1661,43 @@ CI on the P19 commit (`0629e73`): green, confirmed by the user (2026-12-27).
 - When an actor's tab comes before its own page, the own page's first-goto refusal still says "a new browser context starts on an empty page".
 - For T4: `tests/unit/planning/second-values-and-pages.test.ts` pins step titles and rendered save and text code, and the pipeline test pins the three failing titles. T4's step numbers, requirement IDs and exact-text rendering change both, so T4's allowed tests must name both files (the "Amended in T3" note names only the pipeline test).
 
+**Phase 10 task T4 done (2027-01-01).** Every failed check now counts. What changed:
+- **Soft checks:** in scenarios with actors, the outermost assertion of each check is soft (`expect.soft`, `expect.soft.poll`, or `expect.soft(async …).toPass` for a `wait` check), so the test runs on and fails at its end. Assertions inside `toPass`, saves and actions stay hard. Single-actor code has no soft check.
+- **Traceable titles:** each step title starts with its stored step number (`[32] worker1: …`), and each check's title ends with its requirement IDs or `(no requirement)`. The `// Requirements:` header of such a test is the union of its steps' IDs. `stepTitle`, and so `approve`'s `Check:` lines, are unchanged.
+- **Every failed step recorded:** the report parser keeps every failed top-level step with its error (colour codes removed, secret credential values as `[REDACTED]` in every form, one line, at most 300 characters). The run summary prints them all, and the release record stores them in the optional `failedSteps`; `failedStep` stays the first.
+- **Compared check by check:** a still-failing test that fails at a step the baseline didn't have gets a `NEW FAILURE:` line and counts as a regression, unless a linked requirement changed or the baseline has no step data. `release report` lists every failed step (`FAILED STEP:` lines, and `## Failed steps` in the file).
+- **Exact text:** a literal text of 4 or more characters matches only at word boundaries in every new render (texts, items of an order, and the text that finds a row). Shorter texts stay exact, and a text with `…` stays a fragment.
+- **Proof:**
+  - Release v3 of `service-desk-pipeline.test.ts` has two faults in J01. Its record holds both failed steps, `[32] worker1: expect text "New job {{saved:number}} has been assigned to you." in listitem containing "{{saved:number}}" (SD-022)` and `[53] customer1: expect text "Booked time: 10:00" (SD-010)`. The report prints one `NEW FAILURE:` line, for step 53 (v2 failed only at step 32), `FAILED STEP:` lines for both, no `REGRESSION:` line, and `FAIL (1 regression(s))`.
+  - Late change under `wait` (`multi-actor-rows.test.ts`): with the old status shown in three responses, only the check's third try saw the new one; exit code 0, `1 passed`, all three hidden responses used.
+- **Existing tests changed in T4,** each allowed by the plan or its "Amended in T4" note:
+  - 13 goldens regenerated, one line each, because their text check is now anchored: release-demo SCN-0003, 0004, 0005, 0010 and 0016; saucedemo SCN-0001 to 0004; the-internet SCN-0002 to 0005. The doc comment of `generator-golden.test.ts` says why;
+  - `tests/unit/planning/generate-command.test.ts`: four tests — the anchored patterns, and the helper that reads a pattern accepts the `u` flag;
+  - `tests/unit/planning/actor-credentials.test.ts`: one test — the anchored pattern;
+  - `tests/unit/planning/multi-actor.test.ts`: three tests — numbered titles with IDs, and anchored patterns;
+  - `tests/unit/planning/multi-actor-rows.test.ts`: the rendered-code tests — soft checks, numbered titles with IDs and anchored patterns; `patternOf` accepts the `u` flag;
+  - `tests/unit/planning/second-values-and-pages.test.ts`: two tests — numbered titles;
+  - `tests/unit/cli/output.test.ts`: one test — it pinned "no error message text"; it now checks every failed step with its cleaned error, a result with only `failedStep`, and that the test's own raw error is still not printed;
+  - `tests/unit/releases/release-report.test.ts`: two tests — the recorded entry has `failedSteps`, and the file has the section `## Failed steps`;
+  - `tests/integration/pipeline/service-desk-pipeline.test.ts` and `second-values-and-pages.test.ts`: the expected step titles; the first also gains the v3 test. `multi-actor-rows.test.ts` only gains the switch and the late-change test.
+  - `tests/unit/reporting/report-parser.test.ts` was allowed to change but didn't need to.
+- **Tests:** unit 2,549 before, 2,595 of 2,595 passed after; integration 81 before, 83 of 83 passed after (Windows). **Lines changed in `src/`:** 234 (159 added, 75 removed), below the estimate of 300–450.
+- **Old-code check** (the new tests run with `src/` from `cd58f04`): 35 of the 48 new tests fail and 13 pass on both versions, because they pin what must not change: an edge next to punctuation, a text under 4 characters and the two fragments with `…` or `...` (each on both paths), a text with a saved value at both edges, a record without either field, a record with only `failedStep`, a test without failed steps, and the late change (a hard `toPass` also retries).
+- **Deviations from the T4 prompt:**
+  - the generated `escapeText` helper also writes `>` as `\x3E`, because a saved value that holds `>>` would break an anchored pattern just as a literal one does;
+  - the old-code check was run twice for two files: the first time, one new test failed on a mistake in its own test config, and one row passed on the old code only because of letter case.
+
+**Known limitations (T4):**
+- Actions have no timeout, so after a failed soft check an action that can't proceed waits until the test's timeout; its step error is `Test ended.`, and no later step of that test runs, so the checks after it are not seen.
+- Each failed soft check first waits for its expect timeout (5 s; 10 s for a `wait` check), so a test with many failed checks can reach its test timeout, with the same effect.
+- Single-actor tests have no steps, so they record no failed step, and `NEW FAILURE` can't apply to them. In Service Desk these are scenarios with one person: 5 of the 11 tests approved in Phase 9, and any T5 plain plan with `actors` null. Section 4 of the plan traces them by their `// Requirements:` header.
+- A failure outside any step (the browser guard, checked after the test) is in no failed step, and a test timeout shows only as `Test ended.` on the running step. The release record keeps no error for a test without failed steps, so T8 has none to show for it.
+- `failedSteps` lists every failed step, actions and saves included; only expect steps carry IDs.
+- Approved tests aren't re-rendered, so the already approved actor tests keep hard checks and titles without numbers. A candidate generated before T4 must be regenerated and validated before `approve`. A re-approved test's steps are renumbered, so on its first compared run all its still-failing steps count as new.
+- A number followed by a decimal point or comma still passes: "Total: 10" passes on "Total: 10.5".
+- Plans made before T2 change their `// Requirements:` header at render time to the union of their steps' IDs (the rows fixture lists 8 IDs and renders 7).
+- Playwright's error repeats the locator, so with a long text the 300 characters can end before its call log.
+
 **Later phases (DEC-052):**
 - **Phase 9 — Client features (closed 2026-12-27, with exit criterion 6 not met; `docs/PHASE_9_PLAN.md`):** import the client's document format, and multi-actor journeys.
 - **Phase 10 — Handover (in progress; `docs/PHASE_10_PLAN.md`):** detection the platform owns (traces, coverage, every failed check), a blind retest on Service Desk V3, a plain-language QA report, company setup with `init`, and safety (DEC-052).
@@ -1683,7 +1720,7 @@ CI on the P19 commit (`0629e73`): green, confirmed by the user (2026-12-27).
 
 ## 14. Immediate next actions
 
-1. Phase 10 (`docs/PHASE_10_PLAN.md`): T4, every failed check counts. Independent helpers build Service Desk V3 in secret (T7).
+1. Phase 10 (`docs/PHASE_10_PLAN.md`): T5, a live rehearsal on V1. Independent helpers build Service Desk V3 in secret (T7).
 
 ## References
 

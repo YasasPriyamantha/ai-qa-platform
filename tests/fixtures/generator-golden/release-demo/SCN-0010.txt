@@ -75,5 +75,5 @@ test('SCN-0010: Add a task with a non-empty title', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Add task', exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'Task title', exact: true }).fill('Check deployment logs');
   await page.getByRole('button', { name: 'Add task', exact: true }).click();
-  await expect(page.getByText(new RegExp('Check\\s+deployment\\s+logs'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Check\\s+deployment\\s+logs(?![\\p{L}\\p{N}_])', 'u'))).toBeVisible();
 });

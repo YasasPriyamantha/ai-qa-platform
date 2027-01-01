@@ -152,8 +152,8 @@ describe('saveAs', () => {
 
   it('is the map key and the step title of the generated save, which is unchanged without it', () => {
     const code = codeOf(scenario([SAVE, SHOWN, SAVE_2, SHOWN_2]));
-    for (const name of ['number', 'number2']) {
-      expect(code).toContain(`await test.step('customer1: save ${name} from "${TEMPLATE}"', async () => {`);
+    for (const [name, n] of [['number', 8], ['number2', 10]]) {
+      expect(code).toContain(`await test.step('[${n}] customer1: save ${name} from "${TEMPLATE}"', async () => {`);
       expect(code).toContain(`saved.set('${name}', await readValue(page, '${name}', new RegExp('^Request\\\\s+(.+?)\\\\s+has\\\\s+been\\\\s+submitted\\\\.$')));`);
     }
     expect(code).toContain("escapeText(savedValue('number2'))");
@@ -253,7 +253,7 @@ describe('page', () => {
     expect(code.match(/browser\.newContext\(\)/g)).toHaveLength(1);
     expect(code).toMatch(/const context = await browser\.newContext\(\);\n    contexts\.set\(key, context\);\n    await guard\(context\);/);
     expect(code).toContain('await Promise.allSettled([...contexts.values()].map((context) => context.close()));');
-    for (const [title, page] of [['customer1: goto /login', ''], ['customer1 (tab): goto /customer/requests', 'tab'], ['customer1 (session): goto /login', 'session']]) {
+    for (const [title, page] of [['[1] customer1: goto /login', ''], ['[10] customer1 (tab): goto /customer/requests', 'tab'], ['[12] customer1 (session): goto /login', 'session']]) {
       expect(code).toContain(`await test.step('${title}', async () => {\n      const page = await pageOf('customer1', '${page}');`);
     }
   });

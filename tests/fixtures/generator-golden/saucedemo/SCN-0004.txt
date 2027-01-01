@@ -70,5 +70,5 @@ test('SCN-0004: Prevent login for a locked-out user', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Username', exact: true }).fill(credential(page, 'SAUCEDEMO_LOCKED_OUT_USERNAME', process.env.SAUCEDEMO_LOCKED_OUT_USERNAME));
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill(credential(page, 'SAUCEDEMO_LOCKED_OUT_PASSWORD', process.env.SAUCEDEMO_LOCKED_OUT_PASSWORD));
   await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await expect(page.getByText(new RegExp('Epic\\s+sadface:\\s+Sorry,\\s+this\\s+user\\s+has\\s+been\\s+locked\\s+out\\.'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])Epic\\s+sadface:\\s+Sorry,\\s+this\\s+user\\s+has\\s+been\\s+locked\\s+out\\.', 'u'))).toBeVisible();
 });

@@ -142,7 +142,7 @@ describe('generate', { timeout: 30_000 }, () => {
       [['SD-003', 'Signed in as customer1'], ['SD-013', 'Assigned worker: worker1']])]);
     expect(generate(), logs).toBe(0);
     expect(candidate()).toContain(".selectOption('worker1');");
-    expect(candidate()).toContain("new RegExp('Signed\\\\s+in\\\\s+as\\\\s+customer1')");
+    expect(candidate()).toContain("new RegExp('(?<![\\\\p{L}\\\\p{N}_])Signed\\\\s+in\\\\s+as\\\\s+customer1(?![\\\\p{L}\\\\p{N}_])', 'u')");
   });
 
   it('still refuses a password value, and a placeholder of an unknown actor or key', () => {

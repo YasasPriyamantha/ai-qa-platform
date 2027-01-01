@@ -208,11 +208,16 @@ describe('displayRunComplete', () => {
     expect(output).toContain('html_report_missing');
   });
 
-  it('lists each failed test with the step it failed at, and no error message text (Phase 9 Demo task 1)', () => {
+  it("lists each failed test with every step it failed at and the step's error, and not the test's own error text (Phase 9 Demo task 1, Phase 10 T4)", () => {
     const test = (title: string, status: 'passed' | 'failed', extra: object = {}) =>
       ({ titlePath: [title], title, file: 'J01.spec.ts', status, duration: 1, retried: false, ...extra });
     const tests = [
-      test('J01.spec.ts > J01: approved and booked', 'failed', { error: 'expect(locator) secret detail', failedStep: 'worker1: accept job REQ-0007 › worker1: see the notification' }),
+      test('J01.spec.ts > J01: approved and booked', 'failed', {
+        error: 'expect(locator) secret detail', failedStep: 'worker1: accept job REQ-0007 › worker1: see the notification',
+        failedSteps: [{ title: 'worker1: accept job REQ-0007 › worker1: see the notification', error: 'first [REDACTED] error' }, { title: '[9] admin1: expect text "Booked" (SD-015)', error: 'second error' }],
+      }),
+      // A result with only the first step.
+      test('J03.spec.ts > J03: older', 'failed', { failedStep: 'customer1: sign in' }),
       test('J02.spec.ts > J02: rejected', 'failed', { error: 'boom' }),
       test('access.spec.ts > Access: passes', 'passed'),
     ];
@@ -224,10 +229,15 @@ describe('displayRunComplete', () => {
     displayRunComplete(createMockMetadata(), result);
 
     const start = consoleOutput.indexOf('  Failed tests:');
-    expect(consoleOutput.slice(start, start + 5)).toEqual([
+    expect(consoleOutput.slice(start, start + 10)).toEqual([
       '  Failed tests:',
       '    ✗ J01.spec.ts > J01: approved and booked',
       '      failed at step: worker1: accept job REQ-0007 › worker1: see the notification',
+      '      error: first [REDACTED] error',
+      '      failed at step: [9] admin1: expect text "Booked" (SD-015)',
+      '      error: second error',
+      '    ✗ J03.spec.ts > J03: older',
+      '      failed at step: customer1: sign in',
       '    ✗ J02.spec.ts > J02: rejected',
       '',
     ]);

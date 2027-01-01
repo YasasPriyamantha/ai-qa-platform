@@ -8,9 +8,8 @@
  */
 
 import { resolve } from 'node:path';
-import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths, secretVariables } from '../projects/index.js';
+import { loadPhase2ProjectConfig, ConfigValidationError, getProjectStoragePaths } from '../projects/index.js';
 import { loadJourneys, loadRequirementRegistry, loadSections } from '../requirements/index.js';
-import { credentialForms } from '../provider-secrets/credential-forms.js';
 import { runPlaywrightTests, checkTargetReachable } from '../test-execution/index.js';
 import { reconcileRunResult } from '../reporting/index.js';
 import type { ScenarioSet, ScenarioValidation } from '../planning/scenario.js';
@@ -18,7 +17,7 @@ import { loadPlan, savePlan } from '../planning/plan-store.js';
 import { decideVerdict, preCheck, VALIDATION_RUNS, type Execution } from '../planning/validator.js';
 import { PLATFORM_ROOT } from '../platform-root.js';
 import { displayError } from './output.js';
-import { EXIT_SUCCESS, EXIT_FAILURE, DEFAULT_TIMEOUT_MS, roleCredentialEnv } from './run-command.js';
+import { EXIT_SUCCESS, EXIT_FAILURE, DEFAULT_TIMEOUT_MS, roleCredentialEnv, secretCredentialForms } from './run-command.js';
 
 export interface ValidateCommandOptions {
   readonly configPath: string;
@@ -88,8 +87,7 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
   }
 
   // Secret credential values, in any escaped or encoded form, never reach the record or the console, even inside an error message.
-  const secret = secretVariables(config.actors);
-  const forms = credentialForms(Object.entries(credentials).filter(([variable]) => secret.has(variable)).map(([, value]) => value));
+  const forms = secretCredentialForms(config.actors, credentials);
   const redact = (text: string | null) => (text === null ? text : forms.reduce((t, form) => t.split(form).join('***'), text));
 
   // Three separate executions, one Playwright process each for all runnable candidates (§3.4).
@@ -103,7 +101,7 @@ export async function executeValidateCommand(options: ValidateCommandOptions): P
         extraEnv: credentials,
         additionalArgs: ['--workers=1', ...[...runnable.values()].map((c) => `${c.file.replace(/\./g, '\\.')}$`)],
       });
-      const result = reconcileRunResult({ processResult: metadata.processResult, runDir: metadata.runDirectory });
+      const result = reconcileRunResult({ processResult: metadata.processResult, runDir: metadata.runDirectory, secretForms: forms });
       executions.push({ runId: metadata.runId, runStatus: result.runStatus, message: result.primaryMessage, tests: result.parsedReport?.tests ?? [] });
       runDirectories.push(metadata.runDirectory);
       console.log(`  Execution ${n}/${VALIDATION_RUNS}: ${result.runStatus} (${metadata.runDirectory})`);

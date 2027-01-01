@@ -109,8 +109,10 @@ export const RELEASE_RECORD = z.object({
       title: z.string(),
       scenarioId: z.string().nullable(),
       status: z.enum(['passed', 'failed', 'skipped', 'interrupted']),
-      /** The step a failed test failed at, as in the run summary; absent when unknown and in older records. */
+      /** The first step a failed test failed at, as in the run summary; absent when unknown and in older records. */
       failedStep: z.string().optional(),
+      /** Every step a failed test failed at, with its cleaned error; absent when unknown and in records made before Phase 10 T4. */
+      failedSteps: z.array(z.object({ title: z.string(), error: z.string() }).strict()).optional(),
     }).strict()),
   }).strict()),
 }).strict();
@@ -135,6 +137,7 @@ export function summarizeRun(runId: string, finishedAt: string, result: RunResul
       ...(report?.tests ?? []).map((t) => ({
         file: t.file, title: t.title, scenarioId: scenarioOf(t.file), status: t.status,
         ...(t.failedStep !== undefined && { failedStep: t.failedStep }),
+        ...(t.failedSteps !== undefined && { failedSteps: t.failedSteps }),
       })),
       ...(report?.interruptedTests ?? []).map((t) => ({ file: t.file, title: t.title, scenarioId: scenarioOf(t.file), status: 'interrupted' as const })),
     ],

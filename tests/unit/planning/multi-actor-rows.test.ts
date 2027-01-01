@@ -99,7 +99,7 @@ const addToRequirement = (text: string) => {
   writeFileSync(path, JSON.stringify(registry));
 };
 /** Evaluates the one `new RegExp(...)` of a statement, as the generated test does. */
-const patternOf = (statement: string) => new Function(`return ${/new RegExp\('(?:[^'\\]|\\.)*'\)/.exec(statement)![0]};`)() as RegExp;
+const patternOf = (statement: string) => new Function(`return ${/new RegExp\('(?:[^'\\]|\\.)*'(?:, 'u')?\)/.exec(statement)![0]};`)() as RegExp;
 
 /** A stored scenario as the model returns it: no platform fields, and the unused fields null. */
 const asAnswer = ({ scenarioId: _id, status: _status, requirementVersions: _versions, steps, ...s }: Scenario) =>
@@ -248,31 +248,33 @@ describe('the planner', () => {
 });
 
 describe('the generated test', () => {
+  /** The word boundaries of a text of 4 or more characters, as the code holds them (Phase 10 T4). */
+  const START = String.raw`(?<![\\p{L}\\p{N}_])`, END = String.raw`(?![\\p{L}\\p{N}_])`;
   const NUMBER = "savedValue('number')";
   const ROW = `page.getByRole('row').filter({ has: page.getByText(new RegExp('(?<!\\\\w)' + escapeText(${NUMBER}) + '(?!\\\\w)')) })`;
 
   it('checks a text inside the one row that contains the saved value', () => {
     expect(stepOf(fixture().scenarios[0], ADMIN_ROW)).toEqual({
-      title: 'admin1: expect text "Submitted" in row containing "{{saved:number}}"',
-      statement: `await expect(${ROW}.getByText(new RegExp('Submitted'))).toBeVisible();`,
+      title: '[17] admin1: expect text "Submitted" in row containing "{{saved:number}}" (SD-018)',
+      statement: `await expect.soft(${ROW}.getByText(new RegExp('${START}Submitted${END}', 'u'))).toBeVisible();`,
     });
     expect(forbiddenCode(codeOf(fixture().scenarios[0]))).toEqual([]);
   });
 
   it('acts on a target inside the list item that contains the run marker', () => {
     const { title, statement } = lastStep({ action: 'click', ...button('Submit request'), within: { role: 'listitem', containing: 'Fix kitchen tap {{run}}' } });
-    expect(title).toBe('customer1: click button "Submit request" in listitem containing "Fix kitchen tap {{run}}"');
-    expect(statement).toBe("await page.getByRole('listitem').filter({ has: page.getByText(new RegExp('Fix\\\\s+kitchen\\\\s+tap\\\\s+' + escapeText(RUN) + '(?!\\\\w)')) }).getByRole('button', { name: 'Submit request', exact: true }).click();");
+    expect(title).toBe('[40] customer1: click button "Submit request" in listitem containing "Fix kitchen tap {{run}}"');
+    expect(statement).toBe(`await page.getByRole('listitem').filter({ has: page.getByText(new RegExp('${START}Fix\\\\s+kitchen\\\\s+tap\\\\s+' + escapeText(RUN) + '(?!\\\\w)', 'u')) }).getByRole('button', { name: 'Submit request', exact: true }).click();`);
   });
 
   it('opens and checks an address with the encoded saved value, comparing the path only', () => {
     const s = fixture().scenarios[0];
     expect(stepOf(s, ADMIN_GOTO).statement).toBe(`await page.goto('/admin/requests/' + encodeURIComponent(${NUMBER}));`);
-    expect(stepOf(s, ADMIN_URL).statement).toBe(`await expect(page).toHaveURL((url: URL) => url.pathname.replace(/\\/+$/, '') === '/admin/requests/' + encodeURIComponent(${NUMBER}));`);
+    expect(stepOf(s, ADMIN_URL).statement).toBe(`await expect.soft(page).toHaveURL((url: URL) => url.pathname.replace(/\\/+$/, '') === '/admin/requests/' + encodeURIComponent(${NUMBER}));`);
     // A literal address: no query, no fragment and no trailing slash.
     addToRequirement('Goes to `/customer/requests/?page=1#top`');
     const literal = lastStep({ value: '/customer/requests/?page=1#top', assertion: 'url' }, 'Goes to /customer/requests/?page=1#top');
-    expect(literal.statement).toBe("await expect(page).toHaveURL((url: URL) => url.pathname.replace(/\\/+$/, '') === '/customer/requests');");
+    expect(literal.statement).toBe("await expect.soft(page).toHaveURL((url: URL) => url.pathname.replace(/\\/+$/, '') === '/customer/requests');");
   });
 
   it('accepts a url check with a saved value after the sighting, traced to <number>', () => {
@@ -284,30 +286,30 @@ describe('the generated test', () => {
   });
 
   it.each<[string, object, string[], string, string]>([
-    ['hidden, with a target', { ...button('Approve'), assertion: 'hidden' }, [], 'expect button "Approve" hidden', "await expect(page.getByRole('button', { name: 'Approve', exact: true })).toBeHidden();"],
-    ['disabled', { ...button('Submit request'), assertion: 'disabled' }, ['a button `Submit request`'], 'expect button "Submit request" disabled', "await expect(page.getByRole('button', { name: 'Submit request', exact: true })).toBeDisabled();"],
-    ['value', { ...field('Title'), value: 'Fix kitchen tap {{run}}', assertion: 'value' }, [], 'expect textbox "Title" value "Fix kitchen tap {{run}}"', "await expect(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue('Fix kitchen tap ' + RUN);"],
-    ['an exact count', { value: '1', assertion: 'count', within: row() }, [], 'expect row containing "{{saved:number}}" count "1"', `await expect(${ROW}).toHaveCount(1);`],
-    ['at most N', { ...button('Submit request'), value: 'at most 3', assertion: 'count' }, ['Up to 3 drafts.'], 'expect button "Submit request" count "at most 3"', "await expect.poll(() => page.getByRole('button', { name: 'Submit request', exact: true }).count()).toBeLessThanOrEqual(3);"],
-    ['order', { assertion: 'order', within: row(''), items: ['Submitted', 'Request {{saved:number}}'] }, [], 'expect row order "Submitted", "Request {{saved:number}}"', `await expect(page.getByRole('row')).toContainText([new RegExp('Submitted'), new RegExp('Request\\\\s+' + escapeText(${NUMBER}) + '(?!\\\\w)')], { useInnerText: true });`],
+    ['hidden, with a target', { ...button('Approve'), assertion: 'hidden' }, [], 'expect button "Approve" hidden (SD-007)', "await expect.soft(page.getByRole('button', { name: 'Approve', exact: true })).toBeHidden();"],
+    ['disabled', { ...button('Submit request'), assertion: 'disabled' }, ['a button `Submit request`'], 'expect button "Submit request" disabled (SD-009)', "await expect.soft(page.getByRole('button', { name: 'Submit request', exact: true })).toBeDisabled();"],
+    ['value', { ...field('Title'), value: 'Fix kitchen tap {{run}}', assertion: 'value' }, [], 'expect textbox "Title" value "Fix kitchen tap {{run}}" (SD-009)', "await expect.soft(page.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue('Fix kitchen tap ' + RUN);"],
+    ['an exact count', { value: '1', assertion: 'count', within: row() }, [], 'expect row containing "{{saved:number}}" count "1" (no requirement)', `await expect.soft(${ROW}).toHaveCount(1);`],
+    ['at most N', { ...button('Submit request'), value: 'at most 3', assertion: 'count' }, ['Up to 3 drafts.'], 'expect button "Submit request" count "at most 3" (SD-009)', "await expect.soft.poll(() => page.getByRole('button', { name: 'Submit request', exact: true }).count()).toBeLessThanOrEqual(3);"],
+    ['order', { assertion: 'order', within: row(''), items: ['Submitted', 'Request {{saved:number}}'] }, [], 'expect row order "Submitted", "Request {{saved:number}}" (SD-009)', `await expect.soft(page.getByRole('row')).toContainText([new RegExp('${START}Submitted${END}', 'u'), new RegExp('${START}Request\\\\s+' + escapeText(${NUMBER}) + '(?!\\\\w)', 'u')], { useInnerText: true });`],
     ['back', { action: 'back' }, [], 'go back', 'await page.goBack();'],
   ])('renders %s', (_name, fields, quotes, title, statement) => {
     addToRequirement('Up to 3 drafts of `Request <number>`.');
     const s = withStep(fields, ...quotes);
     s.expectedResults.push(APPROVE_QUOTE);
     s.steps.push(step({ value: 'Approve', assertion: 'text' }));
-    expect(stepOf(s, WAITING + 1)).toEqual({ title: `customer1: ${title}`, statement });
+    expect(stepOf(s, WAITING + 1)).toEqual({ title: `[40] customer1: ${title}`, statement });
   });
 
   it('renders a hidden check without a target as no such row', () => {
-    expect(stepOf(fixture().scenarios[0], WORKER2_HIDDEN)).toEqual({ title: 'worker2: expect row containing "{{saved:number}}" hidden', statement: `await expect(${ROW}).toHaveCount(0);` });
+    expect(stepOf(fixture().scenarios[0], WORKER2_HIDDEN)).toEqual({ title: '[34] worker2: expect row containing "{{saved:number}}" hidden (no requirement)', statement: `await expect.soft(${ROW}).toHaveCount(0);` });
   });
 
   it('waits by opening the page again, and adds 10 seconds for each wait', () => {
     const s = fixture().scenarios[0];
     expect(stepOf(s, WAITING)).toEqual({
-      title: 'customer1: expect text "Assigned" in row containing "{{saved:number}}", opening the page again while waiting',
-      statement: `await expect(async () => { await page.goto(page.url()); await expect(${ROW}.getByText(new RegExp('Assigned'))).toBeVisible({ timeout: 1_000 }); }).toPass({ intervals: [1_000], timeout: 10_000 });`,
+      title: '[39] customer1: expect text "Assigned" in row containing "{{saved:number}}", opening the page again while waiting (SD-007)',
+      statement: `await expect.soft(async () => { await page.goto(page.url()); await expect(${ROW}.getByText(new RegExp('${START}Assigned${END}', 'u'))).toBeVisible({ timeout: 1_000 }); }).toPass({ intervals: [1_000], timeout: 10_000 });`,
     });
     expect(codeOf(s)).toContain('test.setTimeout(130_000);');
     s.steps[ASSIGNED_WORKER - 1].wait = true;
@@ -327,15 +329,15 @@ describe('the generated test', () => {
     const texts = ['The customer’s “first” visit', 'Open 9–17', '–', "The worker's plain - text"];
     addToRequirement(texts.map((t) => `\`${t}\``).join(' / '));
     const statements = texts.map((value) => lastStep({ value, assertion: 'text' }, value).statement);
-    expect(statements[0]).toContain(String.raw`new RegExp('The\\s+customer[‘’\']s\\s+[“”"]first[“”"]\\s+visit')`);
+    expect(statements[0]).toContain(String.raw`new RegExp('(?<![\\p{L}\\p{N}_])The\\s+customer[‘’\']s\\s+[“”"]first[“”"]\\s+visit(?![\\p{L}\\p{N}_])', 'u')`);
     for (const shown of ['The customer’s “first” visit', 'The customer\'s "first" visit', 'The customer‘s „first“ visit'.replace('„', '”')]) expect(patternOf(statements[0]).test(shown), shown).toBe(true);
     for (const shown of ['Open 9–17', 'Open 9—17', 'Open 9-17']) expect(patternOf(statements[1]).test(shown), shown).toBe(true);
     expect(patternOf(statements[1]).test('Open 9 17')).toBe(false);
     // Under 4 characters the match stays exact.
     expect(patternOf(statements[2]).test(' - ')).toBe(true);
     expect(patternOf(statements[2]).test('9 - 17')).toBe(false);
-    expect(statements[3]).toBe(String.raw`await expect(page.getByText(new RegExp('The\\s+worker\'s\\s+plain\\s+-\\s+text'))).toBeVisible();`);
-    expect(lastStep({ assertion: 'order', within: row(''), items: ['Open 9–17', 'Submitted'] }, 'Open 9–17').statement).toContain(String.raw`new RegExp('Open\\s+9[–—-]17')`);
+    expect(statements[3]).toBe(String.raw`await expect.soft(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])The\\s+worker\'s\\s+plain\\s+-\\s+text(?![\\p{L}\\p{N}_])', 'u'))).toBeVisible();`);
+    expect(lastStep({ assertion: 'order', within: row(''), items: ['Open 9–17', 'Submitted'] }, 'Open 9–17').statement).toContain(String.raw`new RegExp('(?<![\\p{L}\\p{N}_])Open\\s+9[–—-]17(?![\\p{L}\\p{N}_])', 'u')`);
   });
 
   // The TypeScript check starts tsc as a separate process.

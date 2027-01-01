@@ -72,5 +72,5 @@ test('SCN-0005: Log out of the secure area', async ({ page }) => {
   await page.getByRole('button', { name: ' Login', exact: true }).click();
   await page.getByRole('link', { name: 'Logout', exact: true }).click();
   await expect(page).toHaveURL('https://the-internet.herokuapp.com/login');
-  await expect(page.getByText(new RegExp('You\\s+logged\\s+out\\s+of\\s+the\\s+secure\\s+area!'))).toBeVisible();
+  await expect(page.getByText(new RegExp('(?<![\\p{L}\\p{N}_])You\\s+logged\\s+out\\s+of\\s+the\\s+secure\\s+area!', 'u'))).toBeVisible();
 });

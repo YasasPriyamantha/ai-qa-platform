@@ -1,6 +1,6 @@
 # Phase 10 Plan: Find bugs reliably, then hand over
 
-**Status:** In progress (approved by the user on 2026-12-28). Done: T1 (2026-12-28), T2 (2026-12-28), T3 (2027-01-01).
+**Status:** In progress (approved by the user on 2026-12-28). Done: T1 (2026-12-28), T2 (2026-12-28), T3 (2027-01-01), T4 (2027-01-01).
 **Follows:** `docs/PHASE_9_CLOSE_REVIEW.md` (Phase 9 closed on 2026-12-27, with exit criterion 6 not met) and DEC-051 item 16. **Baseline:** commit `0629e73`.
 **Decision:** DEC-052 (drafted with this plan, approved with it, and recorded in T1).
 **Rules:**
@@ -326,6 +326,8 @@ T2, T4, T5, T6 and T7 stay: they are the detection goal.
 
 ## T4: Every failed check counts
 
+**Amended in T4 (2027-01-01):** the existing tests allowed to change also include `tests/unit/planning/second-values-and-pages.test.ts` and T3's pipeline test (T3's new files); a late change under `wait` is proven in `multi-actor-rows.test.ts` (with a switch in its handler) and the two faults in a release in `service-desk-pipeline.test.ts`; an expect step with no credited ID ends with ` (no requirement)`, as `approve`'s Check line does; `NEW FAILURE` is skipped when the baseline has no step data, follows the same requirement-change rule as `newly failing`, and a still-failing test shows `NEW FAILURE:` lines instead of a `REGRESSION:` line; `release report` also lists every failed step (`FAILED STEP:`); a test failing outside any step, as every single-actor test does, records no failed step; the size estimate is 300–450 lines.
+
 **Goal:** no bug hides behind another failure in the same test, and no check passes on a near-miss text. Every failure can be traced to its check.
 
 **Acceptance criteria**
@@ -368,6 +370,8 @@ T2, T4, T5, T6 and T7 stay: they are the detection goal.
 - any change to how tests are matched across releases (by file and title).
 
 **Size:** about 250 lines in `src/`.
+
+**T4 done (2027-01-01):** in scenarios with actors a broken check no longer stops the test, each step title carries its number and each check its requirement IDs, the run, the release record and `release report` keep every failed step with its cleaned error, a still-failing test that breaks a new check is a `NEW FAILURE:` and a regression, and a literal text of 4 or more characters matches only at word boundaries in every new render.
 
 ---
 

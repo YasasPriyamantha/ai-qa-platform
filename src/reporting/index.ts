@@ -4,8 +4,11 @@
  * Exports report parsing, status reconciliation, and related types.
  */
 
+export { stripAnsi } from './ansi.js';
+
 export {
   type TestStatus,
+  type FailedStep,
   type TestResult,
   type InterruptedTest,
   type TopLevelError,
