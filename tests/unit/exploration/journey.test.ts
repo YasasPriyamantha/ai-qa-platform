@@ -284,9 +284,11 @@ describe('limits', () => {
   });
 
   it('still caps the turn limits of the command by the journey and the budget (Phase 10 T3)', async () => {
-    writeBudget({ maxTotalRequests: 2 });
-    expect(await explore([snapshots(3), summary('partial')], { maxTurnRequests: 60, maxTurnToolCalls: 200, maxToolCalls: 2 })).toBe(1);
-    expect(logs).toContain('turn 1: customer1, steps 1–2: journey_tool_limit (3/2 tool calls, 2/2 AI requests, 1 blockers)');
+    writeBudget({ maxTotalRequests: 20 });
+    const calls = snapshots(101);
+    expect(await explore([calls, summary('partial')], { maxTurnRequests: 60, maxTurnToolCalls: 200, maxToolCalls: 100 })).toBe(1);
+    expect(logs).toContain('turn 1: customer1, steps 1–2: journey_tool_limit (101/100 tool calls, 2/20 AI requests, 1 blockers)');
+    expect(resultOf(calls[100].call_id)).toBe('Tool error: journey tool call limit (100) reached');
   });
 
   it("stops the journey at its tool limit, counted over all agents", async () => {

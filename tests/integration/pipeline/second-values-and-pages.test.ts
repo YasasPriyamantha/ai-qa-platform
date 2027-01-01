@@ -93,7 +93,7 @@ describe('second saved values and second pages on Service Desk (Phase 10 T3)', (
   let modelRequests = 0;
   const servers: Server[] = [];
 
-  const repositoryState = () => [DEMO_APP, PIPELINE, PAGES].flatMap(fingerprint);
+  const repositoryState = () => [DEMO_APP, PIPELINE, PAGES, join(REPO, 'tests', 'fixtures', 'service-desk-v1')].flatMap(fingerprint);
   const read = (path: string) => JSON.parse(readFileSync(join(workspace, path), 'utf-8'));
   const listen = async (host: string, port: number) => {
     const server = createServer((req, res) => app(req, res));

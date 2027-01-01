@@ -125,6 +125,10 @@ describe('saveAs', () => {
     expect(reasonsOf(s)).toContain(reason);
   });
 
+  it('is accepted with a new name on a second save of one slot', () => {
+    expect(reasonsOf(scenario([SAVE, SHOWN, { ...SAVE, saveAs: 'number3' }]))).toEqual([]);
+  });
+
   it('writes a saved name as the slot its template reads', () => {
     const slots = new Map([['number2', 'number']]);
     expect(canonical('Request {{saved:number2}} of {{saved:other}} and {number2}', slots)).toBe('Request <number> of <other> and <number2>');
@@ -217,6 +221,28 @@ describe('page', () => {
     const checkedIn = (page: Loose) => { const result = check(s(page), true); return { reasons: result.reasons, within: result.scenario?.steps.at(-1).within }; };
     expect(checkedIn({})).toEqual({ reasons: undefined, within: { role: 'row', containing: '{{saved:number}}' } });
     expect(checkedIn(tab)).toEqual({ reasons: undefined, within: undefined });
+  });
+
+  describe('the denied-text repair', () => {
+    const w2 = (more: Loose = {}) => ({ actor: 'worker2', ...more });
+    const opens = step('goto', '/worker/jobs/{{saved:number}}', null, null, w2());
+    const mine = step('expect', null, 'visible', ['heading', 'My requests'], w2());
+    const run = (between: Loose, deniedOn: Loose) => check(scenario([SAVE, SHOWN, ...signIn(w2()), step('goto', '/login', null, null, w2(tab)), opens, between, { ...DENIED, ...w2(deniedOn) }], { requirementIds: ['SD-009', 'SD-018', 'SD-008'] }), true);
+    const REFUSAL = 'step 15: {{saved:number}} is used in an address before actor worker2 has seen it; check the denied text directly after the goto, or check a text that holds the value first';
+
+    it('moves the denied text directly after its goto on the same page', () => {
+      const checked = run(mine, {});
+      expect(checked.reasons).toBeUndefined();
+      expect(checked.scenario?.adjustments).toContain('step 17 moved directly after step 15, whose address it checks as denied');
+    });
+
+    it('does not move it over a check on the tab, and the refusal stays', () => {
+      expect(run({ ...mine, ...tab }, {}).reasons).toEqual([REFUSAL]);
+    });
+
+    it('does not move a denied text that is checked on the tab, and the refusal stays', () => {
+      expect(run(mine, tab).reasons).toEqual([REFUSAL]);
+    });
   });
 
   it('is generated as a second page of the same context or a second guarded context, and named in the titles', () => {

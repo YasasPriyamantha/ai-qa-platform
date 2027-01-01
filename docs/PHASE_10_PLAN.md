@@ -1,6 +1,6 @@
 # Phase 10 Plan: Find bugs reliably, then hand over
 
-**Status:** In progress (approved by the user on 2026-12-28). Done: T1 (2026-12-28), T2 (2026-12-28), T3 (2026-12-28).
+**Status:** In progress (approved by the user on 2026-12-28). Done: T1 (2026-12-28), T2 (2026-12-28), T3 (2027-01-01).
 **Follows:** `docs/PHASE_9_CLOSE_REVIEW.md` (Phase 9 closed on 2026-12-27, with exit criterion 6 not met) and DEC-051 item 16. **Baseline:** commit `0629e73`.
 **Decision:** DEC-052 (drafted with this plan, approved with it, and recorded in T1).
 **Rules:**
@@ -319,6 +319,8 @@ T2, T4, T5, T6 and T7 stay: they are the detection goal.
 - other client features.
 
 **Size:** about 250 lines in `src/`.
+
+**T3 done (2027-01-01):** a save can store a second value under `saveAs`, a step can act on a second tab or a second signed-in session (`page`), `plan --paths` plans only the listed paths, and `explore --journey` takes per-turn limits; a pipeline test with a fake AI proves a two-numbers, a stale-tab and a two-sessions scenario on Service Desk V1, each passing on V1 and failing only at its own step on a planted fault. Committed unfinished, and finished by a follow-up (T3's correction round).
 
 ---
 

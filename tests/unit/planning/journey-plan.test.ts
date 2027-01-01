@@ -309,6 +309,7 @@ describe('the rules for a journey scenario', () => {
   it('plans only the main path without --paths, with the lines and the message of before', async () => {
     const { set } = await plan([scenario(), scenario({ journeyPath: 'J01-B' })]);
     expect(set.scenarios.map((s: Loose) => s.journey.pathId)).toEqual([null]);
+    expect(set.scenarios.map((s: Loose) => s.journey)).toEqual([{ key: KEY, journeyId: 'J01', pathId: null, contentVersion: 1 }]);
     expect(set.rejected.map((r: Loose) => r.reasons)).toEqual([['journeyPath J01-B is not one of the planned paths: main']]);
     expect(set.notCovered.map((n: Loose) => n.requirementId)).toContain('SD-019');
     expect(logs).toContain('  Paths:        main\n');
